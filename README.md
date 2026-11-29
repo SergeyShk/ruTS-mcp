@@ -43,7 +43,7 @@
 claude mcp add ruts -- uvx ruts-mcp
 ```
 
-Для групп `lexical`, `verse` и `syntax` нужны словари и модель spaCy, их скачивает одна команда:
+Для групп `lexical` и `verse` нужны словари, их скачивает одна команда:
 
 ```bash
 uvx ruts-mcp download
@@ -61,6 +61,6 @@ uvx ruts-mcp download
 
 ## Лицензия
 
-[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). Словари, которые скачивает `ruts-mcp download`, распространяются на условиях их авторов: [частотный словарь](http://dict.ruslang.ru/freq.php) Ляшевской и Шарова, [словарь ударений](https://github.com/Koziev/NLP_Datasets) Козиева (CC0), [модель spaCy](https://github.com/explosion/spacy-models) (MIT).
+[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). Словари, которые скачивает `ruts-mcp download`, распространяются на условиях их авторов: [частотный словарь](http://dict.ruslang.ru/freq.php) Ляшевской и Шарова, [словарь ударений](https://github.com/Koziev/NLP_Datasets) Козиева (CC0).
 
 <!-- mcp-name: io.github.SergeyShk/ruts-mcp -->

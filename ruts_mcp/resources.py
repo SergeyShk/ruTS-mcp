@@ -1,17 +1,7 @@
 from collections.abc import Iterable
 from math import inf, nextafter
 
-from .data import (
-    FREQ_DICT_TITLE,
-    SPACY_MODEL,
-    SPACY_MODEL_TITLE,
-    STRESS_DICT_TITLE,
-    SpacyModel,
-    freq_dict,
-    freq_dict_damaged,
-    models_dir,
-    stress_dict,
-)
+from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, freq_dict_damaged, stress_dict
 from .inputs import load_ruts
 from .settings import Settings
 
@@ -153,10 +143,10 @@ def style_norms() -> str:
 
 def data_status() -> str:
     """
-    Что из данных сервера скачано: словари и модель spaCy
+    Какие словари сервера скачаны
 
     Вывод:
-        str: Текст Markdown с каталогом данных, состоянием словарей и модели
+        str: Текст Markdown с каталогом данных, состоянием словарей
             и командой, которая их скачивает
     """
     load_ruts()
@@ -167,22 +157,16 @@ def data_status() -> str:
         )
     else:
         dictionary_state = "не скачан"
-    model = SpacyModel(models_dir())
-    if model.installed:
-        model_state = f"установлена пакетом {SPACY_MODEL}"
-    else:
-        model_state = "скачана" if model.filepath else "не скачана"
     rows = [
         "| Данные | Группы и инструменты | Состояние |",
         "|---|---|---|",
         f"| {FREQ_DICT_TITLE} | lexical, keyness | {dictionary_state} |",
         f"| {STRESS_DICT_TITLE} | verse | {'скачан' if stress_dict().filepath else 'не скачан'} |",
-        f"| {SPACY_MODEL_TITLE} | syntax | {model_state} |",
     ]
     return (
         "# Данные ruTS-mcp\n\n"
         f"Каталог данных: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + "\n\nНе скачанные словари и модель скачивает команда `ruts-mcp download` "
+        + "\n\nНе скачанные словари скачивает команда `ruts-mcp download` "
         "(при запуске через uvx - `uvx ruts-mcp download`).\n"
     )

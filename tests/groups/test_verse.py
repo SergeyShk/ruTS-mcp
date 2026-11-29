@@ -50,8 +50,7 @@ def test_verse_without_dict(data_dir):
     (warning,) = warnings
     assert warning.startswith(
         "Словарь ударений Козиева не скачан: группа verse не посчитана. "
-        "Словари и модель скачивает команда ruts-mcp "
-        "download"
+        "Словари скачивает команда ruts-mcp download"
     )
 
 
