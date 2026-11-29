@@ -86,19 +86,19 @@ A client connects at `http://127.0.0.1:8000/mcp`, in Claude Code like this:
 claude mcp add --transport http ruts http://127.0.0.1:8000/mcp
 ```
 
-The image with the server and the downloaded dictionaries listens on port 8000:
+The image with the server and the downloaded dictionaries listens on port 8000; `-p 127.0.0.1:8000:8000` opens it only on this machine:
 
 ```bash
-docker run -p 8000:8000 ghcr.io/sergeyshk/ruts-mcp
+docker run -p 127.0.0.1:8000:8000 ghcr.io/sergeyshk/ruts-mcp
 ```
 
 Calls over HTTP come from the network, so the server reads files by `path` only from the `RUTS_MCP_FILES_DIR` directory, and without it reads none: the text is passed in the `text` argument. A directory with texts is mounted into the container like this:
 
 ```bash
-docker run -p 8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
+docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
 ```
 
-The server does not check who calls it: expose it (`--host 0.0.0.0`, as in the image) only in a network you trust or behind a proxy with authorization.
+The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` rejects requests with foreign Host and Origin headers, so a page in a browser cannot reach it through DNS rebinding.
 
 ## Settings { #settings }
 

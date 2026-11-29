@@ -2,6 +2,8 @@ import os
 import socket
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
 import anyio
 import pytest
@@ -181,7 +183,7 @@ async def test_stdio():
 
 
 async def test_http(tmp_path):
-    """По HTTP те же инструменты и лимит длины текста, а файлы без RUTS_MCP_FILES_DIR не читаются"""
+    """По HTTP те же инструменты и лимит текста, файлы без RUTS_MCP_FILES_DIR не читаются, чужой Host отклоняется"""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -212,6 +214,15 @@ async def test_http(tmp_path):
                 "analyze_text", {"path": str(path)}, raise_on_error=False
             )
             assert "сервер работает по HTTP" in denied.content[0].text
+        # Страница чужого сайта, которой DNS rebinding отдал адрес 127.0.0.1, получает отказ
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp",
+            data=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}',
+            headers={"Host": "attacker.example", "Origin": "http://attacker.example"},
+        )
+        with pytest.raises(urllib.error.HTTPError) as info:
+            urllib.request.urlopen(request, timeout=10)
+        assert info.value.code == 421
     finally:
         server.terminate()
         server.wait(10)
