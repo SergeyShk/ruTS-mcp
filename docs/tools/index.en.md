@@ -4,7 +4,7 @@ The tools of the server measure a text with the statistics of [ruTS](https://ser
 
 | Tool | What it does | Data |
 | :--- | :----------- | :--- |
-| [`analyze_text`](analyze_text.md) | Statistics of a text in ten groups with readings by scales | dictionaries for the `lexical` and `verse` groups |
+| [`analyze_text`](analyze_text.md) | Statistics of a text in eleven groups with readings by scales | dictionaries for the `lexical` and `verse` groups |
 | [`kwic`](kwic.md) | All occurrences of a word or a phrase with their context | - |
 | [`collocations`](collocations.md) | Pairs of words that occur together more often than by chance | - |
 | [`dispersion`](dispersion.md) | How evenly words are spread over the text | - |
