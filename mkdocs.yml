@@ -16,6 +16,7 @@ nav:
       - Дисперсия слов: tools/dispersion.md
       - Ключевые слова: tools/keyness.md
       - Сравнение корпусов: tools/compare_texts.md
+      - Графики текста: tools/visualize.md
     - Ресурсы и промпты: resources.md
 
 theme:
@@ -81,6 +82,7 @@ plugins:
             Дисперсия слов: Word dispersion
             Ключевые слова: Keywords
             Сравнение корпусов: Corpus comparison
+            Графики текста: Text charts
             Ресурсы и промпты: Resources and prompts
 
 extra:

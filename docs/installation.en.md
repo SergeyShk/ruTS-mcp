@@ -47,12 +47,12 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`.
 
 ## Dictionaries { #data }
 
-Most groups and tools work right away. Two groups and one tool need dictionaries that the package does not contain:
+Most groups and tools work right away. Two groups and two tools need dictionaries that the package does not contain:
 
 | Data | Used by | Download | On disk |
 | :--- | :------ | :------- | :------ |
 | Frequency dictionary of Lyashevskaya and Sharoff | the `lexical` group, `keyness` against the dictionary | 0.5 MB | 2 MB |
-| Stress dictionary of Koziev | the `verse` group | 11 MB | 84 MB |
+| Stress dictionary of Koziev | the `verse` group, the `rhythm` chart of `visualize` | 11 MB | 84 MB |
 
 One command downloads both:
 

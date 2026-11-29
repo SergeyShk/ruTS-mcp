@@ -12,6 +12,7 @@ from .prompts import (
 )
 from .resources import data_status, readability_scales, style_norms
 from .tools import analyze_text
+from .visualize import visualize
 
 INSTRUCTIONS = """Статистики русских текстов, которые считает библиотека ruTS. Инструменты измеряют текст, чтобы не оценивать его на глаз: у каждого значения есть описание того, что оно считает, а предупреждения результата говорят, когда значения не имеют смысла для текста.
 
@@ -24,7 +25,8 @@ INSTRUCTIONS = """Статистики русских текстов, котор
 - ключевые слова текста относительно языка или другого текста - keyness;
 - как употребляется слово, цитаты с контекстом - kwic;
 - устойчивые сочетания и сочетаемость слова - collocations; равномерность слова по тексту - dispersion;
-- чем различаются два текста или корпуса по стилю, авторство, текст человека или модели - compare_texts.
+- чем различаются два текста или корпуса по стилю, авторство, текст человека или модели - compare_texts;
+- показать распределение картинкой (закон Ципфа, длины предложений, места слов, ритм стиха) - visualize.
 
 Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари - в ruts://data."""
 READ_ONLY = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
@@ -36,6 +38,7 @@ mcp.tool(collocations, title="Коллокации", annotations=READ_ONLY)
 mcp.tool(dispersion, title="Дисперсия слов", annotations=READ_ONLY)
 mcp.tool(keyness, title="Ключевые слова", annotations=READ_ONLY)
 mcp.tool(compare_texts, title="Сравнение корпусов", annotations=READ_ONLY)
+mcp.tool(visualize, title="Графики текста", annotations=READ_ONLY)
 
 mcp.resource(
     "ruts://scales/readability",

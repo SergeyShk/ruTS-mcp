@@ -114,20 +114,7 @@ def diversity_group(analysis: Analysis) -> GroupResult:
         name: stat(values[name], description.format(**params))
         for name, description in DIVERSITY_STATS.items()
     }
-    n_words = len(ds.words)
-    warnings = []
-    if n_words < MIN_WORDS:
-        warnings.append(
-            f"Слов в тексте: {n_words}, меньше {MIN_WORDS}: меры лексического разнообразия "
-            "на таком тексте неустойчивы, сравнивать по ним тексты нельзя"
-        )
-    elif n_words < STABLE_WORDS:
-        warnings.append(
-            f"Слов в тексте: {n_words}, меньше {STABLE_WORDS}. По Zenker и Kyle (2021) MATTR, "
-            f"MTLD и HD-D устойчивы на текстах от {MIN_WORDS}-{STABLE_WORDS} слов, а MA-MTLD, "
-            "MTLD-W и мера Мааса на коротких текстах неустойчивы: сравнивайте тексты "
-            "по MATTR, MTLD и HD-D"
-        )
+    warnings = length_warnings(len(ds.words))
     others = {name: item for name, item in stats.items() if name != "burstiness"}
     warnings += undefined_warnings(others, UNDEFINED_REASON)
     warnings += undefined_warnings(
@@ -135,3 +122,32 @@ def diversity_group(analysis: Analysis) -> GroupResult:
         f"в тексте нет слов, встреченных от {BURSTINESS_MIN_FREQ} раз",
     )
     return stats, warnings
+
+
+def length_warnings(n_words: int) -> list[str]:
+    """
+    Предупреждение о тексте, слишком коротком для мер лексического разнообразия
+
+    Аргументы:
+        n_words (int): Число слов текста
+
+    Вывод:
+        list[str]: Предупреждение или пустой список
+
+    Пример использования:
+        >>> length_warnings(30)[0][:20], length_warnings(500)
+        ('Слов в тексте: 30, м', [])
+    """
+    if n_words < MIN_WORDS:
+        return [
+            f"Слов в тексте: {n_words}, меньше {MIN_WORDS}: меры лексического разнообразия "
+            "на таком тексте неустойчивы, сравнивать по ним тексты нельзя"
+        ]
+    if n_words < STABLE_WORDS:
+        return [
+            f"Слов в тексте: {n_words}, меньше {STABLE_WORDS}. По Zenker и Kyle (2021) MATTR, "
+            f"MTLD и HD-D устойчивы на текстах от {MIN_WORDS}-{STABLE_WORDS} слов, а MA-MTLD, "
+            "MTLD-W и мера Мааса на коротких текстах неустойчивы: сравнивайте тексты "
+            "по MATTR, MTLD и HD-D"
+        ]
+    return []

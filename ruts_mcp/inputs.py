@@ -31,9 +31,23 @@ RUTS_MODULES = (
     "ruts.style_stats",
     "ruts.utils",
 )
+# Графикам нужен matplotlib: он грузится только при первом вызове visualize; подмодули
+# ruts.visualizers загружаются при первом обращении, поэтому перечислены все нужные
+VISUALIZER_MODULES = (
+    "matplotlib.backends.backend_agg",
+    "matplotlib.figure",
+    "matplotlib.pyplot",
+    "ruts.visualizers",
+    "ruts.visualizers.corpus",
+    "ruts.visualizers.fingerprinting",
+    "ruts.visualizers.sentences",
+    "ruts.visualizers.verse",
+    "ruts.visualizers.vocabulary",
+    "ruts.visualizers.zipf",
+)
 
 _import_lock = threading.Lock()
-_imported = False
+_imported: set[tuple[str, ...]] = set()
 _files_restricted = False
 
 
@@ -47,12 +61,22 @@ def load_ruts() -> None:
         импортирует внутри функций, загружаются здесь, и последующие импорты
         берут их из sys.modules
     """
-    global _imported
+    load_modules(RUTS_MODULES)
+
+
+def load_visualizers() -> None:
+    """Импорт ruTS и визуализаторов ruTS один раз на процесс, под той же блокировкой"""
+    load_modules(RUTS_MODULES)
+    load_modules(VISUALIZER_MODULES)
+
+
+def load_modules(modules: tuple[str, ...]) -> None:
+    """Импорт набора модулей один раз на процесс, под блокировкой импорта"""
     with _import_lock:
-        if not _imported:
-            for module in RUTS_MODULES:
+        if modules not in _imported:
+            for module in modules:
                 importlib.import_module(module)
-            _imported = True
+            _imported.add(modules)
 
 
 def normalize(text: str) -> str:

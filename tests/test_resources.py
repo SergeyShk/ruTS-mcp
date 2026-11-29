@@ -39,7 +39,7 @@ def test_data_status(data_dir):
     text = data_status()
     assert f"Каталог данных: {data_dir}" in text
     assert "| lexical, keyness | не скачан |" in text
-    assert "| verse | не скачан |" in text
+    assert "| verse, visualize (rhythm) | не скачан |" in text
     assert "syntax" not in text
     assert "`ruts-mcp download`" in text
 
@@ -47,7 +47,7 @@ def test_data_status(data_dir):
 def test_data_status_downloaded(dicts):
     text = data_status()
     assert "| lexical, keyness | скачан |" in text
-    assert "| verse | скачан |" in text
+    assert "| verse, visualize (rhythm) | скачан |" in text
 
 
 def test_data_status_damaged(damaged_dict):

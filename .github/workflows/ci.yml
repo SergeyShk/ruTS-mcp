@@ -107,10 +107,14 @@ jobs:
                   except Exception:
                       await asyncio.sleep(0.2)
               async with client:
-                  assert len(await client.list_tools()) == 6
+                  assert len(await client.list_tools()) == 7
                   result = await client.call_tool(
                       "analyze_text", {"text": "Мама мыла раму.", "groups": ["lexical", "verse"]}
                   )
+                  chart = await client.call_tool(
+                      "visualize", {"chart": "rhythm", "text": "Мой дядя самых честных правил"}
+                  )
+              assert chart.content[0].type == "image"
               assert result.structured_content["lexical"]["coverage"]["value"] == 1.0
               assert not any("не скачан" in item for item in result.structured_content["warnings"])
               # Чужое имя хоста - DNS rebinding из браузера: образ отвечает 421
