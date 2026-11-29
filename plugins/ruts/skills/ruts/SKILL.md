@@ -9,9 +9,9 @@ description: Точные статистики русского текста ч�
 
 ## Подключение
 
-Инструменты сервера - `analyze_text`, `kwic`, `collocations`, `dispersion`, `keyness`, `compare_texts` (в Claude Code - `mcp__ruts__analyze_text` и так далее, из плагина `ruts-server` - `mcp__plugin_ruts-server_ruts__analyze_text`). Если их нет, не подменяй измерения оценкой на глаз: предложи пользователю подключить сервер. Нужен [uv](https://docs.astral.sh/uv/getting-started/installation/), который сам скачает пакет и Python.
+Инструменты сервера - `analyze_text`, `kwic`, `collocations`, `dispersion`, `keyness`, `compare_texts` (в Claude Code - `mcp__ruts__analyze_text` и так далее, из плагина `ruts` - `mcp__plugin_ruts_ruts__analyze_text`). Если их нет, не подменяй измерения оценкой на глаз: предложи пользователю подключить сервер. Нужен [uv](https://docs.astral.sh/uv/getting-started/installation/), который сам скачает пакет и Python.
 
-- Claude Code: плагин `ruts-server` из маркетплейса `ruts-mcp` - `/plugin marketplace add SergeyShk/ruTS-mcp`, затем `/plugin install ruts-server@ruts-mcp`. Он работает в Claude Code и в Cowork на компьютере пользователя; если инструментов нет и при нем, скорее всего, не установлен uv. В чате claude.ai локальный сервер недоступен.
+- Плагин `ruts` подключает сервер сам в Claude Code и в Cowork на компьютере пользователя. В чате claude.ai и Claude Desktop сервер из плагина не запускается: в Claude Desktop его подключают вручную, как ниже. Если в Claude Code инструментов нет и при плагине, скорее всего, не установлен uv.
 - Claude Code без плагина: `claude mcp add ruts -- uvx ruts-mcp` - для текущего проекта, `claude mcp add --scope user ruts -- uvx ruts-mcp` - для всех проектов; затем начать новую сессию.
 - Claude Desktop, Cursor и другие клиенты: запись `"ruts": {"command": "uvx", "args": ["ruts-mcp"]}` в `mcpServers` конфигурации клиента.
 

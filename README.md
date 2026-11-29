@@ -49,12 +49,11 @@ claude mcp add ruts -- uvx ruts-mcp
 uvx ruts-mcp download
 ```
 
-В Claude Code сервер и [скилл](https://sergeyshk.github.io/ruTS-mcp/installation/#skill), который подсказывает агенту, как им пользоваться, ставят плагины:
+Сервер вместе со [скиллом](https://sergeyshk.github.io/ruTS-mcp/installation/#skill), который подсказывает агенту, как им пользоваться, ставит плагин Claude Code:
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
-/plugin install ruts-server@ruts-mcp
 ```
 
 Подключение к Claude Desktop, Cursor и другим клиентам и настройки - в [документации](https://sergeyshk.github.io/ruTS-mcp/installation/).
