@@ -1,0 +1,14 @@
+{
+  "name": "ruts-server",
+  "displayName": "ruTS server",
+  "version": "0.1.6",
+  "description": "The ruTS-mcp server for Claude Code: statistics of Russian texts as MCP tools",
+  "author": {
+    "name": "Sergey Shkarin",
+    "url": "https://github.com/SergeyShk"
+  },
+  "homepage": "https://sergeyshk.github.io/ruTS-mcp/",
+  "repository": "https://github.com/SergeyShk/ruTS-mcp",
+  "license": "MIT",
+  "keywords": ["russian", "nlp", "readability", "text-analysis", "linguistics", "mcp"]
+}
