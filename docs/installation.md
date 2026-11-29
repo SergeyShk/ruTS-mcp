@@ -108,13 +108,14 @@ claude mcp add ruts -e RUTS_MCP_MAX_TEXT_LENGTH=1000000 -- uvx ruts-mcp
 
 Скилл `ruts` подсказывает агенту, какой инструмент и какие группы вызвать под задачу и как читать ответ, и содержит те же разборы, что [промпты](resources.md#prompts) сервера. Промпт вызывает пользователь, а скилл агент подключает сам, когда задача касается русского текста.
 
-В Claude Code скилл и сервер ставит плагин `ruts`:
+В Claude Code скилл и сервер ставят два плагина маркетплейса `ruts-mcp`: `ruts` - скилл, `ruts-server` - сервер.
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
+/plugin install ruts-server@ruts-mcp
 ```
 
-Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой `claude mcp add` не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой `claude plugin update ruts@ruts-mcp` в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается [вручную](#clients).
+Плагин `ruts-server` запускает сервер сам, нужен только uv, поэтому вместе с ним подключать сервер командой `claude mcp add` не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой `claude plugin update ruts-server@ruts-mcp` в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя. Скилл `ruts` работает и без него, с сервером, подключенным [вручную](#clients), например в Claude Desktop.
 
-Скилл без сервера лежит в каталоге [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) репозитория: его можно скопировать в каталог скиллов другого агента.
+Скилл лежит в каталоге [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) репозитория: его можно скопировать в каталог скиллов другого агента.
