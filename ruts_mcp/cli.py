@@ -1,13 +1,14 @@
 import argparse
 import io
 import re
+import shutil
 import sys
 from collections.abc import Iterable, Sequence
 from importlib.metadata import version
 from typing import Any, NoReturn
 
 from . import __version__
-from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, stress_dict
+from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, old_models_dir, stress_dict
 from .server import mcp
 from .settings import Settings
 
@@ -122,7 +123,8 @@ def download(force: bool = False) -> None:
     Описание:
         Уже скачанные словари пропускаются, если не задан force. Загрузки
         независимы: ошибка печатается с причиной, и команда завершается
-        с кодом 1 после попытки скачать все
+        с кодом 1 после попытки скачать все. Модель spaCy, которую скачивали
+        версии сервера до 0.2.0, удаляется
 
     Аргументы:
         force (bool): Скачать заново, даже если словари уже скачаны
@@ -130,6 +132,9 @@ def download(force: bool = False) -> None:
     from ruts import RutsError
 
     print(f"Каталог данных: {Settings.from_env().data_dir}")
+    if old_models_dir().is_dir():
+        shutil.rmtree(old_models_dir(), ignore_errors=True)
+        print(f"Модель spaCy прежних версий сервера удалена: {old_models_dir()}")
     failed = False
     for title, item in ((FREQ_DICT_TITLE, freq_dict()), (STRESS_DICT_TITLE, stress_dict())):
         if item.filepath and not force:

@@ -96,6 +96,20 @@ def test_download(downloads, runs, capsys, data_dir):
     assert runs == []
 
 
+def test_download_removes_old_model(downloads, capsys, data_dir):
+    """Модель spaCy, которую скачивали прежние версии, удаляется вместе с ее каталогом"""
+    model = data_dir / "spacy" / "ru_core_news_sm-3.8.0"
+    model.mkdir(parents=True)
+    (model / "meta.json").write_text("{}", encoding="utf-8")
+    main(["download"])
+    assert capsys.readouterr().out.splitlines()[1] == (
+        f"Модель spaCy прежних версий сервера удалена: {data_dir / 'spacy'}"
+    )
+    assert not (data_dir / "spacy").exists()
+    main(["download"])
+    assert "Модель spaCy" not in capsys.readouterr().out
+
+
 def test_download_error(downloads, monkeypatch, capsys):
     """Сбой одного словаря не отменяет другой, причина печатается, код выхода 1"""
 

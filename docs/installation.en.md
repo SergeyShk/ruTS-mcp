@@ -60,9 +60,9 @@ One command downloads both:
 uvx ruts-mcp download
 ```
 
-A repeated run skips what is already downloaded, `--force` downloads it again. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
+A repeated run skips what is already downloaded, `--force` downloads it again. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
 
-The dictionaries are kept in the user data directory and survives server updates:
+The dictionaries are kept in the user data directory and survive server updates:
 
 | System | Directory |
 | :----- | :-------- |

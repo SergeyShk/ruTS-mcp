@@ -110,7 +110,7 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | [`verse`](#verse) | Meter, rhyme schemes, line endings | stress dictionary |
 | [`syntax`](#syntax) | Syntax by the dependency tree | - |
 
-How to download the dictionaries is described in [Dictionaries](../installation.md#data). Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads them.
+How to download the dictionaries is described in [Dictionaries](../installation.md#data). Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.
 
 <div class="metric-card" markdown>
 

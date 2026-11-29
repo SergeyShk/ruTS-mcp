@@ -15,6 +15,11 @@ def dicts_dir() -> Path:
     return Settings.from_env().data_dir / "dicts"
 
 
+def old_models_dir() -> Path:
+    """Каталог модели spaCy, которую скачивали версии сервера до 0.2.0: синтаксису она не нужна"""
+    return Settings.from_env().data_dir / "spacy"
+
+
 def freq_dict() -> "FreqDict":
     """Частотный словарь ruTS из каталога словарей сервера"""
     from ruts.datasets import FreqDict
