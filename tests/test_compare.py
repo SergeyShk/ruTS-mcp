@@ -77,6 +77,12 @@ def test_keyness_ngrams():
     assert all(" " in item["word"] for item in result["keywords"])
 
 
+def test_keyness_underscore_word():
+    """Слово с подчеркиванием - одно слово, а не словосочетание: «_» остается при n=1"""
+    result = keyness("user_id хранит user_id", reference=CAT, min_freq=1, lemmatize=False)
+    assert "user_id" in [item["word"] for item in result["keywords"]]
+
+
 def test_keyness_ngrams_dictionary(dicts):
     with pytest.raises(ToolError, match=r"^Частотный словарь хранит слова: N-граммам"):
         keyness(REFERENCE, n=2)

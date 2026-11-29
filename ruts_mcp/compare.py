@@ -180,7 +180,7 @@ def keyness(
         "measure": f"{measure}: {KEYNESS_MEASURES[measure].format(critical=critical)}",
         "keywords": [
             # ruTS склеивает слова N-граммы через «_», в ответе они через пробел, как в тексте
-            {"word": keyword.word.replace("_", " ")}
+            {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
             | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
             for keyword in found
         ],

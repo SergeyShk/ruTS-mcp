@@ -12,7 +12,9 @@ Errors - [those common to the tools](index.md#errors) and:
 
 - no reference is given, and the frequency dictionary is not downloaded or is damaged;
 - no reference is given, and the text has no words of Cyrillic letters;
-- the text or the reference has no words.
+- the text or the reference has no words;
+- `n` is above 1 with no reference: the frequency dictionary stores words, not phrases;
+- the text or the reference has fewer than `n` words.
 
 === "Call"
 
@@ -101,7 +103,7 @@ Errors - [those common to the tools](index.md#errors) and:
 
 | Word field | Description |
 | :--------- | :---------- |
-| `word` | Word or lemma |
+| `word` | Word or lemma, with `n` above 1 a phrase of `n` words separated by spaces |
 | `freq_target`, `freq_reference` | Frequency in the text and in the reference |
 | `ipm_target`, `ipm_reference` | The same per million words |
 | `g2` | Log-likelihood G²: significance of the difference, with a minus sign - the word is more frequent in the reference |

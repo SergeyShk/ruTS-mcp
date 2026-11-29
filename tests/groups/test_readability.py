@@ -63,9 +63,10 @@ def test_readability_numbers_only():
 
 def test_readability_warnings(chekhov):
     _, warnings = readability_group(Analysis(RIDDLE))
-    assert len(warnings) == 1
-    assert warnings[0].startswith("Предложений в тексте: 1, меньше 30. Формулы удобочитаемости")
-    assert "включая сводный класс" in warnings[0]
+    short, sentences = warnings
+    assert short.startswith("Слов в тексте: 15, меньше 100. Нормы ступеней сняты с текстов")
+    assert sentences.startswith("Предложений в тексте: 1, меньше 30. Формулы удобочитаемости")
+    assert "включая сводный класс" in sentences
     assert readability_group(Analysis(chekhov))[1] == []
 
 
@@ -113,3 +114,20 @@ def test_level_norms_reader(chekhov):
     assert stats["consensus_grade"]["value"] > 12
     assert not any(name.startswith("level_") for name in stats)
     assert not any("Норм ступени" in warning for warning in warnings)
+
+
+def test_level_norms_undefined_mtld():
+    """MTLD бесконечна у текста без повторов: значения нет, и прочтения по норме тоже"""
+    stats, _ = readability_group(Analysis("Мама мыла раму. Папа читал газету."))
+    assert stats["level_mtld"]["value"] is None
+    assert "interpretation" not in stats["level_mtld"]
+
+
+def test_level_norms_textbook_without_grade(chekhov):
+    """Учебные нормы по сводному классу: предупреждение задать класс читателя"""
+    _, warnings = readability_group(Analysis(chekhov, Options(norms_genre="textbook")))
+    assert warnings[-1].startswith("Учебные тексты сводный класс завышает")
+    _, warnings = readability_group(
+        Analysis(chekhov, Options(norms_genre="textbook", reader_grade=4))
+    )
+    assert not any("завышает" in warning for warning in warnings)
