@@ -18,5 +18,8 @@
       },
       "category": "productivity"
     }
-  ]
+  ],
+  "renames": {
+    "ruts-server": null
+  }
 }

@@ -18,7 +18,8 @@ def load(path: Path) -> Any:
 
 def test_marketplace():
     """Плагин берется из ветки stable, которую publish.yml сдвигает на каждый релиз"""
-    (entry,) = load(ROOT / ".claude-plugin" / "marketplace.json")["plugins"]
+    marketplace = load(ROOT / ".claude-plugin" / "marketplace.json")
+    (entry,) = marketplace["plugins"]
     manifest = load(PLUGIN / ".claude-plugin" / "plugin.json")
     source = entry["source"]
     assert source["source"] == "git-subdir"
@@ -27,6 +28,8 @@ def test_marketplace():
     assert source["ref"] == "stable"
     for field in ("name", "displayName", "description"):
         assert entry[field] == manifest[field]
+    # Плагин сервера из #34 удален: у поставивших его Claude Code снимает его из настроек
+    assert marketplace["renames"]["ruts-server"] is None
 
 
 def test_manifest():
