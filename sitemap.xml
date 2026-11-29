@@ -78,6 +78,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/kwic/"/>
     </url>
     <url>
+        <loc>https://sergeyshk.github.io/ruTS-mcp/tools/visualize/</loc>
+        <lastmod>2026-11-29</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/visualize/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/visualize/"/>
+    </url>
+    <url>
         <loc>https://sergeyshk.github.io/ruTS-mcp/en/</loc>
         <lastmod>2026-11-29</lastmod>
         <changefreq>daily</changefreq>
@@ -153,5 +160,12 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/kwic/"/>
         <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/kwic/"/>
+    </url>
+    <url>
+        <loc>https://sergeyshk.github.io/ruTS-mcp/en/tools/visualize/</loc>
+        <lastmod>2026-11-29</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/visualize/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/visualize/"/>
     </url>
 </urlset>
