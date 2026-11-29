@@ -107,14 +107,13 @@ In Claude Desktop and Cursor - with the `env` field of the server entry:
 
 The `ruts` skill tells the agent which tool and groups to call for a task and how to read the result, and contains the same reviews as the server [prompts](resources.md#prompts). A prompt is invoked by the user, while the agent loads the skill on its own when a task concerns a Russian text.
 
-In Claude Code the skill and the server are installed by two plugins of the `ruts-mcp` marketplace: `ruts` is the skill, `ruts-server` is the server.
+In Claude Code the `ruts` plugin installs the skill and the server:
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
-/plugin install ruts-server@ruts-mcp
 ```
 
-The `ruts-server` plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add` as well: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts-server@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer. The `ruts` skill also works without it, with a server connected [manually](#clients), for example in Claude Desktop.
+The plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add`: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected [manually](#clients).
 
-The skill is in the [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) directory of the repository: it can be copied to the skills directory of another agent.
+The skill without the server is in the [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) directory of the repository: it can be copied to the skills directory of another agent.
