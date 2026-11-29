@@ -28,8 +28,7 @@ LABEL io.modelcontextprotocol.server.name="io.github.SergeyShk/ruts-mcp" \
 # На 0.0.0.0 fastmcp проверяет Host по списку: пустой пускает только localhost и 127.0.0.1
 ENV PATH="/app/.venv/bin:$PATH" \
     RUTS_DATA_DIR=/opt/ruts-mcp/data \
-    FASTMCP_HTTP_ALLOWED_HOSTS=[] \
-    MPLCONFIGDIR=/tmp/matplotlib
+    FASTMCP_HTTP_ALLOWED_HOSTS=[]
 USER nobody
 EXPOSE 8000
 CMD ["ruts-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]
