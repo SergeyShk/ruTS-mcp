@@ -98,7 +98,7 @@ Calls over HTTP come from the network, so the server reads files by `path` only 
 docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
 ```
 
-The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` rejects requests with foreign Host and Origin headers, so a page in a browser cannot reach it through DNS rebinding.
+The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names `localhost` and `127.0.0.1`; to reach it by the name or address of the machine, list them: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`.
 
 ## Settings { #settings }
 

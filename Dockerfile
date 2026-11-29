@@ -19,7 +19,10 @@ LABEL io.modelcontextprotocol.server.name="io.github.SergeyShk/ruts-mcp" \
       org.opencontainers.image.description="MCP server for ruTS: statistics of Russian texts as tools for LLM agents" \
       org.opencontainers.image.licenses="MIT"
 
-ENV PATH="/app/.venv/bin:$PATH"
+# Сервер слушает 0.0.0.0, а Host и Origin fastmcp тогда проверяет только по списку: пустой список
+# пускает localhost и 127.0.0.1 и отклоняет чужие имена (защита от DNS rebinding)
+ENV PATH="/app/.venv/bin:$PATH" \
+    FASTMCP_HTTP_ALLOWED_HOSTS=[]
 USER nobody
 EXPOSE 8000
 CMD ["ruts-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]
