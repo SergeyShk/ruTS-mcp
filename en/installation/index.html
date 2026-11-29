@@ -1121,12 +1121,13 @@
 <p><code>uvx ruts-mcp --version</code> prints the versions of the server and ruTS.</p>
 <h2 id="skill">Plugin and skill<a class="headerlink" href="#skill" title="Permanent link">&para;</a></h2>
 <p>The <code>ruts</code> skill tells the agent which tool and groups to call for a task and how to read the result, and contains the same reviews as the server <a href="../resources/#prompts">prompts</a>. A prompt is invoked by the user, while the agent loads the skill on its own when a task concerns a Russian text.</p>
-<p>In Claude Code the <code>ruts</code> plugin installs the skill and the server:</p>
+<p>In Claude Code the skill and the server are installed by two plugins of the <code>ruts-mcp</code> marketplace: <code>ruts</code> is the skill, <code>ruts-server</code> is the server.</p>
 <div class="highlight"><pre><span></span><code>/plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
+/plugin install ruts-server@ruts-mcp
 </code></pre></div>
-<p>The plugin starts the server itself and needs only uv, so there is no need to connect the server with <code>claude mcp add</code>: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by <code>claude plugin update ruts@ruts-mcp</code> in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected <a href="#clients">manually</a>.</p>
-<p>The skill without the server is in the <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> directory of the repository: it can be copied to the skills directory of another agent.</p>
+<p>The <code>ruts-server</code> plugin starts the server itself and needs only uv, so there is no need to connect the server with <code>claude mcp add</code> as well: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by <code>claude plugin update ruts-server@ruts-mcp</code> in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer. The <code>ruts</code> skill also works without it, with a server connected <a href="#clients">manually</a>, for example in Claude Desktop.</p>
+<p>The skill is in the <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> directory of the repository: it can be copied to the skills directory of another agent.</p>
 
 
 

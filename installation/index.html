@@ -1121,12 +1121,13 @@
 <p>Версии сервера и ruTS выводит <code>uvx ruts-mcp --version</code>.</p>
 <h2 id="skill">Плагин и скилл<a class="headerlink" href="#skill" title="Permanent link">&para;</a></h2>
 <p>Скилл <code>ruts</code> подсказывает агенту, какой инструмент и какие группы вызвать под задачу и как читать ответ, и содержит те же разборы, что <a href="../resources/#prompts">промпты</a> сервера. Промпт вызывает пользователь, а скилл агент подключает сам, когда задача касается русского текста.</p>
-<p>В Claude Code скилл и сервер ставит плагин <code>ruts</code>:</p>
+<p>В Claude Code скилл и сервер ставят два плагина маркетплейса <code>ruts-mcp</code>: <code>ruts</code> - скилл, <code>ruts-server</code> - сервер.</p>
 <div class="highlight"><pre><span></span><code>/plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
+/plugin install ruts-server@ruts-mcp
 </code></pre></div>
-<p>Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой <code>claude mcp add</code> не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой <code>claude plugin update ruts@ruts-mcp</code> в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается <a href="#clients">вручную</a>.</p>
-<p>Скилл без сервера лежит в каталоге <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> репозитория: его можно скопировать в каталог скиллов другого агента.</p>
+<p>Плагин <code>ruts-server</code> запускает сервер сам, нужен только uv, поэтому вместе с ним подключать сервер командой <code>claude mcp add</code> не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой <code>claude plugin update ruts-server@ruts-mcp</code> в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя. Скилл <code>ruts</code> работает и без него, с сервером, подключенным <a href="#clients">вручную</a>, например в Claude Desktop.</p>
+<p>Скилл лежит в каталоге <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> репозитория: его можно скопировать в каталог скиллов другого агента.</p>
 
 
 
