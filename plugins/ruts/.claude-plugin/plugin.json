@@ -2,7 +2,7 @@
   "name": "ruts",
   "displayName": "ruTS",
   "version": "0.1.6",
-  "description": "Statistics of Russian texts: a skill that picks the tools of the ruTS-mcp server for the task and reads the results",
+  "description": "Statistics of Russian texts: the ruTS-mcp server and a skill that picks its tools for the task and reads the results",
   "author": {
     "name": "Sergey Shkarin",
     "url": "https://github.com/SergeyShk"

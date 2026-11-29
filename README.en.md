@@ -50,12 +50,11 @@ The `lexical` and `verse` groups need dictionaries; one command downloads them:
 uvx ruts-mcp download
 ```
 
-In Claude Code the server and a [skill](https://sergeyshk.github.io/ruTS-mcp/en/installation/#skill) that tells the agent how to use it are installed by plugins:
+The Claude Code plugin installs the server together with a [skill](https://sergeyshk.github.io/ruTS-mcp/en/installation/#skill) that tells the agent how to use it:
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
-/plugin install ruts-server@ruts-mcp
 ```
 
 Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and the Docker image, and the settings are in the [documentation](https://sergeyshk.github.io/ruTS-mcp/en/installation/).
