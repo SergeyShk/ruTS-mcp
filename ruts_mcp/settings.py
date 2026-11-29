@@ -26,10 +26,13 @@ class Settings:
     Атрибуты:
         max_text_length (int): Наибольшее число символов текста, который принимает инструмент
         data_dir (Path): Каталог данных; словари лежат в его подкаталоге dicts, как в ruTS
+        files_dir (Path | None): Каталог, из которого инструменты читают файлы по path;
+            None - любой файл по stdio и никакой по HTTP
     """
 
     max_text_length: int = 500_000
     data_dir: Path = DEFAULT_DATA_DIR
+    files_dir: Path | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Self:
@@ -44,7 +47,7 @@ class Settings:
 
         Исключения:
             ValueError: Если значение переменной не целое положительное число
-                или RUTS_DATA_DIR - относительный путь
+                или каталог задан относительным путем
 
         Пример использования:
             >>> settings = Settings.from_env({"RUTS_MCP_MAX_TEXT_LENGTH": "1000"})
@@ -54,20 +57,21 @@ class Settings:
         environ = os_environ if environ is None else environ
         return cls(
             max_text_length=_positive_int(environ, "MAX_TEXT_LENGTH", cls.max_text_length),
-            data_dir=_data_dir(environ),
+            data_dir=_directory(environ, "RUTS_DATA_DIR") or DEFAULT_DATA_DIR,
+            files_dir=_directory(environ, ENV_PREFIX + "FILES_DIR"),
         )
 
 
-def _data_dir(environ: Mapping[str, str]) -> Path:
-    """Каталог данных из RUTS_DATA_DIR или каталог данных пользователя"""
-    raw = environ.get("RUTS_DATA_DIR")
+def _directory(environ: Mapping[str, str], variable: str) -> Path | None:
+    """Каталог из переменной окружения; None, если она не задана или пуста"""
+    raw = environ.get(variable)
     if not raw:
-        return DEFAULT_DATA_DIR
-    data_dir = Path(raw).expanduser()
+        return None
+    directory = Path(raw).expanduser()
     # Клиент запускает сервер из своего текущего каталога, и относительный путь указывал бы туда
-    if not data_dir.is_absolute():
-        raise ValueError(f"RUTS_DATA_DIR должна быть абсолютным путем, получено {raw!r}")
-    return data_dir.resolve()
+    if not directory.is_absolute():
+        raise ValueError(f"{variable} должна быть абсолютным путем, получено {raw!r}")
+    return directory.resolve()
 
 
 def _positive_int(environ: Mapping[str, str], name: str, default: int) -> int:

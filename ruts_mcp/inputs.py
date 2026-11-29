@@ -34,6 +34,7 @@ RUTS_MODULES = (
 
 _import_lock = threading.Lock()
 _imported = False
+_files_restricted = False
 
 
 def load_ruts() -> None:
@@ -121,9 +122,27 @@ def prepare_text(text: str, label: str = "Текст", check: bool = True) -> st
     return normalize(text)
 
 
+def restrict_files() -> None:
+    """
+    Чтение файлов по path только из каталога RUTS_MCP_FILES_DIR
+
+    Описание:
+        Вызывается перед запуском по HTTP: вызовы приходят по сети, а не от
+        пользователя машины, и без ограничения клиент прочел бы любой файл,
+        доступный серверу (kwic отдает текст как есть)
+    """
+    global _files_restricted
+    _files_restricted = True
+
+
 def read_file(path: str, label: str = "Текст") -> str:
     """
     Чтение текста из файла на машине сервера
+
+    Описание:
+        Если задан каталог RUTS_MCP_FILES_DIR, файл должен лежать в нем,
+        в том числе после разрешения символических ссылок; без каталога
+        по HTTP (restrict_files) файлы не читаются
 
     Аргументы:
         path (str): Абсолютный путь к текстовому файлу в UTF-8, допускается «~»
@@ -133,13 +152,26 @@ def read_file(path: str, label: str = "Текст") -> str:
         str: Содержимое файла
 
     Исключения:
-        ToolError: Если путь относительный, файл не читается, длиннее лимита
-            или не в UTF-8
+        ToolError: Если путь относительный, файл вне разрешенного каталога,
+            не читается, длиннее лимита или не в UTF-8
     """
+    settings = Settings.from_env()
+    if settings.files_dir is None and _files_restricted:
+        raise ToolError(
+            f"{label}: сервер работает по HTTP и читает файлы только из каталога "
+            "RUTS_MCP_FILES_DIR, а он не задан; передайте текст аргументом"
+        )
     file = Path(path).expanduser()
     if not file.is_absolute():
         raise ToolError(f"{label}: путь {path} относительный, нужен абсолютный путь к файлу")
-    limit = Settings.from_env().max_text_length
+    if settings.files_dir is not None:
+        file = file.resolve()
+        if not file.is_relative_to(settings.files_dir):
+            raise ToolError(
+                f"{label}: файл {path} вне каталога {settings.files_dir}, из которого сервер "
+                "читает файлы (RUTS_MCP_FILES_DIR)"
+            )
+    limit = settings.max_text_length
     try:
         size = file.stat().st_size
         if size > limit * UTF8_MAX_BYTES:

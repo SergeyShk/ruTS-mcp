@@ -57,7 +57,7 @@ In Claude Code the server and a [skill](https://sergeyshk.github.io/ruTS-mcp/en/
 /plugin install ruts-server@ruts-mcp
 ```
 
-Connecting to Claude Desktop, Cursor and other clients and the settings are in the [documentation](https://sergeyshk.github.io/ruTS-mcp/en/installation/).
+Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and the Docker image, and the settings are in the [documentation](https://sergeyshk.github.io/ruTS-mcp/en/installation/).
 
 ## License
 

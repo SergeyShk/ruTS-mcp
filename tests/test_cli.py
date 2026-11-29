@@ -10,6 +10,7 @@ from ruts.datasets import FreqDict, StressDict
 from ruts.exceptions import DownloadError
 
 import ruts_mcp
+from ruts_mcp import inputs
 from ruts_mcp.cli import main
 from ruts_mcp.server import mcp
 
@@ -31,6 +32,14 @@ def test_version(capsys):
 def test_run(runs):
     main([])
     assert runs == [{"show_banner": False}]
+
+
+def test_run_http(runs, monkeypatch):
+    """По HTTP сервер слушает заданный адрес и читает файлы только из RUTS_MCP_FILES_DIR"""
+    monkeypatch.setattr(inputs, "_files_restricted", False)
+    main(["--transport", "http", "--port", "9000"])
+    assert runs == [{"transport": "http", "host": "127.0.0.1", "port": 9000, "show_banner": False}]
+    assert inputs._files_restricted
 
 
 def test_invalid_settings(monkeypatch, runs, capsys):
@@ -143,7 +152,10 @@ def test_help_russian(capsys):
     with pytest.raises(SystemExit):
         main(["--help"])
     output = capsys.readouterr().out
-    assert output.startswith("использование: ruts-mcp [-h] [--version] [КОМАНДА ...]")
+    assert output.startswith(
+        "использование: ruts-mcp [-h] [--version] [--transport {stdio,http}] [--host ХОСТ] "
+        "[--port ПОРТ] [КОМАНДА ...]"
+    )
     assert "\nпараметры:\n" in output
     assert "options" not in output
 
@@ -154,8 +166,9 @@ def test_help_russian(capsys):
         (["foo"], r"аргумент КОМАНДА: неизвестное значение 'foo' \(допустимые: '?download'?\)"),
         (["download", "--x"], "неизвестные аргументы: --x"),
         (["--version=1"], "аргумент --version: лишнее значение '1'"),
+        (["--port", "abc"], "аргумент --port: не целое число 'abc'"),
     ],
-    ids=["choice", "unrecognized", "explicit"],
+    ids=["choice", "unrecognized", "explicit", "int"],
 )
 def test_errors_russian(capsys, runs, argv, message):
     with pytest.raises(SystemExit) as info:

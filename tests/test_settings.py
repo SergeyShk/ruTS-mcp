@@ -34,8 +34,16 @@ def test_invalid(value):
         Settings.from_env({"RUTS_MCP_MAX_TEXT_LENGTH": value})
 
 
+@pytest.mark.parametrize("variable", ["RUTS_DATA_DIR", "RUTS_MCP_FILES_DIR"])
 @pytest.mark.parametrize("value", ["ruts_data", "./data", "../data"])
-def test_relative_data_dir(value):
+def test_relative_dir(variable, value):
     """Относительный путь указывал бы в текущий каталог клиента, который запустил сервер"""
-    with pytest.raises(ValueError, match=r"^RUTS_DATA_DIR должна быть абсолютным путем"):
-        Settings.from_env({"RUTS_DATA_DIR": value})
+    with pytest.raises(ValueError, match=rf"^{variable} должна быть абсолютным путем"):
+        Settings.from_env({variable: value})
+
+
+def test_files_dir():
+    assert Settings().files_dir is None
+    assert Settings.from_env({"RUTS_MCP_FILES_DIR": "~/texts"}).files_dir == (
+        Path.home().resolve() / "texts"
+    )

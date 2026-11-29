@@ -72,6 +72,34 @@ The dictionaries are kept in the user data directory and survive server updates:
 
 The `RUTS_DATA_DIR` variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries.
 
+## Server over HTTP { #http }
+
+By default the client starts the server itself and talks to it over stdio. To run the server separately - in a container, on another machine or for several clients - start it over Streamable HTTP:
+
+```bash
+uvx ruts-mcp --transport http --host 127.0.0.1 --port 8000
+```
+
+A client connects at `http://127.0.0.1:8000/mcp`, in Claude Code like this:
+
+```bash
+claude mcp add --transport http ruts http://127.0.0.1:8000/mcp
+```
+
+The image with the server and the downloaded dictionaries listens on port 8000:
+
+```bash
+docker run -p 8000:8000 ghcr.io/sergeyshk/ruts-mcp
+```
+
+Calls over HTTP come from the network, so the server reads files by `path` only from the `RUTS_MCP_FILES_DIR` directory, and without it reads none: the text is passed in the `text` argument. A directory with texts is mounted into the container like this:
+
+```bash
+docker run -p 8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
+```
+
+The server does not check who calls it: expose it (`--host 0.0.0.0`, as in the image) only in a network you trust or behind a proxy with authorization.
+
 ## Settings { #settings }
 
 Settings are environment variables:
@@ -80,6 +108,7 @@ Settings are environment variables:
 | :------- | :------ | :---------- |
 | `RUTS_MCP_MAX_TEXT_LENGTH` | `500000` | Greatest number of characters of a text or a corpus that a tool accepts |
 | `RUTS_DATA_DIR` | user data directory | Directory of the dictionaries, an absolute path |
+| `RUTS_MCP_FILES_DIR` | - | Directory from which the tools read files by `path`, an absolute path; not set - any file over stdio and none over [HTTP](#http) |
 
 In Claude Code a variable is passed with `-e`:
 

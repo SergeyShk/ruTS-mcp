@@ -46,8 +46,40 @@ jobs:
           until curl -sfo /dev/null "https://pypi.org/pypi/ruts-mcp/$GITHUB_REF_NAME/json"; do
             sleep 15
           done
+
+  image:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/sergeyshk/ruts-mcp
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      # Тег версии - на каждый тег, как TestPyPI; latest - только релиз
+      - name: Build image
+        run: |
+          tags=(-t "$IMAGE:$GITHUB_REF_NAME")
+          if [ "${{ github.event_name }}" = release ]; then tags+=(-t "$IMAGE:latest"); fi
+          docker build "${tags[@]}" .
+      - name: Push image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push --all-tags "$IMAGE"
+
+  registry:
+    if: github.event_name == 'release'
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
       - name: Publish to MCP Registry
-        if: github.event_name == 'release'
         env:
           PUBLISHER_URL: https://github.com/modelcontextprotocol/registry/releases/download/v1.8.6/mcp-publisher_linux_amd64.tar.gz
           PUBLISHER_SHA256: 1fbe93fc0783c2394d8012c8d6e50a59e98cb2cc2d216264cc69f405d0e21340
@@ -55,7 +87,9 @@ jobs:
           curl -fsSL -o mcp-publisher.tar.gz "$PUBLISHER_URL"
           echo "$PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum -c -
           tar xzf mcp-publisher.tar.gz mcp-publisher
-          jq --arg v "$GITHUB_REF_NAME" '.version = $v | .packages[0].version = $v' server.json > server.tmp
+          jq --arg v "$GITHUB_REF_NAME" '.version = $v | .packages |= map(
+            if .registryType == "oci" then .identifier = "ghcr.io/sergeyshk/ruts-mcp:" + $v
+            else .version = $v end)' server.json > server.tmp
           mv server.tmp server.json
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
