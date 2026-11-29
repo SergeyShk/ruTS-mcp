@@ -532,7 +532,7 @@
   <a href="#data" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dictionaries and the spaCy model
+        Dictionaries
       
     </span>
   </a>
@@ -937,7 +937,7 @@
   <a href="#data" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dictionaries and the spaCy model
+        Dictionaries
       
     </span>
   </a>
@@ -1021,8 +1021,8 @@
 </div>
 </div>
 </div>
-<h2 id="data">Dictionaries and the spaCy model<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
-<p>Most groups and tools work right away. Three groups and one tool need data that the package does not contain:</p>
+<h2 id="data">Dictionaries<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
+<p>Most groups and tools work right away. Two groups and one tool need dictionaries that the package does not contain:</p>
 <table>
 <thead>
 <tr>
@@ -1045,19 +1045,13 @@
 <td style="text-align: left;">11 MB</td>
 <td style="text-align: left;">84 MB</td>
 </tr>
-<tr>
-<td style="text-align: left;">spaCy model <code>ru_core_news_sm</code></td>
-<td style="text-align: left;">the <code>syntax</code> group</td>
-<td style="text-align: left;">15 MB</td>
-<td style="text-align: left;">44 MB</td>
-</tr>
 </tbody>
 </table>
-<p>One command downloads all of them:</p>
+<p>One command downloads both:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands and lexical density. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
-<p>The data is kept in the user data directory and survives server updates:</p>
+<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
+<p>The dictionaries are kept in the user data directory and survive server updates:</p>
 <table>
 <thead>
 <tr>
@@ -1080,7 +1074,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <code>RUTS_DATA_DIR</code> variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries. If the <code>ru_core_news_sm</code> package is installed in the server environment, the model is taken from it.</p>
+<p>The <code>RUTS_DATA_DIR</code> variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries.</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Settings are environment variables:</p>
 <table>
@@ -1100,7 +1094,7 @@
 <tr>
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">user data directory</td>
-<td style="text-align: left;">Directory of the dictionaries and the spaCy model, an absolute path</td>
+<td style="text-align: left;">Directory of the dictionaries, an absolute path</td>
 </tr>
 </tbody>
 </table>

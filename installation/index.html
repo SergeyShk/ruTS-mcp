@@ -532,7 +532,7 @@
   <a href="#data" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Словари и модель spaCy
+        Словари
       
     </span>
   </a>
@@ -937,7 +937,7 @@
   <a href="#data" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Словари и модель spaCy
+        Словари
       
     </span>
   </a>
@@ -1021,8 +1021,8 @@
 </div>
 </div>
 </div>
-<h2 id="data">Словари и модель spaCy<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
-<p>Большинство групп и инструментов работают сразу. Трем группам и одному инструменту нужны данные, которых нет в пакете:</p>
+<h2 id="data">Словари<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
+<p>Большинство групп и инструментов работают сразу. Двум группам и одному инструменту нужны словари, которых нет в пакете:</p>
 <table>
 <thead>
 <tr>
@@ -1045,19 +1045,13 @@
 <td style="text-align: left;">11 МБ</td>
 <td style="text-align: left;">84 МБ</td>
 </tr>
-<tr>
-<td style="text-align: left;">Модель spaCy <code>ru_core_news_sm</code></td>
-<td style="text-align: left;">группа <code>syntax</code></td>
-<td style="text-align: left;">15 МБ</td>
-<td style="text-align: left;">44 МБ</td>
-</tr>
 </tbody>
 </table>
-<p>Все они скачиваются одной командой:</p>
+<p>Оба скачиваются одной командой:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>Повторный запуск пропускает уже скачанное, <code>--force</code> скачивает заново. Без данных группа не падает: метрики, которым они нужны, не считаются, а предупреждение в ответе называет эту команду. Группа <code>lexical</code> и без словаря считает доли частотных полос и лексическую плотность. Что уже скачано, показывает ресурс <a href="../resources/#resources"><code>ruts://data</code></a>.</p>
-<p>Данные хранятся в каталоге данных пользователя и не пропадают при обновлении сервера:</p>
+<p>Повторный запуск пропускает уже скачанное, <code>--force</code> скачивает заново. Модель spaCy, которую скачивали версии сервера до 0.2.0, команда удаляет: синтаксису она больше не нужна. Без данных группа не падает: метрики, которым они нужны, не считаются, а предупреждение в ответе называет эту команду. Группа <code>lexical</code> и без словаря считает доли частотных полос, лексическую плотность и доли имен собственных и сокращений. Что уже скачано, показывает ресурс <a href="../resources/#resources"><code>ruts://data</code></a>.</p>
+<p>Словари хранятся в каталоге данных пользователя и не пропадают при обновлении сервера:</p>
 <table>
 <thead>
 <tr>
@@ -1080,7 +1074,7 @@
 </tr>
 </tbody>
 </table>
-<p>Переменная <code>RUTS_DATA_DIR</code> задает другой каталог - абсолютным путем, например тот, куда словари уже скачала библиотека ruTS. Если пакет <code>ru_core_news_sm</code> установлен в окружение сервера, модель берется из него.</p>
+<p>Переменная <code>RUTS_DATA_DIR</code> задает другой каталог - абсолютным путем, например тот, куда словари уже скачала библиотека ruTS.</p>
 <h2 id="settings">Настройки<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Настройки задаются переменными окружения:</p>
 <table>
@@ -1100,7 +1094,7 @@
 <tr>
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">каталог данных пользователя</td>
-<td style="text-align: left;">Каталог словарей и модели spaCy, абсолютный путь</td>
+<td style="text-align: left;">Каталог словарей, абсолютный путь</td>
 </tr>
 </tbody>
 </table>

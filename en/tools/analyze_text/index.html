@@ -1336,7 +1336,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><a href="#phon"><code>phon</code></a></td>
-<td style="text-align: left;">Sound classes, consonant clusters, alliteration and assonance</td>
+<td style="text-align: left;">Sound classes, consonant clusters, word junctions, alliteration and assonance</td>
 <td style="text-align: left;">-</td>
 </tr>
 <tr>
@@ -1362,11 +1362,11 @@
 <tr>
 <td style="text-align: left;"><a href="#syntax"><code>syntax</code></a></td>
 <td style="text-align: left;">Syntax by the dependency tree</td>
-<td style="text-align: left;">spaCy model</td>
+<td style="text-align: left;">-</td>
 </tr>
 </tbody>
 </table>
-<p>How to download the data is described in <a href="../../installation/#data">Dictionaries and the spaCy model</a>. Without the data a group does not fail: the metrics that need them are not computed, and a warning names the command that downloads them.</p>
+<p>How to download the dictionaries is described in <a href="../../installation/#data">Dictionaries</a>. Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.</p>
 <div class="metric-card">
 <h3 id="basic">Basic statistics<a class="headerlink" href="#basic" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>basic</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/basic_stats/">BasicStats</a></p>
@@ -1390,7 +1390,7 @@
 <div class="metric-card">
 <h3 id="phon">Phonostatistics<a class="headerlink" href="#phon" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>phon</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/phon_stats/">PhonStats</a></p>
-<p>Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.</p>
+<p>Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.</p>
 </div>
 <div class="metric-card">
 <h3 id="cohesion">Cohesion<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
@@ -1406,7 +1406,7 @@
 <div class="metric-card">
 <h3 id="lexical">Lexical sophistication<a class="headerlink" href="#lexical" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>lexical</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/lexical_stats/">LexicalStats</a> · frequency dictionary</p>
-<p>Share of words found in the frequency dictionary of Lyashevskaya and Sharoff, mean frequency (ipm) and its logarithm, range and dispersion over the corpus, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density. Without the dictionary the group computes only the shares of frequency bands and the lexical density.</p>
+<p>Share of words found in the frequency dictionary of Lyashevskaya and Sharoff, mean frequency (ipm) and its logarithm, range and dispersion over the corpus, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density, the shares of proper nouns and abbreviations (acronyms, graphic abbreviations, initials). Without the dictionary the group computes only the shares of frequency bands, the lexical density and the shares of proper nouns and abbreviations.</p>
 </div>
 <div class="metric-card">
 <h3 id="verse">Verse<a class="headerlink" href="#verse" title="Permanent link">&para;</a></h3>
@@ -1415,8 +1415,8 @@
 </div>
 <div class="metric-card">
 <h3 id="syntax">Syntax<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
-<p class="metric-meta"><code>syntax</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/syntax_stats/">SyntaxStats</a> · spaCy model</p>
-<p>Syntax by the dependency tree of the spaCy model: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.</p>
+<p class="metric-meta"><code>syntax</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/syntax_stats/">SyntaxStats</a></p>
+<p>Syntax by the dependency tree of ruSyntax: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.</p>
 </div>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>A key for each requested group and <code>warnings</code>. A statistic of a group is an object with the fields:</p>
