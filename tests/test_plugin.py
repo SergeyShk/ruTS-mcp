@@ -28,7 +28,7 @@ def test_marketplace():
     assert source["ref"] == "stable"
     for field in ("name", "displayName", "description"):
         assert entry[field] == manifest[field]
-    # Плагин сервера из #34 удален: у поставивших его Claude Code снимает его из настроек
+    # renames только дополняют: без записи у поставивших ruts-server снова «not found in marketplace»
     assert marketplace["renames"]["ruts-server"] is None
 
 
