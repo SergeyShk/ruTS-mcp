@@ -4,14 +4,14 @@ The tools of the server measure a text with the statistics of [ruTS](https://ser
 
 | Tool | What it does | Data |
 | :--- | :----------- | :--- |
-| [`analyze_text`](analyze_text.md) | Statistics of a text in ten groups with readings by scales | dictionaries and the spaCy model for the `lexical`, `verse` and `syntax` groups |
+| [`analyze_text`](analyze_text.md) | Statistics of a text in ten groups with readings by scales | dictionaries for the `lexical` and `verse` groups |
 | [`kwic`](kwic.md) | All occurrences of a word or a phrase with their context | - |
 | [`collocations`](collocations.md) | Pairs of words that occur together more often than by chance | - |
 | [`dispersion`](dispersion.md) | How evenly words are spread over the text | - |
 | [`keyness`](keyness.md) | Keywords against the Russian language or another text | frequency dictionary if no reference is given |
 | [`compare_texts`](compare_texts.md) | How two corpora of texts differ by style features | - |
 
-How to download the data is described in [Dictionaries and the spaCy model](../installation.md#data). The definitions and formulas of the metrics are in the ruTS documentation: the server passes the values of ruTS as they are.
+How to download the dictionaries is described in [Dictionaries](../installation.md#data). The definitions and formulas of the metrics are in the ruTS documentation: the server passes the values of ruTS as they are.
 
 ## Text { #text }
 
@@ -21,7 +21,7 @@ Stress marks and soft hyphens inside words do not get in the way: words are comp
 
 ## Response { #response }
 
-Every response has the `warnings` key - the reasons why values may be unstable or meaningless for this text: a short text, a text not in Russian, dictionaries or the model not downloaded, a statistic undefined on the text. The agent should read them before drawing conclusions. Numbers are rounded to four significant digits, an undefined value is `null`. Descriptions, readings and warnings are in Russian.
+Every response has the `warnings` key - the reasons why values may be unstable or meaningless for this text: a short text, a text not in Russian, dictionaries not downloaded, a statistic undefined on the text. The agent should read them before drawing conclusions. Numbers are rounded to four significant digits, an undefined value is `null`. Descriptions, readings and warnings are in Russian.
 
 ## Errors { #errors }
 

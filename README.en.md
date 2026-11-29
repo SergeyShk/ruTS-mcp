@@ -43,7 +43,7 @@ The server runs with `uvx` from [uv](https://docs.astral.sh/uv/getting-started/i
 claude mcp add ruts -- uvx ruts-mcp
 ```
 
-The `lexical`, `verse` and `syntax` groups need dictionaries and a spaCy model; one command downloads them:
+The `lexical` and `verse` groups need dictionaries; one command downloads them:
 
 ```bash
 uvx ruts-mcp download
@@ -61,4 +61,4 @@ Connecting to Claude Desktop, Cursor and other clients and the settings are in t
 
 ## License
 
-[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). The dictionaries that `ruts-mcp download` fetches are distributed on the terms of their authors: the [frequency dictionary](http://dict.ruslang.ru/freq.php) of Lyashevskaya and Sharoff, the [stress dictionary](https://github.com/Koziev/NLP_Datasets) of Koziev (CC0), the [spaCy model](https://github.com/explosion/spacy-models) (MIT).
+[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). The dictionaries that `ruts-mcp download` fetches are distributed on the terms of their authors: the [frequency dictionary](http://dict.ruslang.ru/freq.php) of Lyashevskaya and Sharoff, and the [stress dictionary](https://github.com/Koziev/NLP_Datasets) of Koziev (CC0).

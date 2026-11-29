@@ -26,7 +26,7 @@ INSTRUCTIONS = """Статистики русских текстов, котор
 - устойчивые сочетания и сочетаемость слова - collocations; равномерность слова по тексту - dispersion;
 - чем различаются два текста или корпуса по стилю, авторство, текст человека или модели - compare_texts.
 
-Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари и модель - в ruts://data."""
+Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари - в ruts://data."""
 READ_ONLY = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
 
 mcp = FastMCP("ruTS-mcp", instructions=INSTRUCTIONS, version=__version__)
@@ -53,7 +53,7 @@ mcp.resource(
 mcp.resource(
     "ruts://data",
     title="Данные сервера",
-    description="Каталог данных и состояние словарей и модели spaCy: что скачано и как скачать",
+    description="Каталог данных и состояние словарей: что скачано и как скачать",
     mime_type="text/markdown",
 )(data_status)
 

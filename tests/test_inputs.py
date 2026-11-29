@@ -33,7 +33,7 @@ def test_load_ruts_concurrent(monkeypatch):
 
 
 def test_load_ruts_modules(dicts):
-    """После load_ruts из ruTS загружаются только компоненты spaCy, под блокировкой модели"""
+    """После load_ruts инструменты не импортируют модулей ruTS и anyTS вне блокировки"""
     code = (
         "import sys\n"
         "from ruts_mcp.compare import compare_texts, keyness\n"
@@ -57,7 +57,7 @@ def test_load_ruts_modules(dicts):
     run = subprocess.run(
         [sys.executable, "-c", code, str(chekhov)], capture_output=True, text=True, check=True
     )
-    assert run.stdout.strip() == "['anyts.components', 'ruts.components']"
+    assert run.stdout.strip() == "[]"
 
 
 @pytest.mark.parametrize(

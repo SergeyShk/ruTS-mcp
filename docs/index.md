@@ -60,7 +60,7 @@
 
     ---
 
-    Шкалы удобочитаемости, нормы стиля и состояние словарей и модели spaCy
+    Шкалы удобочитаемости, нормы стиля и состояние словарей
 
     [:octicons-arrow-right-24: Ресурсы](resources.md#resources)
 
@@ -119,7 +119,7 @@
 
 ## Быстрый старт { #quickstart }
 
-Подключение к Claude Code и загрузка словарей и модели spaCy для групп `lexical`, `verse` и `syntax`:
+Подключение к Claude Code и загрузка словарей для групп `lexical` и `verse`:
 
 ```bash
 claude mcp add ruts -- uvx ruts-mcp

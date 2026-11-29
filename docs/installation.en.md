@@ -45,25 +45,24 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`.
 
     Any MCP client that runs servers over stdio connects ruTS-mcp with the `uvx ruts-mcp` command.
 
-## Dictionaries and the spaCy model { #data }
+## Dictionaries { #data }
 
-Most groups and tools work right away. Three groups and one tool need data that the package does not contain:
+Most groups and tools work right away. Two groups and one tool need dictionaries that the package does not contain:
 
 | Data | Used by | Download | On disk |
 | :--- | :------ | :------- | :------ |
 | Frequency dictionary of Lyashevskaya and Sharoff | the `lexical` group, `keyness` against the dictionary | 0.5 MB | 2 MB |
 | Stress dictionary of Koziev | the `verse` group | 11 MB | 84 MB |
-| spaCy model `ru_core_news_sm` | the `syntax` group | 15 MB | 44 MB |
 
-One command downloads all of them:
+One command downloads both:
 
 ```bash
 uvx ruts-mcp download
 ```
 
-A repeated run skips what is already downloaded, `--force` downloads it again. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands and lexical density. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
+A repeated run skips what is already downloaded, `--force` downloads it again. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
 
-The data is kept in the user data directory and survives server updates:
+The dictionaries are kept in the user data directory and survives server updates:
 
 | System | Directory |
 | :----- | :-------- |
@@ -71,7 +70,7 @@ The data is kept in the user data directory and survives server updates:
 | Linux | `~/.local/share/ruts-mcp` |
 | Windows | `%LOCALAPPDATA%\ruts-mcp` |
 
-The `RUTS_DATA_DIR` variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries. If the `ru_core_news_sm` package is installed in the server environment, the model is taken from it.
+The `RUTS_DATA_DIR` variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries.
 
 ## Settings { #settings }
 
@@ -80,7 +79,7 @@ Settings are environment variables:
 | Variable | Default | Description |
 | :------- | :------ | :---------- |
 | `RUTS_MCP_MAX_TEXT_LENGTH` | `500000` | Greatest number of characters of a text or a corpus that a tool accepts |
-| `RUTS_DATA_DIR` | user data directory | Directory of the dictionaries and the spaCy model, an absolute path |
+| `RUTS_DATA_DIR` | user data directory | Directory of the dictionaries, an absolute path |
 
 In Claude Code a variable is passed with `-e`:
 
