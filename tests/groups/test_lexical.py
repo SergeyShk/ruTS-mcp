@@ -40,16 +40,16 @@ def test_lexical_group(dicts):
 
 
 def test_lexical_without_dict(data_dir):
-    """Без словаря метрики по словарю - None, полосы и плотность посчитаны"""
+    """Без словаря метрики по словарю - None, полосы, плотность и доли имен посчитаны"""
     stats, warnings = lexical_group(Analysis(CAT))
     assert [name for name, item in stats.items() if item["value"] is None] == DICT_STATS
     assert stats["p_top1000"]["value"] == 0.75
     assert stats["lexical_density"]["value"] == 0.625
+    assert stats["p_proper_nouns"]["value"] == 0.0
     (warning,) = warnings
     assert warning.startswith(
         f"Частотный словарь Ляшевской и Шарова не скачан: метрики {', '.join(DICT_STATS)} "
-        "не посчитаны. Словари и модель скачивает команда ruts-mcp "
-        "download"
+        "не посчитаны. Словари скачивает команда ruts-mcp download"
     )
     assert warning.endswith(f"в каталог {data_dir}")
 

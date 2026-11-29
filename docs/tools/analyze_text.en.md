@@ -103,14 +103,14 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | [`readability`](#readability) | Consensus grade and readability formulas with the school grade and reader age | - |
 | [`diversity`](#diversity) | Lexical diversity | - |
 | [`morph`](#morph) | Parts of speech, grammatical features, verb forms | - |
-| [`phon`](#phon) | Sound classes, consonant clusters, alliteration and assonance | - |
+| [`phon`](#phon) | Sound classes, consonant clusters, word junctions, alliteration and assonance | - |
 | [`cohesion`](#cohesion) | Cohesion: overlaps between sentences and paragraphs, givenness, connectives | - |
 | [`style`](#style) | SEO metrics with the norms of services and officialese markers | - |
 | [`lexical`](#lexical) | Word frequency, frequency bands, surprisal | frequency dictionary |
 | [`verse`](#verse) | Meter, rhyme schemes, line endings | stress dictionary |
-| [`syntax`](#syntax) | Syntax by the dependency tree | spaCy model |
+| [`syntax`](#syntax) | Syntax by the dependency tree | - |
 
-How to download the data is described in [Dictionaries and the spaCy model](../installation.md#data). Without the data a group does not fail: the metrics that need them are not computed, and a warning names the command that downloads them.
+How to download the dictionaries is described in [Dictionaries](../installation.md#data). Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.
 
 <div class="metric-card" markdown>
 
@@ -163,7 +163,7 @@ Parts of speech and grammatical features by ruMorph in the context of the senten
 `phon` · [PhonStats](https://sergeyshk.github.io/ruTS/en/stats/phon_stats/)
 { .metric-meta }
 
-Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.
+Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.
 
 </div>
 
@@ -198,7 +198,7 @@ Beyond the metrics of ruTS the group gives the number of words `n_words`, the mo
 `lexical` · [LexicalStats](https://sergeyshk.github.io/ruTS/en/stats/lexical_stats/) · frequency dictionary
 { .metric-meta }
 
-Share of words found in the frequency dictionary of Lyashevskaya and Sharoff, mean frequency (ipm) and its logarithm, range and dispersion over the corpus, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density. Without the dictionary the group computes only the shares of frequency bands and the lexical density.
+Share of words found in the frequency dictionary of Lyashevskaya and Sharoff, mean frequency (ipm) and its logarithm, range and dispersion over the corpus, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density, the shares of proper nouns and abbreviations (acronyms, graphic abbreviations, initials). Without the dictionary the group computes only the shares of frequency bands, the lexical density and the shares of proper nouns and abbreviations.
 
 </div>
 
@@ -217,10 +217,10 @@ Lines and stanzas, meter and number of feet, deviations from the meter and skipp
 
 ### Syntax { #syntax }
 
-`syntax` · [SyntaxStats](https://sergeyshk.github.io/ruTS/en/stats/syntax_stats/) · spaCy model
+`syntax` · [SyntaxStats](https://sergeyshk.github.io/ruTS/en/stats/syntax_stats/)
 { .metric-meta }
 
-Syntax by the dependency tree of the spaCy model: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.
+Syntax by the dependency tree of ruSyntax: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.
 
 </div>
 

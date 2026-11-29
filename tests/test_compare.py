@@ -4,7 +4,7 @@ from typing import get_args
 import pytest
 from anyts.constants import G2_CRITICAL_VALUES, KEYNESS_MEASURES as CORE_KEYNESS_MEASURES
 from fastmcp.exceptions import ToolError
-from ruts.corpus import compare_corpora, keyness as ruts_keyness
+from ruts.corpus import compare_corpora, keyness as ruts_keyness, text_features
 from ruts.datasets import FreqDict
 from ruts.utils import strip_marks
 
@@ -119,6 +119,14 @@ def test_compare_texts(chekhov):
     assert result["features"][0]["p_holm"] < 0.05
 
 
+def test_compare_texts_description(chekhov):
+    """Описание называет число признаков ruTS и все их префиксы"""
+    features = text_features(chekhov)
+    assert f"считаются {len(features)} признаков ruTS" in compare_texts.__doc__
+    for prefix in {name.split("_")[0] for name in features}:
+        assert f"{prefix}_ - " in compare_texts.__doc__
+
+
 def test_compare_texts_ties(chekhov):
     """При равной дельте Клиффа выше признак с большей относительной разностью медиан"""
     result = compare_texts([chekhov], [PUSHKIN * 12], window=100, top_n=10)
@@ -130,7 +138,7 @@ def test_compare_texts_ties(chekhov):
     ]
     assert relative == sorted(relative, reverse=True)
     assert result["warnings"][-1].startswith(
-        "Еще 81 признак с тем же модулем дельты Клиффа 1.0 - за пределами top_n"
+        "Еще 111 признаков с тем же модулем дельты Клиффа 1.0 - за пределами top_n"
     )
     everything = compare_texts([chekhov], [PUSHKIN * 12], window=100, top_n=200)
     assert not any(item.startswith("Еще ") for item in everything["warnings"])

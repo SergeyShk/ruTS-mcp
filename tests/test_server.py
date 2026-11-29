@@ -162,7 +162,7 @@ def test_lazy_ruts():
         "    async with Client(mcp) as client:\n"
         "        await client.list_tools()\n"
         "asyncio.run(main())\n"
-        "print(sorted(name for name in ('ruts', 'anyts', 'spacy') if name in sys.modules))\n"
+        "print(sorted(name for name in ('ruts', 'anyts', 'rusyntax') if name in sys.modules))\n"
     )
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert run.stdout.strip() == "[]"

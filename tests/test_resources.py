@@ -1,11 +1,7 @@
-import json
-
 import pytest
-import spacy
 from ruts import ReadabilityStats
 from ruts.constants import GRADE_AGE_LEVELS, POSTGRADUATE_LEVEL, STYLE_NORMS
 
-from ruts_mcp.data import SPACY_MODEL
 from ruts_mcp.resources import data_status, readability_scales, style_norms
 
 
@@ -44,21 +40,14 @@ def test_data_status(data_dir):
     assert f"Каталог данных: {data_dir}" in text
     assert "| lexical, keyness | не скачан |" in text
     assert "| verse | не скачан |" in text
-    assert f"| syntax | установлена пакетом {SPACY_MODEL} |" in text
+    assert "syntax" not in text
     assert "`ruts-mcp download`" in text
 
 
-def test_data_status_downloaded(dicts, data_dir, monkeypatch):
-    monkeypatch.setattr(spacy.util, "is_package", lambda name: False)
-    assert "| syntax | не скачана |" in data_status()
-    model = data_dir / "spacy" / f"{SPACY_MODEL}-1.0.0"
-    model.mkdir(parents=True)
-    meta = {"spacy_version": f"=={spacy.about.__version__}"}
-    (model / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+def test_data_status_downloaded(dicts):
     text = data_status()
     assert "| lexical, keyness | скачан |" in text
     assert "| verse | скачан |" in text
-    assert "| syntax | скачана |" in text
 
 
 def test_data_status_damaged(damaged_dict):

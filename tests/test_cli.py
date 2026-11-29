@@ -1,19 +1,16 @@
 import importlib
 import io
-import json
 import re
 import runpy
 import sys
 from importlib.metadata import version
 
 import pytest
-import spacy
 from ruts.datasets import FreqDict, StressDict
 from ruts.exceptions import DownloadError
 
 import ruts_mcp
 from ruts_mcp.cli import main
-from ruts_mcp.data import SPACY_MODEL, SpacyModel
 from ruts_mcp.server import mcp
 
 
@@ -62,7 +59,7 @@ def test_module_import(runs):
 
 @pytest.fixture
 def downloads(monkeypatch):
-    """Загрузка словарей и модели без сети: пишет пустые файлы и запоминает force"""
+    """Загрузка словарей без сети: пишет пустые файлы и запоминает force"""
     calls = []
 
     def download(self, force=False):
@@ -70,17 +67,8 @@ def downloads(monkeypatch):
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._filepath.touch()
 
-    def download_model(self, force=False):
-        calls.append(("SpacyModel", force))
-        target = self.data_dir / f"{SPACY_MODEL}-0.0.0"
-        target.mkdir(parents=True, exist_ok=True)
-        meta = {"spacy_version": f"=={spacy.about.__version__}"}
-        (target / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
-
     monkeypatch.setattr(FreqDict, "download", download)
     monkeypatch.setattr(StressDict, "download", download)
-    monkeypatch.setattr(SpacyModel, "download", download_model)
-    monkeypatch.setattr(SpacyModel, "installed", property(lambda self: False))
     return calls
 
 
@@ -92,35 +80,34 @@ def test_download(downloads, runs, capsys, data_dir):
         "Частотный словарь Ляшевской и Шарова: скачан",
         "Словарь ударений Козиева: скачивается...",
         "Словарь ударений Козиева: скачан",
-        "Модель spaCy ru_core_news_sm: скачивается...",
-        "Модель spaCy ru_core_news_sm: скачана",
     ]
     main(["download"])
     assert capsys.readouterr().out.splitlines()[1:] == [
         "Частотный словарь Ляшевской и Шарова: уже скачан",
         "Словарь ударений Козиева: уже скачан",
-        "Модель spaCy ru_core_news_sm: уже скачана",
     ]
     main(["download", "--force"])
     assert downloads == [
         ("FreqDict", False),
         ("StressDict", False),
-        ("SpacyModel", False),
         ("FreqDict", True),
         ("StressDict", True),
-        ("SpacyModel", True),
     ]
     assert runs == []
 
 
-def test_download_installed_model(downloads, monkeypatch, capsys):
-    """Установленный пакет модели не скачивается"""
-    monkeypatch.setattr(SpacyModel, "installed", property(lambda self: True))
+def test_download_removes_old_model(downloads, capsys, data_dir):
+    """Модель spaCy, которую скачивали прежние версии, удаляется вместе с ее каталогом"""
+    model = data_dir / "spacy" / "ru_core_news_sm-3.8.0"
+    model.mkdir(parents=True)
+    (model / "meta.json").write_text("{}", encoding="utf-8")
     main(["download"])
-    assert capsys.readouterr().out.splitlines()[-1] == (
-        "Модель spaCy ru_core_news_sm: установлена пакетом ru_core_news_sm"
+    assert capsys.readouterr().out.splitlines()[1] == (
+        f"Модель spaCy прежних версий сервера удалена: {data_dir / 'spacy'}"
     )
-    assert ("SpacyModel", False) not in downloads
+    assert not (data_dir / "spacy").exists()
+    main(["download"])
+    assert "Модель spaCy" not in capsys.readouterr().out
 
 
 def test_download_error(downloads, monkeypatch, capsys):
@@ -139,8 +126,8 @@ def test_download_error(downloads, monkeypatch, capsys):
         "Частотный словарь Ляшевской и Шарова: не удалось скачать - Cannot download the file "
         "http://dict.ruslang.ru/Freq2011.zip (connection refused)\n"
     )
-    assert output.out.splitlines()[-1] == "Модель spaCy ru_core_news_sm: скачана"
-    assert downloads == [("StressDict", False), ("SpacyModel", False)]
+    assert output.out.splitlines()[-1] == "Словарь ударений Козиева: скачан"
+    assert downloads == [("StressDict", False)]
 
 
 def test_download_help(capsys):
@@ -149,7 +136,7 @@ def test_download_help(capsys):
     output = capsys.readouterr().out
     assert output.startswith("использование: ruts-mcp download [-h] [--force]")
     assert "словарь ударений Козиева" in output
-    assert "ru_core_news_sm" in output
+    assert "spaCy" not in output
 
 
 def test_help_russian(capsys):

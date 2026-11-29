@@ -60,7 +60,7 @@
 
     ---
 
-    Readability scales, style norms and the state of the dictionaries and the spaCy model
+    Readability scales, style norms and the state of the dictionaries
 
     [:octicons-arrow-right-24: Resources](resources.md#resources)
 
@@ -119,7 +119,7 @@ Asked "what reader is this text written for?", the agent calls `analyze_text` wi
 
 ## Quick start { #quickstart }
 
-Connecting to Claude Code and downloading the dictionaries and the spaCy model for the `lexical`, `verse` and `syntax` groups:
+Connecting to Claude Code and downloading the dictionaries for the `lexical` and `verse` groups:
 
 ```bash
 claude mcp add ruts -- uvx ruts-mcp

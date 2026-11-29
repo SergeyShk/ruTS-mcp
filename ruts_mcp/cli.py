@@ -1,22 +1,14 @@
 import argparse
 import io
 import re
+import shutil
 import sys
 from collections.abc import Iterable, Sequence
 from importlib.metadata import version
 from typing import Any, NoReturn
 
 from . import __version__
-from .data import (
-    FREQ_DICT_TITLE,
-    SPACY_MODEL,
-    SPACY_MODEL_TITLE,
-    STRESS_DICT_TITLE,
-    SpacyModel,
-    freq_dict,
-    models_dir,
-    stress_dict,
-)
+from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, old_models_dir, stress_dict
 from .server import mcp
 from .settings import Settings
 
@@ -98,18 +90,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", title="команды", metavar="КОМАНДА")
     download_parser = commands.add_parser(
         "download",
-        help="скачать словари для групп lexical и verse и модель spaCy для группы syntax",
+        help="скачать словари для групп lexical и verse",
         prog="ruts-mcp download",
-        description="Скачивает частотный словарь Ляшевской и Шарова (0,5 МБ) для группы lexical, "
-        "словарь ударений Козиева (11 МБ) для группы verse и модель spaCy ru_core_news_sm (15 МБ) "
-        "для группы syntax в каталог данных: RUTS_DATA_DIR, если она задана, иначе каталог "
-        "данных пользователя. На диске они занимают около 130 МБ. Установленный пакет модели "
-        "не скачивается",
+        description="Скачивает частотный словарь Ляшевской и Шарова (0,5 МБ) для группы lexical "
+        "и инструмента keyness и словарь ударений Козиева (11 МБ) для группы verse в каталог "
+        "данных: RUTS_DATA_DIR, если она задана, иначе каталог данных пользователя. На диске "
+        "они занимают около 85 МБ",
     )
     download_parser.options.add_argument(
         "--force",
         action="store_true",
-        help="скачать заново, даже если словари и модель уже скачаны",
+        help="скачать заново, даже если словари уже скачаны",
     )
     args = parser.parse_args(argv)
     try:
@@ -127,32 +118,27 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 def download(force: bool = False) -> None:
     """
-    Скачивание словарей для групп lexical и verse и модели spaCy для группы syntax
+    Скачивание словарей для групп lexical и verse
 
     Описание:
-        Уже скачанные словари и модель пропускаются, если не задан force;
-        установленный пакет модели не скачивается. Загрузки независимы: ошибка
-        печатается с причиной, и команда завершается с кодом 1 после попытки
-        скачать все
+        Уже скачанные словари пропускаются, если не задан force. Загрузки
+        независимы: ошибка печатается с причиной, и команда завершается
+        с кодом 1 после попытки скачать все. Модель spaCy, которую скачивали
+        версии сервера до 0.2.0, удаляется
 
     Аргументы:
-        force (bool): Скачать заново, даже если словари и модель уже скачаны
+        force (bool): Скачать заново, даже если словари уже скачаны
     """
     from ruts import RutsError
 
     print(f"Каталог данных: {Settings.from_env().data_dir}")
-    model = SpacyModel(models_dir())
+    if old_models_dir().is_dir():
+        shutil.rmtree(old_models_dir(), ignore_errors=True)
+        print(f"Модель spaCy прежних версий сервера удалена: {old_models_dir()}")
     failed = False
-    for title, done, item in (
-        (FREQ_DICT_TITLE, "скачан", freq_dict()),
-        (STRESS_DICT_TITLE, "скачан", stress_dict()),
-        (SPACY_MODEL_TITLE, "скачана", model),
-    ):
-        if item is model and model.installed:
-            print(f"{title}: установлена пакетом {SPACY_MODEL}")
-            continue
+    for title, item in ((FREQ_DICT_TITLE, freq_dict()), (STRESS_DICT_TITLE, stress_dict())):
         if item.filepath and not force:
-            print(f"{title}: уже {done}")
+            print(f"{title}: уже скачан")
             continue
         print(f"{title}: скачивается...", flush=True)
         try:
@@ -162,6 +148,6 @@ def download(force: bool = False) -> None:
             print(f"{title}: не удалось скачать - {error}{cause}", file=sys.stderr)
             failed = True
         else:
-            print(f"{title}: {done}")
+            print(f"{title}: скачан")
     if failed:
         sys.exit(1)
