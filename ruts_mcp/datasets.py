@@ -1,3 +1,4 @@
+import importlib
 import inspect
 from functools import lru_cache
 from pathlib import Path
@@ -71,7 +72,15 @@ def texts_dir() -> Path:
 
 
 def open_dataset(name: str) -> "Dataset":
-    """Набор данных ruTS из каталога наборов сервера"""
+    """
+    Набор данных ruTS из каталога наборов сервера
+
+    Аргументы:
+        name (str): Набор данных
+
+    Вывод:
+        Dataset: Объект набора ruTS
+    """
     from ruts import datasets
 
     dataset: Dataset = getattr(datasets, DATASETS[name][0])(texts_dir())
@@ -79,13 +88,43 @@ def open_dataset(name: str) -> "Dataset":
 
 
 def dataset_filters(name: str) -> list[str]:
-    """Фильтры find_texts, которые есть у get_records набора"""
+    """
+    Фильтры find_texts, которые есть у набора
+
+    Аргументы:
+        name (str): Набор данных
+
+    Вывод:
+        list[str]: Фильтры в порядке параметров find_texts
+    """
     parameters = inspect.signature(open_dataset(name).get_records).parameters
-    return [name for name in FILTERS if name in parameters]
+    return [key for key in FILTERS if key in parameters]
+
+
+def text_types(name: str) -> list[str]:
+    """
+    Допустимые типы текстов набора (TEXT_TYPES ruTS)
+
+    Аргументы:
+        name (str): Набор данных
+
+    Вывод:
+        list[str]: Типы текстов; пусто, если фильтра text_type у набора нет
+    """
+    module = importlib.import_module(f"ruts.datasets.{name}")
+    return list(getattr(module, "TEXT_TYPES", ()))
 
 
 def is_downloaded(name: str) -> bool:
-    """Скачан ли набор целиком"""
+    """
+    Скачан ли набор целиком
+
+    Аргументы:
+        name (str): Набор данных
+
+    Вывод:
+        bool: True - набор скачан
+    """
     from ruts.exceptions import DatasetNotFoundError
 
     try:
@@ -98,6 +137,9 @@ def check_downloaded(name: str) -> None:
     """
     Проверка, что набор скачан
 
+    Аргументы:
+        name (str): Набор данных
+
     Исключения:
         ToolError: Если набор не скачан, с командой, которая его скачивает
     """
@@ -109,7 +151,15 @@ def check_downloaded(name: str) -> None:
 
 
 def dataset_records(name: str) -> tuple[dict[str, Any], ...]:
-    """Все записи набора по порядку; номер записи - ее индекс в этом порядке"""
+    """
+    Все записи набора по порядку; номер записи - ее индекс в этом порядке
+
+    Аргументы:
+        name (str): Набор данных
+
+    Вывод:
+        tuple[dict[str, Any]]: Записи ruTS с текстами
+    """
     return _records(name, texts_dir())
 
 
@@ -120,7 +170,15 @@ def _records(name: str, directory: Path) -> tuple[dict[str, Any], ...]:
 
 
 def record_key(record: dict[str, Any]) -> Any:
-    """Ключ записи: файл, а у корпуса поэзии без файлов - автор, название и текст"""
+    """
+    Ключ записи, по которому запись фильтра ruTS находится среди всех записей набора
+
+    Аргументы:
+        record (dict[str, Any]): Запись ruTS
+
+    Вывод:
+        Any: Файл записи, а у корпуса поэзии без файлов - автор, название и текст
+    """
     return record.get("file") or (record.get("author"), record.get("title"), record["text"])
 
 
@@ -144,28 +202,35 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
         raise ToolError(
             f"У набора {name} нет фильтров {', '.join(unknown)}; есть: {', '.join(allowed)}"
         )
+    # ruTS требует тип точно и в ошибке не перечисляет допустимые
+    if "text_type" in filters and filters["text_type"] not in text_types(name):
+        raise ToolError(
+            f"У набора {name} нет типа текстов {filters['text_type']!r}; есть: "
+            f"{', '.join(text_types(name))}"
+        )
     index = {record_key(record): number for number, record in enumerate(dataset_records(name))}
     with ruts_errors():
         return [index[record_key(record)] for record in open_dataset(name).get_records(**filters)]
 
 
-def dataset_text(uri: str, label: str) -> str:
+def dataset_texts(uri: str, label: str) -> list[str]:
     """
-    Текст по ссылке на набор данных
+    Тексты по ссылке на набор данных
 
     Описание:
         ruts://datasets/<набор>/<номер> - текст записи, ruts://datasets/<набор>?<фильтры> -
-        тексты всех записей, которые проходят фильтры, через пустую строку
+        тексты всех записей, которые проходят фильтры. Длина текстов вместе проверяется
+        до того, как они собираются
 
     Аргументы:
         uri (str): Ссылка на запись или запрос к набору
-        label (str): Что это за текст, для сообщений об ошибках
+        label (str): Что это за тексты, для сообщений об ошибках
 
     Вывод:
-        str: Текст
+        list[str]: Тексты по порядку набора
 
     Исключения:
-        ToolError: Если ссылка неверна, набор не скачан, записи нет или текст длиннее лимита
+        ToolError: Если ссылка неверна, набор не скачан, записи нет или тексты длиннее лимита
     """
     load_ruts()
     parts = urlsplit(uri)
@@ -179,19 +244,49 @@ def dataset_text(uri: str, label: str) -> str:
             raise ToolError(
                 f"{label}: в наборе {name} нет записи {number}, номера - от 0 до {len(records) - 1}"
             )
-        text = str(records[int(number)]["text"])
+        found = [int(number)]
     else:
         filters: dict[str, Any] = {}
         for key, value in parse_qsl(parts.query):
-            filters[key] = (
-                int(value) if key in INT_FILTERS and value.lstrip("-").isdigit() else value
-            )
+            if key in INT_FILTERS:
+                try:
+                    filters[key] = int(value)
+                except ValueError:
+                    raise ToolError(
+                        f"{label}: в ссылке {uri} фильтр {key} - не целое число: {value!r}"
+                    ) from None
+            else:
+                filters[key] = value
         found = find_records(name, filters)
         if not found:
             raise ToolError(f"{label}: по запросу {uri} текстов нет")
-        text = "\n\n".join(str(records[number]["text"]) for number in found)
-    check_length(len(text), label)
-    return text
+    texts = [str(records[number]["text"]) for number in found]
+    length = sum(map(len, texts))
+    limit = Settings.from_env().max_text_length
+    if len(texts) > 1 and length > limit:
+        raise ToolError(
+            f"{label}: по запросу {uri} {len(texts)} текстов, {length} символов при лимите "
+            f"{limit}: сузьте фильтры или передайте тексты ссылками path из find_texts"
+        )
+    check_length(length, label)
+    return texts
+
+
+def dataset_text(uri: str, label: str) -> str:
+    """
+    Текст по ссылке на набор данных: тексты запроса через пустую строку
+
+    Аргументы:
+        uri (str): Ссылка на запись или запрос к набору
+        label (str): Что это за текст, для сообщений об ошибках
+
+    Вывод:
+        str: Текст
+
+    Исключения:
+        ToolError: Если ссылка неверна (dataset_texts)
+    """
+    return "\n\n".join(dataset_texts(uri, label))
 
 
 def find_texts(
@@ -234,9 +329,9 @@ def find_texts(
 ) -> dict[str, Any]:
     """Найти тексты в наборах данных ruTS и получить ссылки на них для других инструментов.
 
-    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты одним текстом (например, эталон keyness). Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 694 стихотворения 195 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
+    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты: в path и reference_path они идут одним текстом (например, эталон keyness), в a_paths и b_paths compare_texts - отдельными текстами корпуса. Тип текста text_type - точное значение из списка набора, ошибка его называет. Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 694 стихотворения 195 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
 
-    В результате "dataset" - набор, "n_found" - сколько текстов нашлось, "query" - ссылка на все найденные тексты, "texts" - первые limit текстов: ссылка "path", поля записи набора (автор, название, годы, жанр, класс) и длина "n_chars" в символах.
+    В результате "dataset" - набор, "n_found" - сколько текстов нашлось, "query" - ссылка на все найденные тексты, "query_chars" - их длина вместе в символах (лимит сервера на текст - RUTS_MCP_MAX_TEXT_LENGTH), "texts" - первые limit текстов: ссылка "path", поля записи набора (автор, название, годы, жанр, класс) и длина "n_chars" в символах.
     """
     load_ruts()
     check_downloaded(dataset)
@@ -255,7 +350,14 @@ def find_texts(
         f"{key}={str(value).translate(QUERY_ESCAPES)}" for key, value in filters.items()
     )
     query = f"{DATASET_SCHEME}{dataset}" + (f"?{pairs}" if pairs else "")
-    return {"dataset": dataset, "n_found": len(found), "query": query, "texts": texts}
+    total = sum(len(records[number]["text"]) for number in found)
+    return {
+        "dataset": dataset,
+        "n_found": len(found),
+        "query": query,
+        "query_chars": total,
+        "texts": texts,
+    }
 
 
 def datasets_status() -> str:

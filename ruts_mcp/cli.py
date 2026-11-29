@@ -182,7 +182,7 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
         которую скачивали версии сервера до 0.2.0, удаляется
 
     Аргументы:
-        names (list[str]): Словари freq2011, stress_dict и наборы данных; пусто - оба словаря
+        names (Sequence[str]): Словари freq2011, stress_dict и наборы данных; пусто - оба словаря
         force (bool): Скачать заново, даже если данные уже скачаны
     """
     from ruts import RutsError
@@ -210,7 +210,9 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
         try:
             item.download(force=force)
         except (RutsError, OSError) as error:
-            cause = f" ({error.__cause__})" if error.__cause__ else ""
+            # Сообщение загрузки ruTS часто уже содержит причину: второй раз ее не печатаем
+            reason = error.__cause__
+            cause = f" ({reason})" if reason and str(reason) not in str(error) else ""
             print(f"{title}: не удалось скачать - {error}{cause}", file=sys.stderr)
             failed = True
         else:

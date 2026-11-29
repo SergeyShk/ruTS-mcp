@@ -217,6 +217,27 @@ def read_file(path: str, label: str = "Текст") -> str:
         raise ToolError(f"{label}: не удалось прочитать файл {path} - {error.strerror}") from None
 
 
+def read_texts(path: str, label: str = "Текст") -> list[str]:
+    """
+    Тексты корпуса по одному пути: ссылка-запрос на набор данных дает все свои тексты
+
+    Аргументы:
+        path (str): Путь к файлу или ссылка ruts://datasets/...
+        label (str): Что это за тексты, для сообщений об ошибках
+
+    Вывод:
+        list[str]: Тексты по порядку
+
+    Исключения:
+        ToolError: Если файл или ссылка не читаются (read_file, dataset_texts)
+    """
+    if path.startswith(DATASET_SCHEME):
+        from .datasets import dataset_texts
+
+        return dataset_texts(path, label)
+    return [read_file(path, label)]
+
+
 def read_source(text: str, path: str | None, label: str = "Текст") -> str:
     """
     Текст инструмента: из аргумента text или из файла path, проверенный и нормализованный

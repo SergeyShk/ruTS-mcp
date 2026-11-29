@@ -4,7 +4,7 @@
 find_texts(dataset, author=null, genre=null, theme=null, category=null, text_type=null, subject=null, grade=null, volume=null, year=null, year_from=null, year_to=null, min_len=null, max_len=null, limit=20)
 ```
 
-Поиск текстов в наборах данных ruTS: эталон для [`keyness`](keyness.md) и [`compare_texts`](compare_texts.md) или образец для [`analyze_text`](analyze_text.md) без поиска текстов в сети. Сами тексты в ответ не попадают: инструмент отдает ссылки на них, и эти ссылки передаются в `path`, `reference_path`, `a_paths` и `b_paths` любого инструмента вместо пути к файлу. Ссылка `ruts://datasets/<набор>/<номер>` - один текст, ссылка-запрос `ruts://datasets/<набор>?<фильтры>` - все найденные тексты одним текстом, например эталон `keyness` из всех стихов поэта.
+Поиск текстов в наборах данных ruTS: эталон для [`keyness`](keyness.md) и [`compare_texts`](compare_texts.md) или образец для [`analyze_text`](analyze_text.md) без поиска текстов в сети. Сами тексты в ответ не попадают: инструмент отдает ссылки на них, и эти ссылки передаются в `path`, `reference_path`, `a_paths` и `b_paths` любого инструмента вместо пути к файлу. Ссылка `ruts://datasets/<набор>/<номер>` - один текст. Ссылка-запрос `ruts://datasets/<набор>?<фильтры>` - все найденные тексты: в `path` и `reference_path` одним текстом, например эталон `keyness` из всех стихов поэта, а в `a_paths` и `b_paths` [`compare_texts`](compare_texts.md) - отдельными текстами корпуса. Длина текстов вместе - `query_chars` в ответе - ограничена лимитом сервера на текст.
 
 | Набор | Что в нем | Фильтры |
 | :---- | :-------- | :------ |
@@ -14,9 +14,9 @@ find_texts(dataset, author=null, genre=null, theme=null, category=null, text_typ
 | `poetry_corpus` | 16 694 стихотворения 195 поэтов XVIII-XX веков | `author`, `theme`, `year_from`, `year_to` |
 | `russian_literature` | 373 произведения 12 классиков XIX - начала XX века | `author`, `genre`, `year_from`, `year_to` |
 
-У всех наборов есть фильтры длины `min_len` и `max_len`. Фильтр, которого у набора нет, дает ошибку со списком доступных. Описания наборов и их лицензии - на странице ruTS [Наборы данных](https://sergeyshk.github.io/ruTS/datasets/sovchlit/).
+У всех наборов есть фильтры длины `min_len` и `max_len`. Фильтр, которого у набора нет, дает ошибку со списком доступных. `text_type` - точное значение из списка набора («Рассказ», «Доклад»), неверное значение дает ошибку с этим списком. Описания наборов и их лицензии - на странице ruTS [Наборы данных](https://sergeyshk.github.io/ruTS/datasets/sovchlit/).
 
-Наборы не входят в пакет. Набор скачивает команда `ruts-mcp download <набор>` (несколько наборов - через пробел), а что скачано, показывает ресурс [`ruts://datasets`](../resources.md#resources).
+Наборы не входят в пакет и в образ Docker. Набор скачивает команда `ruts-mcp download <набор>` (несколько наборов - через пробел), а что скачано, показывает ресурс [`ruts://datasets`](../resources.md#resources). Как подключить наборы к образу - в разделе [Сервер по HTTP](../installation.md#http).
 
 Ошибки - [общие для инструментов](index.md#errors), не скачанный набор, фильтр, которого у набора нет, и неверное значение фильтра.
 
@@ -46,5 +46,6 @@ find_texts(dataset, author=null, genre=null, theme=null, category=null, text_typ
 | :--- | :-- | :------- |
 | `dataset` | `string` | Набор данных |
 | `n_found` | `integer` | Сколько текстов нашлось |
-| `query` | `string` | Ссылка на все найденные тексты одним текстом |
+| `query` | `string` | Ссылка на все найденные тексты |
+| `query_chars` | `integer` | Длина всех найденных текстов вместе в символах |
 | `texts` | `array[object]` | Первые `limit` текстов: ссылка `path`, поля записи набора (автор, название, годы, жанр, класс) и длина `n_chars` в символах |

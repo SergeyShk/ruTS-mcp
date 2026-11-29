@@ -233,6 +233,19 @@ def test_interrupted(monkeypatch, capsys, argv):
     assert capsys.readouterr().err == ""
 
 
+def test_download_error_cause_once(downloads, monkeypatch, capsys):
+    """Причина, которую сообщение загрузки уже содержит, второй раз не печатается"""
+    cause = OSError("connection refused")
+
+    def fail(self, force=False):
+        raise DownloadError(f"Не удалось загрузить файл: {cause}") from cause
+
+    monkeypatch.setattr(FreqDict, "download", fail)
+    with pytest.raises(SystemExit):
+        main(["download", "freq2011"])
+    assert capsys.readouterr().err.count("connection refused") == 1
+
+
 def test_download_os_error(downloads, monkeypatch, capsys):
     def fail(self, force=False):
         raise PermissionError(13, "Permission denied")

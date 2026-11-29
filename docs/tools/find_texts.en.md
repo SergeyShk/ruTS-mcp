@@ -4,7 +4,7 @@
 find_texts(dataset, author=null, genre=null, theme=null, category=null, text_type=null, subject=null, grade=null, volume=null, year=null, year_from=null, year_to=null, min_len=null, max_len=null, limit=20)
 ```
 
-A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md) and [`compare_texts`](compare_texts.md) or a sample for [`analyze_text`](analyze_text.md) without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to `path`, `reference_path`, `a_paths` and `b_paths` of any tool instead of a file path. The link `ruts://datasets/<dataset>/<number>` is one text, the query link `ruts://datasets/<dataset>?<filters>` is all the texts found as one text, for example a `keyness` reference of all the poems of a poet.
+A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md) and [`compare_texts`](compare_texts.md) or a sample for [`analyze_text`](analyze_text.md) without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to `path`, `reference_path`, `a_paths` and `b_paths` of any tool instead of a file path. The link `ruts://datasets/<dataset>/<number>` is one text. The query link `ruts://datasets/<dataset>?<filters>` is all the texts found: in `path` and `reference_path` as one text, for example a `keyness` reference of all the poems of a poet, and in `a_paths` and `b_paths` of [`compare_texts`](compare_texts.md) as separate texts of the corpus. The length of the texts together - `query_chars` in the response - is limited by the server limit on a text.
 
 | Dataset | What it contains | Filters |
 | :------ | :--------------- | :------ |
@@ -14,9 +14,9 @@ A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md)
 | `poetry_corpus` | 16,694 poems by 195 poets of the 18th-20th centuries | `author`, `theme`, `year_from`, `year_to` |
 | `russian_literature` | 373 works by 12 classics of the 19th - early 20th century | `author`, `genre`, `year_from`, `year_to` |
 
-All datasets have the length filters `min_len` and `max_len`. A filter the dataset does not have gives an error listing the available ones. The descriptions of the datasets and their licenses are on the ruTS page [Datasets](https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/).
+All datasets have the length filters `min_len` and `max_len`. A filter the dataset does not have gives an error listing the available ones. `text_type` is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. The descriptions of the datasets and their licenses are on the ruTS page [Datasets](https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/).
 
-The datasets are not part of the package. A dataset is downloaded by `ruts-mcp download <dataset>` (several datasets separated by spaces), and the [`ruts://datasets`](../resources.md#resources) resource shows what is downloaded.
+The datasets are not part of the package or of the Docker image. A dataset is downloaded by `ruts-mcp download <dataset>` (several datasets separated by spaces), and the [`ruts://datasets`](../resources.md#resources) resource shows what is downloaded. How to mount datasets into the image is described in [Server over HTTP](../installation.md#http).
 
 Errors are the [ones common to the tools](index.md#errors), a dataset not downloaded, a filter the dataset does not have and a wrong filter value.
 
@@ -46,5 +46,6 @@ Errors are the [ones common to the tools](index.md#errors), a dataset not downlo
 | :---- | :--- | :---------- |
 | `dataset` | `string` | Dataset |
 | `n_found` | `integer` | How many texts were found |
-| `query` | `string` | Link to all the texts found as one text |
+| `query` | `string` | Link to all the texts found |
+| `query_chars` | `integer` | Length of all the texts found together in characters |
 | `texts` | `array[object]` | The first `limit` texts: the link `path`, the fields of the dataset record (author, title, years, genre, grade) and the length `n_chars` in characters |

@@ -60,7 +60,7 @@ One command downloads both:
 uvx ruts-mcp download
 ```
 
-A repeated run skips what is already downloaded, `--force` downloads it again. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
+A repeated run skips what is already downloaded, `--force` downloads it again. The text datasets for [`find_texts`](tools/find_texts.md) are downloaded by the same command by name, for example `uvx ruts-mcp download poetry_corpus`. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the `lexical` group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The [`ruts://data`](resources.md#resources) resource shows what is downloaded.
 
 The dictionaries are kept in the user data directory and survive server updates:
 
@@ -96,6 +96,13 @@ Calls over HTTP come from the network, so the server reads files by `path` only 
 
 ```bash
 docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
+```
+
+The image contains only the dictionaries. The text datasets for `find_texts` are downloaded on the machine and mounted into the container as a directory:
+
+```bash
+RUTS_DATA_DIR=~/ruts-data uvx ruts-mcp download poetry_corpus
+docker run -p 127.0.0.1:8000:8000 -v ~/ruts-data/texts:/opt/ruts-mcp/data/texts:ro ghcr.io/sergeyshk/ruts-mcp
 ```
 
 The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names `localhost` and `127.0.0.1`; to reach it by the name or address of the machine, list them: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`.
