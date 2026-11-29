@@ -72,3 +72,60 @@ jobs:
         run: uv sync --locked --only-group docs
       - name: Build docs
         run: uv run --no-sync mkdocs build --strict
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+          python-version: "3.13"
+      - name: Build image
+        run: docker build -t ruts-mcp .
+      - name: Install client
+        run: uv sync --locked --no-default-groups
+      - name: Check server over HTTP
+        run: |
+          docker run -d -p 8000:8000 ruts-mcp
+          uv run --no-sync python - <<'PY'
+          import asyncio
+          import urllib.error
+          import urllib.request
+
+          from fastmcp import Client
+
+
+          async def main():
+              client = Client("http://127.0.0.1:8000/mcp")
+              for _ in range(300):
+                  try:
+                      async with client:
+                          break
+                  except Exception:
+                      await asyncio.sleep(0.2)
+              async with client:
+                  assert len(await client.list_tools()) == 6
+                  result = await client.call_tool(
+                      "analyze_text", {"text": "Мама мыла раму.", "groups": ["lexical", "verse"]}
+                  )
+              assert result.structured_content["lexical"]["coverage"]["value"] == 1.0
+              assert not any("не скачан" in item for item in result.structured_content["warnings"])
+              # Чужое имя хоста - DNS rebinding из браузера: образ отвечает 421
+              request = urllib.request.Request(
+                  "http://127.0.0.1:8000/mcp",
+                  data=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}',
+                  headers={"Host": "attacker.example", "Origin": "http://attacker.example"},
+              )
+              try:
+                  urllib.request.urlopen(request, timeout=10)
+              except urllib.error.HTTPError as error:
+                  assert error.code == 421
+              else:
+                  raise AssertionError("запрос с чужим Host принят")
+
+
+          asyncio.run(main())
+          PY

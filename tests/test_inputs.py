@@ -131,6 +131,38 @@ def test_read_file_errors(tmp_path, monkeypatch, name, content, message):
         read_file(str(path))
 
 
+def test_read_file_files_dir(tmp_path, monkeypatch):
+    """С RUTS_MCP_FILES_DIR файл читается только из каталога, и ссылка из него не выводит"""
+    root, outside = tmp_path / "texts", tmp_path / "secret.txt"
+    root.mkdir()
+    (root / "text.txt").write_text("Мама мыла раму", encoding="utf-8")
+    outside.write_text("пароль", encoding="utf-8")
+    monkeypatch.setenv("RUTS_MCP_FILES_DIR", str(root))
+    assert read_file(str(root / "text.txt")) == "Мама мыла раму"
+    outer = r"^Текст: файл .* вне каталога .*RUTS_MCP_FILES_DIR"
+    for path in (outside, root / ".." / "secret.txt"):
+        with pytest.raises(ToolError, match=outer):
+            read_file(str(path))
+    try:
+        (root / "link.txt").symlink_to(outside)
+    except OSError:
+        pytest.skip("символические ссылки создает только администратор Windows")
+    with pytest.raises(ToolError, match=outer):
+        read_file(str(root / "link.txt"))
+
+
+def test_read_file_restricted(tmp_path, monkeypatch):
+    """По HTTP без RUTS_MCP_FILES_DIR файлы не читаются, с ним - только из каталога"""
+    monkeypatch.setattr(inputs, "_files_restricted", False)
+    inputs.restrict_files()
+    path = tmp_path / "text.txt"
+    path.write_text("Мама мыла раму", encoding="utf-8")
+    with pytest.raises(ToolError, match=r"^Эталон: сервер работает по HTTP .* не задан"):
+        read_file(str(path), "Эталон")
+    monkeypatch.setenv("RUTS_MCP_FILES_DIR", str(tmp_path))
+    assert read_file(str(path)) == "Мама мыла раму"
+
+
 def test_read_file_relative():
     with pytest.raises(ToolError, match=r"^Эталон: путь text\.txt относительный"):
         read_file("text.txt", "Эталон")

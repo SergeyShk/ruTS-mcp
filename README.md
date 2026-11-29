@@ -56,7 +56,7 @@ uvx ruts-mcp download
 /plugin install ruts@ruts-mcp
 ```
 
-Подключение к Claude Desktop, Cursor и другим клиентам и настройки - в [документации](https://sergeyshk.github.io/ruTS-mcp/installation/).
+Подключение к Claude Desktop, Cursor и другим клиентам, сервер по HTTP и образ Docker, настройки - в [документации](https://sergeyshk.github.io/ruTS-mcp/installation/).
 
 ## Лицензия
 

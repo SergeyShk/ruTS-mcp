@@ -9,10 +9,13 @@ from typing import Any, NoReturn
 
 from . import __version__
 from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, old_models_dir, stress_dict
+from .inputs import restrict_files
 from .server import mcp
 from .settings import Settings
 
 INTERRUPTED = 130
+HTTP_HOST = "127.0.0.1"
+HTTP_PORT = 8000
 # Сообщения argparse, которые может получить команда; остальные печатаются как есть
 ARGPARSE_ERRORS = (
     (re.compile(r"unrecognized arguments: (.*)"), "неизвестные аргументы: {0}"),
@@ -24,6 +27,7 @@ ARGPARSE_ERRORS = (
         re.compile(r"argument (\S+): ignored explicit argument (.*)"),
         "аргумент {0}: лишнее значение {1}",
     ),
+    (re.compile(r"argument (\S+): invalid int value: (.*)"), "аргумент {0}: не целое число {1}"),
 )
 
 
@@ -60,12 +64,15 @@ class ArgumentParser(argparse.ArgumentParser):
 
 def main(argv: Sequence[str] | None = None) -> None:
     """
-    Запуск сервера по stdio или команды download
+    Запуск сервера по stdio или HTTP или команды download
 
     Описание:
         Настройки проверяются до запуска: неверная переменная окружения
-        останавливает команду с ее сообщением. Ctrl+C завершает команду
-        с кодом 130 без трейсбека
+        останавливает команду с ее сообщением. По HTTP сервер принимает
+        вызовы на http://<host>:<port>/mcp и читает файлы по path только
+        из каталога RUTS_MCP_FILES_DIR; на loopback он отклоняет запросы
+        с чужими Host и Origin. Ctrl+C завершает команду с кодом 130 без
+        трейсбека
 
     Аргументы:
         argv (list[str]): Аргументы командной строки; None - sys.argv
@@ -76,16 +83,35 @@ def main(argv: Sequence[str] | None = None) -> None:
             stream.reconfigure(errors="replace")
     parser = ArgumentParser(
         prog="ruts-mcp",
-        usage="%(prog)s [-h] [--version] [КОМАНДА ...]",
+        usage="%(prog)s [-h] [--version] [--transport {stdio,http}] [--host ХОСТ] [--port ПОРТ] "
+        "[КОМАНДА ...]",
         description="MCP-сервер для ruTS: статистики русского текста как инструменты "
-        "для LLM-агентов. Без команды запускает сервер по stdio; настройки задаются "
-        "переменными окружения RUTS_MCP_*",
+        "для LLM-агентов. Без команды запускает сервер, по умолчанию по stdio; настройки "
+        "задаются переменными окружения RUTS_MCP_*",
     )
     parser.options.add_argument(
         "--version",
         action="version",
         version=f"ruts-mcp {__version__}, ruts {version('ruts')}",
         help="показать версии ruts-mcp и ruts и выйти",
+    )
+    parser.options.add_argument(
+        "--transport",
+        choices=("stdio", "http"),
+        default="stdio",
+        help="транспорт сервера: stdio (по умолчанию) или http - Streamable HTTP по адресу "
+        "http://ХОСТ:ПОРТ/mcp; по HTTP файлы по path читаются только из каталога "
+        "RUTS_MCP_FILES_DIR",
+    )
+    parser.options.add_argument(
+        "--host", default=HTTP_HOST, metavar="ХОСТ", help=f"хост HTTP (по умолчанию {HTTP_HOST})"
+    )
+    parser.options.add_argument(
+        "--port",
+        type=int,
+        default=HTTP_PORT,
+        metavar="ПОРТ",
+        help=f"порт HTTP (по умолчанию {HTTP_PORT})",
     )
     commands = parser.add_subparsers(dest="command", title="команды", metavar="КОМАНДА")
     download_parser = commands.add_parser(
@@ -110,6 +136,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     try:
         if args.command == "download":
             download(force=args.force)
+        elif args.transport == "http":
+            restrict_files()
+            # Сервер на loopback проверяет Host и Origin: защита от DNS rebinding из браузера
+            mcp.run(
+                transport="http",
+                host=args.host,
+                port=args.port,
+                show_banner=False,
+                host_origin_protection="auto",
+            )
         else:
             mcp.run(show_banner=False)
     except KeyboardInterrupt:

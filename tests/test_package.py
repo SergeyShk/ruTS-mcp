@@ -66,7 +66,7 @@ def test_wheel_contents(tmp_path):
 def test_registry_server():
     """server.json реестра MCP согласован с pyproject.toml и README, который видит PyPI"""
     server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
-    (package,) = server["packages"]
+    package, image = server["packages"]
     readme = (ROOT / PROJECT["readme"]).read_text(encoding="utf-8")
     assert f"<!-- mcp-name: {server['name']} -->" in readme
     assert server["description"] == PROJECT["description"]
@@ -74,6 +74,19 @@ def test_registry_server():
     assert server["websiteUrl"] == PROJECT["urls"]["Documentation"]
     assert package["identifier"] == PROJECT["name"]
     assert package["version"] == server["version"]
+    assert image["identifier"] == f"ghcr.io/sergeyshk/ruts-mcp:{server['version']}"
+    assert image["transport"] == {"type": "streamable-http", "url": "http://localhost:8000/mcp"}
+
+
+def test_image():
+    """Образ подписан именем сервера в реестре MCP и запускает сервер по HTTP на порту server.json"""
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert f'io.modelcontextprotocol.server.name="{server["name"]}"' in dockerfile
+    assert (
+        'CMD ["ruts-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]'
+        in dockerfile
+    )
 
 
 def test_glama():

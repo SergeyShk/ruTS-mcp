@@ -1,6 +1,11 @@
+import os
+import socket
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
+import anyio
 import pytest
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
@@ -175,3 +180,49 @@ async def test_stdio():
         assert client.initialize_result.server_info.name == "ruTS-mcp"
         result = await client.call_tool("analyze_text", {"text": TEXT})
     assert result.structured_content["basic"]["n_words"]["value"] == 6
+
+
+async def test_http(tmp_path):
+    """По HTTP те же инструменты и лимит текста, файлы без RUTS_MCP_FILES_DIR не читаются, чужой Host отклоняется"""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    environ = {k: v for k, v in os.environ.items() if k != "RUTS_MCP_FILES_DIR"}
+    command = [sys.executable, "-m", "ruts_mcp", "--transport", "http", "--port", str(port)]
+    server = subprocess.Popen(
+        command, env=environ | {"RUTS_MCP_MAX_TEXT_LENGTH": "100"}, stderr=subprocess.DEVNULL
+    )
+    path = tmp_path / "text.txt"
+    path.write_text(TEXT, encoding="utf-8")
+    client = Client(f"http://127.0.0.1:{port}/mcp")
+    try:
+        for _ in range(200):
+            try:
+                async with client:
+                    break
+            except Exception:
+                await anyio.sleep(0.1)
+        async with client:
+            assert len(await client.list_tools()) == 6
+            result = await client.call_tool("analyze_text", {"text": TEXT})
+            assert result.structured_content["basic"]["n_words"]["value"] == 6
+            long = await client.call_tool(
+                "kwic", {"keyword": "а", "text": "а " * 100}, raise_on_error=False
+            )
+            assert "длиннее лимита сервера" in long.content[0].text
+            denied = await client.call_tool(
+                "analyze_text", {"path": str(path)}, raise_on_error=False
+            )
+            assert "сервер работает по HTTP" in denied.content[0].text
+        # Страница чужого сайта, которой DNS rebinding отдал адрес 127.0.0.1, получает отказ
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp",
+            data=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}',
+            headers={"Host": "attacker.example", "Origin": "http://attacker.example"},
+        )
+        with pytest.raises(urllib.error.HTTPError) as info:
+            urllib.request.urlopen(request, timeout=10)
+        assert info.value.code == 421
+    finally:
+        server.terminate()
+        server.wait(10)
