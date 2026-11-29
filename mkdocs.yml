@@ -20,6 +20,7 @@ nav:
 
 theme:
   name: material
+  favicon: img/favicon.png
   language: ru
   palette:
     - media: "(prefers-color-scheme: light)"
