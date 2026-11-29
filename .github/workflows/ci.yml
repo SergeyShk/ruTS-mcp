@@ -92,6 +92,8 @@ jobs:
           docker run -d -p 8000:8000 ruts-mcp
           uv run --no-sync python - <<'PY'
           import asyncio
+          import urllib.error
+          import urllib.request
 
           from fastmcp import Client
 
@@ -109,8 +111,24 @@ jobs:
                   result = await client.call_tool(
                       "analyze_text", {"text": "Мама мыла раму.", "groups": ["lexical", "verse"]}
                   )
+                  chart = await client.call_tool(
+                      "visualize", {"chart": "rhythm", "text": "Мой дядя самых честных правил"}
+                  )
+              assert chart.content[0].type == "image"
               assert result.structured_content["lexical"]["coverage"]["value"] == 1.0
               assert not any("не скачан" in item for item in result.structured_content["warnings"])
+              # Чужое имя хоста - DNS rebinding из браузера: образ отвечает 421
+              request = urllib.request.Request(
+                  "http://127.0.0.1:8000/mcp",
+                  data=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}',
+                  headers={"Host": "attacker.example", "Origin": "http://attacker.example"},
+              )
+              try:
+                  urllib.request.urlopen(request, timeout=10)
+              except urllib.error.HTTPError as error:
+                  assert error.code == 421
+              else:
+                  raise AssertionError("запрос с чужим Host принят")
 
 
           asyncio.run(main())

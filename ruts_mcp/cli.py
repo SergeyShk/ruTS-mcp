@@ -70,8 +70,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         Настройки проверяются до запуска: неверная переменная окружения
         останавливает команду с ее сообщением. По HTTP сервер принимает
         вызовы на http://<host>:<port>/mcp и читает файлы по path только
-        из каталога RUTS_MCP_FILES_DIR. Ctrl+C завершает команду с кодом 130
-        без трейсбека
+        из каталога RUTS_MCP_FILES_DIR; на loopback он отклоняет запросы
+        с чужими Host и Origin. Ctrl+C завершает команду с кодом 130 без
+        трейсбека
 
     Аргументы:
         argv (list[str]): Аргументы командной строки; None - sys.argv
@@ -118,7 +119,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         help="скачать словари для групп lexical и verse",
         prog="ruts-mcp download",
         description="Скачивает частотный словарь Ляшевской и Шарова (0,5 МБ) для группы lexical "
-        "и инструмента keyness и словарь ударений Козиева (11 МБ) для группы verse в каталог "
+        "и инструмента keyness и словарь ударений Козиева (11 МБ) для группы verse и графика "
+        "rhythm инструмента visualize в каталог "
         "данных: RUTS_DATA_DIR, если она задана, иначе каталог данных пользователя. На диске "
         "они занимают около 85 МБ",
     )
@@ -137,7 +139,14 @@ def main(argv: Sequence[str] | None = None) -> None:
             download(force=args.force)
         elif args.transport == "http":
             restrict_files()
-            mcp.run(transport="http", host=args.host, port=args.port, show_banner=False)
+            # Сервер на loopback проверяет Host и Origin: защита от DNS rebinding из браузера
+            mcp.run(
+                transport="http",
+                host=args.host,
+                port=args.port,
+                show_banner=False,
+                host_origin_protection="auto",
+            )
         else:
             mcp.run(show_banner=False)
     except KeyboardInterrupt:

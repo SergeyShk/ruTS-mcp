@@ -16,7 +16,7 @@ How to download the dictionaries is described in [Dictionaries](../installation.
 
 ## Text { #text }
 
-A text is given by the `text` argument or by the path to a file `path` - an absolute path to a UTF-8 file on the machine where the server runs. A file is handier for a long text: the agent does not have to send it in an argument, and the statistics are computed on the original text rather than on its retelling. A text and a corpus are limited in length: `RUTS_MCP_MAX_TEXT_LENGTH`, 500,000 characters by default (see [Settings](../installation.md#settings)).
+A text is given by the `text` argument or by the path to a file `path` - an absolute path to a UTF-8 file on the machine where the server runs; [over HTTP](../installation.md#http) - only from the `RUTS_MCP_FILES_DIR` directory. A file is handier for a long text: the agent does not have to send it in an argument, and the statistics are computed on the original text rather than on its retelling. A text and a corpus are limited in length: `RUTS_MCP_MAX_TEXT_LENGTH`, 500,000 characters by default (see [Settings](../installation.md#settings)).
 
 Stress marks and soft hyphens inside words do not get in the way: words are compared without them, `kwic` shows the text as written, and the `verse` group takes the stress from the mark. Like ruTS, `analyze_text` counts «ещё» and «еще» as different words, while `kwic`, `collocations`, `dispersion` and `keyness` reduce ё to е.
 

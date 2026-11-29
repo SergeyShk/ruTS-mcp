@@ -10,9 +10,10 @@ from fastmcp.utilities.types import Image
 from pydantic import Field
 
 from .analysis import clean, plural
-from .corpus import one_word, text_words
+from .corpus import dispersion_warnings, one_word, text_words
 from .data import STRESS_DICT_TITLE, missing_warning, stress_dict
 from .errors import ruts_errors
+from .groups.diversity import DIVERSITY_STATS, length_warnings
 from .inputs import PATH, TEXT, load_visualizers, read_source
 from .language import language_warnings
 
@@ -38,8 +39,9 @@ def zipf_plot(text: str, words: Sequence[str]) -> Plot:
     counts = Counter(ds.words)
     top = ", ".join(f"{word} ({count})" for word, count in counts.most_common(TOP_WORDS))
     return lambda ax: zipf(counts, ax=ax, show_fit=True), [
-        f"Наклон закона Ципфа (zipf_alpha группы diversity): {clean(ds.zipf_alpha)}",
+        diversity_line("zipf_alpha", ds.zipf_alpha),
         f"Слов: {len(ds.words)}, разных: {len(counts)}; самые частые: {top}",
+        *length_warnings(len(ds.words)),
     ]
 
 
@@ -50,9 +52,9 @@ def heaps_plot(text: str, words: Sequence[str]) -> Plot:
 
     ds = DiversityStats(text)
     return lambda ax: ruts_heaps_plot(ds.words, ax=ax), [
-        f"Показатель закона Хипса (heaps_beta группы diversity): {clean(ds.heaps_beta)}; "
-        "чем ближе к 1, тем быстрее растет словарь",
+        diversity_line("heaps_beta", ds.heaps_beta),
         f"Слов: {len(ds.words)}, разных: {len(set(ds.words))}",
+        *length_warnings(len(ds.words)),
     ]
 
 
@@ -64,8 +66,9 @@ def spectrum_plot(text: str, words: Sequence[str]) -> Plot:
     ds = DiversityStats(text)
     spectrum = Counter(Counter(ds.words).values())
     return lambda ax: frequency_spectrum_plot(ds.words, ax=ax), [
-        f"Доля гапаксов (hapax_ratio группы diversity): {clean(ds.hapax_ratio)}",
+        diversity_line("hapax_ratio", ds.hapax_ratio),
         f"Разных слов с частотой 1: {spectrum[1]}, 2: {spectrum[2]}, 3: {spectrum[3]}",
+        *length_warnings(len(ds.words)),
     ]
 
 
@@ -91,14 +94,17 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
         raise ToolError("Для chart=dispersion задайте слова в words")
     sequence = text_words(text, lemmatize=True)
     targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
-    lines = []
-    for target in targets:
-        (item,) = dispersion(sequence, DISPERSION_PARTS, word=target)
-        lines.append(f"{target}: {plural(item.freq, OCCURRENCE_FORMS)}, DP {clean(item.dp)}")
+    found = [dispersion(sequence, DISPERSION_PARTS, word=target)[0] for target in targets]
+    lines = [
+        f"{item.word}: {plural(item.freq, OCCURRENCE_FORMS)}, DP {clean(item.dp)}"
+        for item in found
+        if item.freq
+    ]
     lines.append(
         f"DP - отклонение пропорций Гриса по {DISPERSION_PARTS} частям: 0 - слово распределено "
         "по тексту равномерно, около 0.9 - все вхождения в одной части"
     )
+    lines += dispersion_warnings(found, DISPERSION_PARTS)
     return lambda ax: ruts_dispersion_plot(sequence, targets, ax=ax), lines
 
 
@@ -119,8 +125,10 @@ def fingerprinting_plot(text: str, words: Sequence[str]) -> Plot:
     return draw, [
         f"Квадрат - сегмент из {segment} слов со сдвигом на {max(segment // 10, 1)}, квадраты "
         "идут по строкам слева направо, цвет - TTR сегмента: однородный цвет - ровная лексика, "
-        "пятна - места, где она беднее или богаче",
-        f"MATTR текста по окну {segment} слов (mattr группы diversity): {clean(ds.mattr)}",
+        "пятна - места, где она беднее или богаче; светло-серые клетки после последнего "
+        "сегмента пусты",
+        diversity_line("mattr", ds.mattr, window=segment),
+        *length_warnings(len(ds.words)),
     ]
 
 
@@ -140,6 +148,11 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
         "Строка - ряд слогов, ударные выделены цветом: столбцы ударений показывают метр, "
         "выпавшие из столбца ударения - отклонения от него",
     ]
+
+
+def diversity_line(name: str, value: float, **params: object) -> str:
+    """Строка сводки с мерой группы diversity: имя, значение и описание, как в analyze_text"""
+    return f"{name}: {clean(value)} - {DIVERSITY_STATS[name].format(**params)}"
 
 
 PLOTS: dict[str, Callable[[str, Sequence[str]], Plot]] = {

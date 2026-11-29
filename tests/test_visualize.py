@@ -5,7 +5,10 @@ from typing import get_args
 import pytest
 from fastmcp.exceptions import ToolError
 from ruts import DiversityStats
+from ruts.corpus import dispersion as ruts_dispersion
 
+from ruts_mcp.corpus import dispersion_warnings, text_words
+from ruts_mcp.groups.diversity import DIVERSITY_STATS, length_warnings
 from ruts_mcp.visualize import PLOTS, Chart, visualize
 from tests.conftest import PUSHKIN
 
@@ -38,12 +41,15 @@ def test_charts(chekhov, chart):
 def test_summaries(chekhov):
     ds = DiversityStats(chekhov)
     assert unpack(visualize("zipf", chekhov))[2].startswith(
-        "Наклон закона Ципфа (zipf_alpha группы diversity): 0.4818\nСлов: 240, разных: 154; "
+        f"zipf_alpha: 0.4818 - {DIVERSITY_STATS['zipf_alpha']}\nСлов: 240, разных: 154; "
         "самые частые: и (11)"
     )
+    assert unpack(visualize("heaps", chekhov))[2].startswith(
+        f"heaps_beta: {round(ds.heaps_beta, 4)} - {DIVERSITY_STATS['heaps_beta']}"
+    )
     assert (
-        f"(heaps_beta группы diversity): {round(ds.heaps_beta, 4)}"
-        in unpack(visualize("heaps", chekhov))[2]
+        "светло-серые клетки после последнего сегмента пусты"
+        in unpack(visualize("fingerprinting", chekhov))[2]
     )
     assert unpack(visualize("sentence_lengths", chekhov))[2] == (
         "Предложений: 41; слов в предложении - в среднем 5.854, наименьшее 1, наибольшее 20"
@@ -52,11 +58,17 @@ def test_summaries(chekhov):
 
 def test_dispersion(chekhov):
     """Слова сравниваются леммами, как в инструменте dispersion"""
-    _, _, summary = unpack(visualize("dispersion", chekhov, words=("тонкого", "вокзала")))
-    assert summary.splitlines()[:2] == [
-        "тонкий: 6 вхождений, DP 0.5",
-        "вокзал: 2 вхождения, DP 0.9",
-    ]
+    _, _, summary = unpack(visualize("dispersion", chekhov, words=("тонкого", "вокзала", "слон")))
+    lines = summary.splitlines()
+    assert lines[:2] == ["тонкий: 6 вхождений, DP 0.5", "вокзал: 2 вхождения, DP 0.9"]
+    assert lines[3:] == dispersion_warnings(
+        [
+            ruts_dispersion(text_words(chekhov, True), 10, word=word)[0]
+            for word in ("тонкий", "вокзал", "слон")
+        ],
+        10,
+    )
+    assert lines[3] == "Слов нет в тексте: слон"
     with pytest.raises(ToolError, match=r"^Для chart=dispersion задайте слова в words$"):
         visualize("dispersion", chekhov)
 
@@ -88,3 +100,10 @@ def test_errors():
 def test_language_warning():
     _, _, summary = unpack(visualize("heaps", "The cat sat on the mat and looked at the birds"))
     assert summary.splitlines()[-1].startswith("Букв русского алфавита - только 0%")
+
+
+def test_short_text_warning():
+    """Сводки мер diversity предупреждают о коротком тексте, как группа diversity"""
+    text = "Кот сидел на окне и смотрел на птиц, а птицы сидели на ветке."
+    _, _, summary = unpack(visualize("zipf", text))
+    assert summary.splitlines()[-1] == length_warnings(len(DiversityStats(text).words))[0]

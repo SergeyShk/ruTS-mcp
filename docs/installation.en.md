@@ -47,12 +47,12 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`.
 
 ## Dictionaries { #data }
 
-Most groups and tools work right away. Two groups and one tool need dictionaries that the package does not contain:
+Most groups and tools work right away. Two groups and two tools need dictionaries that the package does not contain:
 
 | Data | Used by | Download | On disk |
 | :--- | :------ | :------- | :------ |
 | Frequency dictionary of Lyashevskaya and Sharoff | the `lexical` group, `keyness` against the dictionary | 0.5 MB | 2 MB |
-| Stress dictionary of Koziev | the `verse` group | 11 MB | 84 MB |
+| Stress dictionary of Koziev | the `verse` group, the `rhythm` chart of `visualize` | 11 MB | 84 MB |
 
 One command downloads both:
 
@@ -86,19 +86,19 @@ A client connects at `http://127.0.0.1:8000/mcp`, in Claude Code like this:
 claude mcp add --transport http ruts http://127.0.0.1:8000/mcp
 ```
 
-The image with the server and the downloaded dictionaries listens on port 8000:
+The image with the server and the downloaded dictionaries listens on port 8000; `-p 127.0.0.1:8000:8000` opens it only on this machine:
 
 ```bash
-docker run -p 8000:8000 ghcr.io/sergeyshk/ruts-mcp
+docker run -p 127.0.0.1:8000:8000 ghcr.io/sergeyshk/ruts-mcp
 ```
 
 Calls over HTTP come from the network, so the server reads files by `path` only from the `RUTS_MCP_FILES_DIR` directory, and without it reads none: the text is passed in the `text` argument. A directory with texts is mounted into the container like this:
 
 ```bash
-docker run -p 8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
+docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e RUTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ruts-mcp
 ```
 
-The server does not check who calls it: expose it (`--host 0.0.0.0`, as in the image) only in a network you trust or behind a proxy with authorization.
+The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names `localhost` and `127.0.0.1`; to reach it by the name or address of the machine, list them: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`.
 
 ## Settings { #settings }
 
@@ -136,14 +136,13 @@ In Claude Desktop and Cursor - with the `env` field of the server entry:
 
 The `ruts` skill tells the agent which tool and groups to call for a task and how to read the result, and contains the same reviews as the server [prompts](resources.md#prompts). A prompt is invoked by the user, while the agent loads the skill on its own when a task concerns a Russian text.
 
-In Claude Code the skill and the server are installed by two plugins of the `ruts-mcp` marketplace: `ruts` is the skill, `ruts-server` is the server.
+In Claude Code the `ruts` plugin installs the skill and the server:
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
-/plugin install ruts-server@ruts-mcp
 ```
 
-The `ruts-server` plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add` as well: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts-server@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer. The `ruts` skill also works without it, with a server connected [manually](#clients), for example in Claude Desktop.
+The plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add`: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected [manually](#clients).
 
-The skill is in the [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) directory of the repository: it can be copied to the skills directory of another agent.
+The skill without the server is in the [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) directory of the repository: it can be copied to the skills directory of another agent.

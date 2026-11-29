@@ -16,7 +16,7 @@ visualize(chart, text="", path=null, words=[], width=800, height=500)
 | `fingerprinting` | Литературная дактилоскопия: TTR скользящих сегментов цветом, места, где лексика беднее или богаче | MATTR |
 | `rhythm` | Ритм стиха: строки как ряды слогов, ударные выделены | Число строк и метр |
 
-Числа сводки - те же, что в группах [`diversity`](analyze_text.md#diversity) и [`verse`](analyze_text.md#verse) `analyze_text`. Слова `words` для `dispersion` сравниваются леммами, как в инструменте `dispersion`. Графику `rhythm` нужен скачанный [словарь ударений](../installation.md#data).
+Числа сводки - те же, что в группах [`diversity`](analyze_text.md#diversity) и [`verse`](analyze_text.md#verse) `analyze_text`, с теми же описаниями и предупреждением о слишком коротком тексте; у `dispersion` - предупреждения инструмента `dispersion`. Слова `words` для `dispersion` сравниваются леммами, как в инструменте `dispersion`. Графику `rhythm` нужен скачанный [словарь ударений](../installation.md#data).
 
 Ошибки - [общие для инструментов](index.md#errors), текст без слов, `dispersion` без `words`, `rhythm` без словаря ударений.
 

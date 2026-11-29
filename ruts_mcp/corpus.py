@@ -1,7 +1,7 @@
 from collections import Counter
 from collections.abc import Collection, Sequence
 from math import log2
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from fastmcp.exceptions import ToolError
 from pydantic import Field
@@ -10,6 +10,9 @@ from .analysis import clean
 from .errors import ruts_errors
 from .inputs import PATH, TEXT, load_ruts, read_source
 from .language import language_warnings
+
+if TYPE_CHECKING:
+    from anyts.corpus.dispersion import Dispersion
 
 CollocationMeasure = Literal[
     "logdice", "mi", "mi3", "t_score", "dice", "log_likelihood", "npmi", "min_sensitivity"
@@ -99,6 +102,32 @@ def dictionary_words(text: str, entries: Collection[str]) -> tuple[str, ...]:
         elif normalize_yo(form) in entries or normalize_yo(analysis.lemma) == normalize_yo(form):
             words.append(form)
     return tuple(words)
+
+
+def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = "") -> list[str]:
+    """
+    Предупреждения о словах, меры дисперсии которых ничего не говорят
+
+    Аргументы:
+        found (list[Dispersion]): Дисперсия слов ruTS
+        parts (int): Число частей текста
+        tip (str): Совет к словам с частотой меньше числа частей, с разделителем
+
+    Вывод:
+        list[str]: Слова, которых нет в тексте, и слова с частотой меньше числа частей
+    """
+    warnings = []
+    absent = [item.word for item in found if not item.freq]
+    if absent:
+        warnings.append(f"Слов нет в тексте: {', '.join(absent)}")
+    rare = [item.word for item in found if 0 < item.freq < parts]
+    if rare:
+        warnings.append(
+            f"Частота слов меньше числа частей ({parts}): {', '.join(rare)}. Такое слово не может "
+            "попасть во все части, и меры дисперсии показывают сосредоточенность даже при самом "
+            f"ровном распределении{tip}"
+        )
+    return warnings
 
 
 def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
@@ -326,16 +355,7 @@ def dispersion(
             ]
         else:
             found = table[:top_n]
-    absent = [item.word for item in found if not item.freq]
-    if absent:
-        warnings.append(f"Слов нет в тексте: {', '.join(absent)}")
-    rare = [item.word for item in found if 0 < item.freq < parts]
-    if rare:
-        warnings.append(
-            f"Частота слов меньше числа частей ({parts}): {', '.join(rare)}. Такое слово не может "
-            "попасть во все части, и меры дисперсии показывают сосредоточенность даже при самом "
-            "ровном распределении; для них уменьшите parts"
-        )
+    warnings += dispersion_warnings(found, parts, "; для них уменьшите parts")
     return {
         "n_words": len(sequence),
         "words": [

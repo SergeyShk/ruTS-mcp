@@ -19,7 +19,10 @@ LABEL io.modelcontextprotocol.server.name="io.github.SergeyShk/ruts-mcp" \
       org.opencontainers.image.description="MCP server for ruTS: statistics of Russian texts as tools for LLM agents" \
       org.opencontainers.image.licenses="MIT"
 
-ENV PATH="/app/.venv/bin:$PATH"
+# На 0.0.0.0 fastmcp проверяет Host по списку: пустой пускает только localhost и 127.0.0.1
+ENV PATH="/app/.venv/bin:$PATH" \
+    FASTMCP_HTTP_ALLOWED_HOSTS=[] \
+    MPLCONFIGDIR=/tmp/matplotlib
 USER nobody
 EXPOSE 8000
 CMD ["ruts-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]

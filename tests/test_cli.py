@@ -38,7 +38,15 @@ def test_run_http(runs, monkeypatch):
     """По HTTP сервер слушает заданный адрес и читает файлы только из RUTS_MCP_FILES_DIR"""
     monkeypatch.setattr(inputs, "_files_restricted", False)
     main(["--transport", "http", "--port", "9000"])
-    assert runs == [{"transport": "http", "host": "127.0.0.1", "port": 9000, "show_banner": False}]
+    assert runs == [
+        {
+            "transport": "http",
+            "host": "127.0.0.1",
+            "port": 9000,
+            "show_banner": False,
+            "host_origin_protection": "auto",
+        }
+    ]
     assert inputs._files_restricted
 
 
