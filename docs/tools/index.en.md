@@ -11,6 +11,7 @@ The tools of the server measure a text with the statistics of [ruTS](https://ser
 | [`keyness`](keyness.md) | Keywords against the Russian language or another text | frequency dictionary if no reference is given |
 | [`compare_texts`](compare_texts.md) | How two corpora of texts differ by style features | - |
 | [`visualize`](visualize.md) | A chart of a text as an image with a summary in numbers | the stress dictionary for verse rhythm |
+| [`find_texts`](find_texts.md) | Texts of the ruTS datasets as links for the other tools | a downloaded dataset |
 
 How to download the dictionaries is described in [Dictionaries](../installation.md#data). The definitions and formulas of the metrics are in the ruTS documentation: the server passes the values of ruTS as they are.
 

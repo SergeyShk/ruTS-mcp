@@ -66,3 +66,24 @@ def damaged_dict(data_dir):
     path.mkdir(parents=True)
     path.joinpath("freqrnc2011.csv").write_text("Lemma\tPoS\nкот\ts\n", encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def texts_by_grade(data_dir):
+    """Набор TextsByGrade в формате ruTS: в каждом файле записи заголовки и короткий текст"""
+    from ruts.datasets import texts_by_grade
+    from ruts.datasets.texts_by_grade import FILE_COUNTS
+
+    from ruts_mcp.datasets import _records
+
+    _records.cache_clear()
+    root = data_dir / "texts" / f"{texts_by_grade.NAME}_v{texts_by_grade.VERSION}"
+    for folder, count in FILE_COUNTS.items():
+        grade = folder.split("_")[1]
+        (root / folder).mkdir(parents=True)
+        for number in range(1, count + 1):
+            header = f"Grade: {grade}\nSubject: Текст {grade}-{number}\nSource: -\nFile: -\n\n"
+            body = f"{CAT}. " * number
+            (root / folder / str(number)).write_text(header + body, encoding="utf-8")
+    yield root
+    _records.cache_clear()

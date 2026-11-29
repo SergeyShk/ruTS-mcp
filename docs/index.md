@@ -64,6 +64,14 @@
 
     [:octicons-arrow-right-24: `visualize`](tools/visualize.md)
 
+-   :material-bookshelf:{ .lg .middle } __Тексты наборов данных__
+
+    ---
+
+    Эталонные тексты из наборов ruTS: стихи поэтов, проза классиков, тексты для класса школы
+
+    [:octicons-arrow-right-24: `find_texts`](tools/find_texts.md)
+
 -   :material-ruler:{ .lg .middle } __Ресурсы__
 
     ---

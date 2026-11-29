@@ -64,6 +64,14 @@
 
     [:octicons-arrow-right-24: `visualize`](tools/visualize.md)
 
+-   :material-bookshelf:{ .lg .middle } __Dataset texts__
+
+    ---
+
+    Reference texts from the ruTS datasets: poems by poets, prose by classics, texts for a school grade
+
+    [:octicons-arrow-right-24: `find_texts`](tools/find_texts.md)
+
 -   :material-ruler:{ .lg .middle } __Resources__
 
     ---

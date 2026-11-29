@@ -41,6 +41,7 @@ async def test_tools():
         "keyness": "Ключевые слова",
         "compare_texts": "Сравнение корпусов",
         "visualize": "Графики текста",
+        "find_texts": "Тексты наборов данных",
     }
     for tool in tools.values():
         assert tool.annotations.read_only_hint
@@ -96,6 +97,7 @@ async def test_resources():
         "ruts://scales/readability": "Шкалы удобочитаемости",
         "ruts://scales/style": "Нормы стиля",
         "ruts://data": "Данные сервера",
+        "ruts://datasets": "Наборы данных",
     }
     assert all(item.mime_type == "text/markdown" for item in resources.values())
     assert data[0].text == data_status()
@@ -205,7 +207,7 @@ async def test_http(tmp_path):
             except Exception:
                 await anyio.sleep(0.1)
         async with client:
-            assert len(await client.list_tools()) == 7
+            assert len(await client.list_tools()) == 8
             result = await client.call_tool("analyze_text", {"text": TEXT})
             assert result.structured_content["basic"]["n_words"]["value"] == 6
             long = await client.call_tool(

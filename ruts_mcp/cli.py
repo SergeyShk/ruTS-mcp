@@ -9,6 +9,7 @@ from typing import Any, NoReturn
 
 from . import __version__
 from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, old_models_dir, stress_dict
+from .datasets import DATASETS, is_downloaded, open_dataset
 from .inputs import restrict_files
 from .server import mcp
 from .settings import Settings
@@ -16,6 +17,7 @@ from .settings import Settings
 INTERRUPTED = 130
 HTTP_HOST = "127.0.0.1"
 HTTP_PORT = 8000
+DICTIONARIES = ("freq2011", "stress_dict")
 # Сообщения argparse, которые может получить команда; остальные печатаются как есть
 ARGPARSE_ERRORS = (
     (re.compile(r"unrecognized arguments: (.*)"), "неизвестные аргументы: {0}"),
@@ -52,6 +54,7 @@ class ArgumentParser(argparse.ArgumentParser):
         options = self.add_argument_group("параметры")
         options.add_argument("-h", "--help", action="help", help="показать эту справку и выйти")
         self.options = options
+        self._positionals.title = "аргументы"
 
     def error(self, message: str) -> NoReturn:
         for pattern, template in ARGPARSE_ERRORS:
@@ -116,18 +119,26 @@ def main(argv: Sequence[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", title="команды", metavar="КОМАНДА")
     download_parser = commands.add_parser(
         "download",
-        help="скачать словари для групп lexical и verse",
+        help="скачать словари для групп lexical и verse и наборы данных для find_texts",
         prog="ruts-mcp download",
-        description="Скачивает частотный словарь Ляшевской и Шарова (0,5 МБ) для группы lexical "
-        "и инструмента keyness и словарь ударений Козиева (11 МБ) для группы verse и графика "
-        "rhythm инструмента visualize в каталог "
-        "данных: RUTS_DATA_DIR, если она задана, иначе каталог данных пользователя. На диске "
-        "они занимают около 85 МБ",
+        usage="%(prog)s [-h] [--force] [ДАННЫЕ ...]",
+        description="Скачивает в каталог данных (RUTS_DATA_DIR, если она задана, иначе каталог "
+        "данных пользователя) словари и наборы текстов ruTS. Без аргументов - оба словаря: "
+        "частотный словарь Ляшевской и Шарова freq2011 (0,5 МБ) для группы lexical и "
+        "инструмента keyness и словарь ударений Козиева stress_dict (11 МБ) для группы verse "
+        "и графика rhythm инструмента visualize, на диске около 85 МБ. Наборы данных для "
+        "find_texts скачиваются по имени: " + ", ".join(DATASETS),
+    )
+    download_parser.add_argument(
+        "data",
+        nargs="*",
+        metavar="ДАННЫЕ",
+        help=f"словари {', '.join(DICTIONARIES)} или наборы данных; по умолчанию - оба словаря",
     )
     download_parser.options.add_argument(
         "--force",
         action="store_true",
-        help="скачать заново, даже если словари уже скачаны",
+        help="скачать заново, даже если данные уже скачаны",
     )
     args = parser.parse_args(argv)
     try:
@@ -136,7 +147,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error(str(error))
     try:
         if args.command == "download":
-            download(force=args.force)
+            known = (*DICTIONARIES, *DATASETS)
+            for name in args.data:
+                if name not in known:
+                    download_parser.error(
+                        f"аргумент ДАННЫЕ: неизвестное значение {name!r} (допустимые: "
+                        f"{', '.join(known)})"
+                    )
+            download(args.data, force=args.force)
         elif args.transport == "http":
             restrict_files()
             # Сервер на loopback проверяет Host и Origin: защита от DNS rebinding из браузера
@@ -153,18 +171,19 @@ def main(argv: Sequence[str] | None = None) -> None:
         sys.exit(INTERRUPTED)
 
 
-def download(force: bool = False) -> None:
+def download(names: Sequence[str] = (), force: bool = False) -> None:
     """
-    Скачивание словарей для групп lexical и verse
+    Скачивание словарей для групп lexical и verse и наборов данных для find_texts
 
     Описание:
-        Уже скачанные словари пропускаются, если не задан force. Загрузки
-        независимы: ошибка печатается с причиной, и команда завершается
-        с кодом 1 после попытки скачать все. Модель spaCy, которую скачивали
-        версии сервера до 0.2.0, удаляется
+        Без имен скачиваются оба словаря. Уже скачанное пропускается, если не
+        задан force. Загрузки независимы: ошибка печатается с причиной,
+        и команда завершается с кодом 1 после попытки скачать все. Модель spaCy,
+        которую скачивали версии сервера до 0.2.0, удаляется
 
     Аргументы:
-        force (bool): Скачать заново, даже если словари уже скачаны
+        names (list[str]): Словари freq2011, stress_dict и наборы данных; пусто - оба словаря
+        force (bool): Скачать заново, даже если данные уже скачаны
     """
     from ruts import RutsError
 
@@ -173,8 +192,18 @@ def download(force: bool = False) -> None:
         shutil.rmtree(old_models_dir(), ignore_errors=True)
         print(f"Модель spaCy прежних версий сервера удалена: {old_models_dir()}")
     failed = False
-    for title, item in ((FREQ_DICT_TITLE, freq_dict()), (STRESS_DICT_TITLE, stress_dict())):
-        if item.filepath and not force:
+    for name in dict.fromkeys(names or DICTIONARIES):
+        item: Any
+        if name in DICTIONARIES:
+            title, item = (
+                (FREQ_DICT_TITLE, freq_dict())
+                if name == "freq2011"
+                else (STRESS_DICT_TITLE, stress_dict())
+            )
+            done = bool(item.filepath)
+        else:
+            title, item, done = f"Набор данных {name}", open_dataset(name), is_downloaded(name)
+        if done and not force:
             print(f"{title}: уже скачан")
             continue
         print(f"{title}: скачивается...", flush=True)

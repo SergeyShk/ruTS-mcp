@@ -34,6 +34,7 @@
 * **[`keyness`](https://sergeyshk.github.io/ruTS-mcp/en/tools/keyness/)** - keywords against the Russian language or another text
 * **[`compare_texts`](https://sergeyshk.github.io/ruTS-mcp/en/tools/compare_texts/)** - how two corpora of texts differ by style features
 * **[`visualize`](https://sergeyshk.github.io/ruTS-mcp/en/tools/visualize/)** - a chart of a text as an image: Zipf's law, sentence lengths, word places, verse rhythm
+* **[`find_texts`](https://sergeyshk.github.io/ruTS-mcp/en/tools/find_texts/)** - reference texts from the ruTS datasets: poems by poets, prose by classics, texts for a school grade
 * **[Resources and prompts](https://sergeyshk.github.io/ruTS-mcp/en/resources/)** - readability scales and style norms, ready reviews: readability, officialese, a poem, an SEO check, a comparison of two texts
 
 ## Installation

@@ -17,6 +17,7 @@ nav:
       - Ключевые слова: tools/keyness.md
       - Сравнение корпусов: tools/compare_texts.md
       - Графики текста: tools/visualize.md
+      - Тексты наборов данных: tools/find_texts.md
     - Ресурсы и промпты: resources.md
 
 theme:
@@ -83,6 +84,7 @@ plugins:
             Ключевые слова: Keywords
             Сравнение корпусов: Corpus comparison
             Графики текста: Text charts
+            Тексты наборов данных: Dataset texts
             Ресурсы и промпты: Resources and prompts
 
 extra:

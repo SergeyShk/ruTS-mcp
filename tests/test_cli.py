@@ -147,6 +147,36 @@ def test_download_error(downloads, monkeypatch, capsys):
     assert downloads == [("StressDict", False)]
 
 
+def test_download_names(downloads, capsys, monkeypatch, texts_by_grade):
+    """Имена скачивают свои словари и наборы данных; скачанный набор пропускается"""
+    fetched = []
+    monkeypatch.setattr(
+        "ruts.datasets.PoetryCorpus.download", lambda self, force=False: fetched.append(force)
+    )
+    main(["download", "stress_dict", "poetry_corpus", "texts_by_grade"])
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        "Словарь ударений Козиева: скачивается...",
+        "Словарь ударений Козиева: скачан",
+        "Набор данных poetry_corpus: скачивается...",
+        "Набор данных poetry_corpus: скачан",
+        "Набор данных texts_by_grade: уже скачан",
+    ]
+    assert downloads == [("StressDict", False)]
+    assert fetched == [False]
+
+
+def test_download_unknown(capsys, downloads):
+    with pytest.raises(SystemExit) as info:
+        main(["download", "pushkin"])
+    assert info.value.code == 2
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "ruts-mcp download: ошибка: аргумент ДАННЫЕ: неизвестное значение 'pushkin' (допустимые: "
+        "freq2011, stress_dict, texts_by_grade, sov_chrest_lit, stalin_works, poetry_corpus, "
+        "russian_literature)"
+    )
+    assert downloads == []
+
+
 def test_download_help(capsys):
     with pytest.raises(SystemExit):
         main(["download", "--help"])

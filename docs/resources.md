@@ -9,6 +9,7 @@
 | `ruts://scales/readability` | Класс и возраст читателя для формул класса, полосы индекса Флеша и LIX, классы RIX |
 | `ruts://scales/style` | Нормы SEO-сервисов для тошноты и водности |
 | `ruts://data` | Каталог данных и какие словари скачаны |
+| `ruts://datasets` | Наборы текстов ruTS: что в них, фильтры [`find_texts`](tools/find_texts.md) и скачаны ли они |
 
 В Claude Code ресурс подключается упоминанием, например `@ruts:ruts://scales/readability`.
 
