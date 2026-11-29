@@ -48,6 +48,7 @@ jobs:
           done
 
   image:
+    if: github.event_name == 'release'
     needs: publish
     runs-on: ubuntu-latest
     permissions:
@@ -65,17 +66,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Setup QEMU
-        if: github.event_name == 'push'
         uses: docker/setup-qemu-action@v4.4.0
       - name: Setup Buildx
         uses: docker/setup-buildx-action@v4.4.1
-      # Образ версии собирается на push тега, как TestPyPI; релиз того же тега ставит latest на него
+      # Только релиз, без dev-версий; без аттестаций, которые GHCR показывает безымянными версиями
       - name: Build and push image
-        if: github.event_name == 'push'
-        run: docker buildx build --platform linux/amd64,linux/arm64 -t "$IMAGE:$GITHUB_REF_NAME" --push .
-      - name: Tag latest
-        if: github.event_name == 'release'
-        run: docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$GITHUB_REF_NAME"
+        run: >-
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --sbom=false
+          -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:latest" --push .
 
   registry:
     if: github.event_name == 'release'
