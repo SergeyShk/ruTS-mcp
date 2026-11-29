@@ -8,7 +8,7 @@ Collocations - pairs of words that occur together more often than by chance: set
 
 The pair frequency `freq_pair` is the number of position pairs where the right word stands within the window after the left one. A word repeated within the window gives several pairs, so `freq_pair` can exceed the frequency of a word, and such a pair is a repetition rather than a set phrase.
 
-Errors - [those common to the tools](index.md#errors), a text without words and a `node` that is not one word.
+Errors - [those common to the tools](index.md#errors), a text without words, a `node` that is not one word and `side` without `node`.
 
 === "Call"
 

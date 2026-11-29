@@ -1,6 +1,10 @@
+import math
+
 from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat
 
 MIN_SENTS = 30
+# Нормы ступеней сняты с текстов от 100 слов: признаки текста короче, особенно MTLD, с ними не сравнить
+MIN_NORM_WORDS = 100
 # Класс округляется арифметически: от 11.5 - уже вуз, а нормы ступеней ruTS есть только у школы
 SCHOOL_END = 11.5
 NORMS_GENRES = {"fiction": "художественные тексты", "textbook": "учебные тексты"}
@@ -109,8 +113,23 @@ def readability_group(analysis: Analysis) -> GroupResult:
                 f"{LEVEL_NORMS_DESC[name]} по нормам ступени {reader} ({stage}, {genre}): "
                 f"квартили - {low}-{high}"
             )
-            interpretation = describe_level_norm(name, value, grade, options.norms_genre)
+            interpretation = (
+                describe_level_norm(name, value, grade, options.norms_genre)
+                if math.isfinite(value)
+                else None
+            )
             stats[f"level_{name}"] = stat(value, description, interpretation=interpretation)
+        if analysis.basic.n_words < MIN_NORM_WORDS:
+            warnings.append(
+                f"Слов в тексте: {analysis.basic.n_words}, меньше {MIN_NORM_WORDS}. Нормы "
+                f"ступеней сняты с текстов от {MIN_NORM_WORDS} слов: признаки level_*, особенно "
+                "MTLD, с ними сравнивать не стоит"
+            )
+        if options.norms_genre == "textbook" and options.reader_grade is None:
+            warnings.append(
+                "Учебные тексты сводный класс завышает, и нормы textbook могут быть взяты для ступени "
+                "выше, чем у текста: задайте reader_grade - класс, для которого написан текст"
+            )
     if rs.bs.n_sents < MIN_SENTS:
         warnings.append(
             f"Предложений в тексте: {rs.bs.n_sents}, меньше {MIN_SENTS}. Формулы "

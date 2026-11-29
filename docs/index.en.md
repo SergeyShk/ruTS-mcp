@@ -12,7 +12,7 @@
 
     ---
 
-    Ten groups of ruTS statistics: basic, readability with the school grade and reader age, lexical diversity, morphology, phonetics, cohesion, style and officialese, lexical sophistication, verse, syntax
+    Eleven groups of ruTS statistics: basic, readability with the school grade, reader age and stage norms, lexical diversity, morphology, phonetics, cohesion, style and officialese, lexical sophistication, verse, syntax, readability formulas of other languages
 
     [:octicons-arrow-right-24: `analyze_text`](tools/analyze_text.md)
 
