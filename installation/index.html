@@ -540,6 +540,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сервер по HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -945,6 +956,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сервер по HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1075,6 +1097,20 @@
 </tbody>
 </table>
 <p>Переменная <code>RUTS_DATA_DIR</code> задает другой каталог - абсолютным путем, например тот, куда словари уже скачала библиотека ruTS.</p>
+<h2 id="http">Сервер по HTTP<a class="headerlink" href="#http" title="Permanent link">&para;</a></h2>
+<p>По умолчанию клиент запускает сервер сам и общается с ним по stdio. Чтобы сервер работал отдельно - в контейнере, на другой машине или для нескольких клиентов, - запустите его по Streamable HTTP:</p>
+<div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+</code></pre></div>
+<p>Клиент подключается по адресу <code>http://127.0.0.1:8000/mcp</code>, в Claude Code - так:</p>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>ruts<span class="w"> </span>http://127.0.0.1:8000/mcp
+</code></pre></div>
+<p>Образ с сервером и скачанными словарями слушает порт 8000; <code>-p 127.0.0.1:8000:8000</code> открывает его только на этой машине:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
+<p>Вызовы по HTTP приходят по сети, поэтому файлы по <code>path</code> сервер читает только из каталога <code>RUTS_MCP_FILES_DIR</code>, а без него не читает вовсе: текст передается аргументом <code>text</code>. Каталог с текстами подключается к контейнеру так:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/texts:/texts:ro<span class="w"> </span>-e<span class="w"> </span><span class="nv">RUTS_MCP_FILES_DIR</span><span class="o">=</span>/texts<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
+<p>Сервер не проверяет, кто к нему обращается: открывайте его другим машинам (<code>--host 0.0.0.0</code> или <code>-p 8000:8000</code> у образа) только в сети, которой доверяете, или за прокси с авторизацией. Сервер на <code>127.0.0.1</code> и образ отклоняют запросы с чужими заголовками Host и Origin, поэтому страница в браузере не обратится к ним через подмену DNS. Образ пускает только имена <code>localhost</code> и <code>127.0.0.1</code>; чтобы обращаться к нему по имени или адресу машины, перечислите их: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>.</p>
 <h2 id="settings">Настройки<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Настройки задаются переменными окружения:</p>
 <table>
@@ -1095,6 +1131,11 @@
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">каталог данных пользователя</td>
 <td style="text-align: left;">Каталог словарей, абсолютный путь</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>RUTS_MCP_FILES_DIR</code></td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">Каталог, из которого инструменты читают файлы по <code>path</code>, абсолютный путь; не задан - любой файл по stdio и никакой по <a href="#http">HTTP</a></td>
 </tr>
 </tbody>
 </table>

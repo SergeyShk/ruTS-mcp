@@ -540,6 +540,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -945,6 +956,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1075,6 +1097,20 @@
 </tbody>
 </table>
 <p>The <code>RUTS_DATA_DIR</code> variable sets another directory by an absolute path, for example the one where the ruTS library has already downloaded its dictionaries.</p>
+<h2 id="http">Server over HTTP<a class="headerlink" href="#http" title="Permanent link">&para;</a></h2>
+<p>By default the client starts the server itself and talks to it over stdio. To run the server separately - in a container, on another machine or for several clients - start it over Streamable HTTP:</p>
+<div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+</code></pre></div>
+<p>A client connects at <code>http://127.0.0.1:8000/mcp</code>, in Claude Code like this:</p>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>ruts<span class="w"> </span>http://127.0.0.1:8000/mcp
+</code></pre></div>
+<p>The image with the server and the downloaded dictionaries listens on port 8000; <code>-p 127.0.0.1:8000:8000</code> opens it only on this machine:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
+<p>Calls over HTTP come from the network, so the server reads files by <code>path</code> only from the <code>RUTS_MCP_FILES_DIR</code> directory, and without it reads none: the text is passed in the <code>text</code> argument. A directory with texts is mounted into the container like this:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/texts:/texts:ro<span class="w"> </span>-e<span class="w"> </span><span class="nv">RUTS_MCP_FILES_DIR</span><span class="o">=</span>/texts<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
+<p>The server does not check who calls it: open it to other machines (<code>--host 0.0.0.0</code> or <code>-p 8000:8000</code> for the image) only in a network you trust or behind a proxy with authorization. A server on <code>127.0.0.1</code> and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names <code>localhost</code> and <code>127.0.0.1</code>; to reach it by the name or address of the machine, list them: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>.</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Settings are environment variables:</p>
 <table>
@@ -1095,6 +1131,11 @@
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">user data directory</td>
 <td style="text-align: left;">Directory of the dictionaries, an absolute path</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>RUTS_MCP_FILES_DIR</code></td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">Directory from which the tools read files by <code>path</code>, an absolute path; not set - any file over stdio and none over <a href="#http">HTTP</a></td>
 </tr>
 </tbody>
 </table>
