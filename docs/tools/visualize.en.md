@@ -16,7 +16,7 @@ A chart of a text by the ruTS visualizers: the response is a PNG image and a sho
 | `fingerprinting` | Literature fingerprinting: the TTR of sliding segments as colour, the places where the vocabulary is poorer or richer | MATTR |
 | `rhythm` | The rhythm of a verse: lines as rows of syllables, stressed ones highlighted | The number of lines and the meter |
 
-The numbers of the summary are the same as in the [`diversity`](analyze_text.md#diversity) and [`verse`](analyze_text.md#verse) groups of `analyze_text`. The `words` for `dispersion` are compared as lemmas, as in the `dispersion` tool. The `rhythm` chart needs the downloaded [stress dictionary](../installation.md#data).
+The numbers of the summary are the same as in the [`diversity`](analyze_text.md#diversity) and [`verse`](analyze_text.md#verse) groups of `analyze_text`, with the same descriptions and the warning about a too short text; `dispersion` adds the warnings of the `dispersion` tool. The `words` for `dispersion` are compared as lemmas, as in the `dispersion` tool. The `rhythm` chart needs the downloaded [stress dictionary](../installation.md#data).
 
 Errors are the [ones common to the tools](index.md#errors), a text without words, `dispersion` without `words`, `rhythm` without the stress dictionary.
 

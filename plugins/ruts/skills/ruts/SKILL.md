@@ -15,7 +15,7 @@ description: Точные статистики русского текста ч�
 - Claude Code без плагина: `claude mcp add ruts -- uvx ruts-mcp` - для текущего проекта, `claude mcp add --scope user ruts -- uvx ruts-mcp` - для всех проектов; затем начать новую сессию.
 - Claude Desktop, Cursor и другие клиенты: запись `"ruts": {"command": "uvx", "args": ["ruts-mcp"]}` в `mcpServers` конфигурации клиента.
 
-Группам `lexical`, `verse` и `keyness` без эталона нужны словари, их скачивает команда `uvx ruts-mcp download`. Если предупреждение в ответе говорит, что словарь не скачан, предложи эту команду. Что уже скачано, показывает ресурс `ruts://data`. Подробнее - в [документации](https://sergeyshk.github.io/ruTS-mcp/installation/).
+Группам `lexical`, `verse`, графику `rhythm` инструмента `visualize` и `keyness` без эталона нужны словари, их скачивает команда `uvx ruts-mcp download`. Если предупреждение в ответе говорит, что словарь не скачан, предложи эту команду. Что уже скачано, показывает ресурс `ruts://data`. Подробнее - в [документации](https://sergeyshk.github.io/ruTS-mcp/installation/).
 
 ## Какой инструмент вызывать
 

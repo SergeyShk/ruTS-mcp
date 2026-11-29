@@ -161,7 +161,8 @@ def data_status() -> str:
         "| Данные | Группы и инструменты | Состояние |",
         "|---|---|---|",
         f"| {FREQ_DICT_TITLE} | lexical, keyness | {dictionary_state} |",
-        f"| {STRESS_DICT_TITLE} | verse | {'скачан' if stress_dict().filepath else 'не скачан'} |",
+        f"| {STRESS_DICT_TITLE} | verse, visualize (rhythm) | "
+        f"{'скачан' if stress_dict().filepath else 'не скачан'} |",
     ]
     return (
         "# Данные ruTS-mcp\n\n"
