@@ -1,0 +1,191 @@
+import io
+from collections import Counter
+from collections.abc import Callable, Sequence
+from statistics import mean
+from typing import TYPE_CHECKING, Annotated, Literal
+
+from fastmcp.exceptions import ToolError
+from fastmcp.tools import ToolResult
+from fastmcp.utilities.types import Image
+from pydantic import Field
+
+from .analysis import clean, plural
+from .corpus import one_word, text_words
+from .data import STRESS_DICT_TITLE, missing_warning, stress_dict
+from .errors import ruts_errors
+from .inputs import PATH, TEXT, load_visualizers, read_source
+from .language import language_warnings
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+
+Chart = Literal[
+    "zipf", "heaps", "spectrum", "sentence_lengths", "dispersion", "fingerprinting", "rhythm"
+]
+Plot = tuple[Callable[["Axes"], object], list[str]]
+DPI = 100
+DISPERSION_PARTS = 10
+TOP_WORDS = 5
+OCCURRENCE_FORMS = ("вхождение", "вхождения", "вхождений")
+
+
+def zipf_plot(text: str, words: Sequence[str]) -> Plot:
+    """Закон Ципфа: частоты слов по рангу с подгонкой Ципфа-Мандельброта"""
+    from ruts import DiversityStats
+    from ruts.visualizers import zipf
+
+    ds = DiversityStats(text)
+    counts = Counter(ds.words)
+    top = ", ".join(f"{word} ({count})" for word, count in counts.most_common(TOP_WORDS))
+    return lambda ax: zipf(counts, ax=ax, show_fit=True), [
+        f"Наклон закона Ципфа (zipf_alpha группы diversity): {clean(ds.zipf_alpha)}",
+        f"Слов: {len(ds.words)}, разных: {len(counts)}; самые частые: {top}",
+    ]
+
+
+def heaps_plot(text: str, words: Sequence[str]) -> Plot:
+    """Закон Хипса: рост словаря с длиной текста"""
+    from ruts import DiversityStats
+    from ruts.visualizers import heaps_plot as ruts_heaps_plot
+
+    ds = DiversityStats(text)
+    return lambda ax: ruts_heaps_plot(ds.words, ax=ax), [
+        f"Показатель закона Хипса (heaps_beta группы diversity): {clean(ds.heaps_beta)}; "
+        "чем ближе к 1, тем быстрее растет словарь",
+        f"Слов: {len(ds.words)}, разных: {len(set(ds.words))}",
+    ]
+
+
+def spectrum_plot(text: str, words: Sequence[str]) -> Plot:
+    """Частотный спектр: сколько разных слов встречается 1, 2, 3 и больше раз"""
+    from ruts import DiversityStats
+    from ruts.visualizers import frequency_spectrum_plot
+
+    ds = DiversityStats(text)
+    spectrum = Counter(Counter(ds.words).values())
+    return lambda ax: frequency_spectrum_plot(ds.words, ax=ax), [
+        f"Доля гапаксов (hapax_ratio группы diversity): {clean(ds.hapax_ratio)}",
+        f"Разных слов с частотой 1: {spectrum[1]}, 2: {spectrum[2]}, 3: {spectrum[3]}",
+    ]
+
+
+def sentence_lengths_plot(text: str, words: Sequence[str]) -> Plot:
+    """Длины предложений по порядку со скользящим средним и распределением"""
+    from ruts.visualizers import sentence_lengths, sentence_lengths_plot
+
+    lengths = sentence_lengths(text)
+    if not lengths:
+        raise ToolError("В тексте нет предложений со словами")
+    return lambda ax: sentence_lengths_plot(lengths, ax=ax), [
+        f"Предложений: {len(lengths)}; слов в предложении - в среднем {clean(mean(lengths))}, "
+        f"наименьшее {min(lengths)}, наибольшее {max(lengths)}"
+    ]
+
+
+def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
+    """Места слов в тексте: каждое вхождение - штрих на линии текста"""
+    from ruts.corpus import dispersion
+    from ruts.visualizers import dispersion_plot as ruts_dispersion_plot
+
+    if not words:
+        raise ToolError("Для chart=dispersion задайте слова в words")
+    sequence = text_words(text, lemmatize=True)
+    targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
+    lines = []
+    for target in targets:
+        (item,) = dispersion(sequence, DISPERSION_PARTS, word=target)
+        lines.append(f"{target}: {plural(item.freq, OCCURRENCE_FORMS)}, DP {clean(item.dp)}")
+    lines.append(
+        f"DP - отклонение пропорций Гриса по {DISPERSION_PARTS} частям: 0 - слово распределено "
+        "по тексту равномерно, около 0.9 - все вхождения в одной части"
+    )
+    return lambda ax: ruts_dispersion_plot(sequence, targets, ax=ax), lines
+
+
+def fingerprinting_plot(text: str, words: Sequence[str]) -> Plot:
+    """Литературная дактилоскопия: TTR скользящих сегментов текста цветом"""
+    from ruts import DiversityStats
+    from ruts.visualizers import fingerprinting
+
+    ds = DiversityStats(text)
+    segment = ds.window_len
+
+    def draw(ax: "Axes") -> None:
+        fingerprinting([list(ds.words)], segment_len=segment, ax=ax)
+        # Область рассчитана на блоки многих текстов, а у одного оси сжимаются до его блока
+        ax.autoscale(enable=True, tight=True)
+        ax.set_aspect("equal")
+
+    return draw, [
+        f"Квадрат - сегмент из {segment} слов со сдвигом на {max(segment // 10, 1)}, квадраты "
+        "идут по строкам слева направо, цвет - TTR сегмента: однородный цвет - ровная лексика, "
+        "пятна - места, где она беднее или богаче",
+        f"MATTR текста по окну {segment} слов (mattr группы diversity): {clean(ds.mattr)}",
+    ]
+
+
+def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
+    """Ритм стиха: строка - ряд слогов, ударные выделены"""
+    from ruts import VerseStats
+    from ruts.exceptions import DatasetNotFoundError
+    from ruts.visualizers import rhythm_plot as ruts_rhythm_plot
+
+    try:
+        vs = VerseStats(text, stress_dict=stress_dict())
+    except DatasetNotFoundError:
+        raise ToolError(missing_warning(STRESS_DICT_TITLE, "ритм не построен")) from None
+    meter = f"{vs.meter}, стоп: {vs.n_feet}" if vs.meter else "не определен"
+    return lambda ax: ruts_rhythm_plot(vs.patterns, "C", ax=ax), [
+        f"Строк: {vs.n_lines}; метр (meter группы verse): {meter}",
+        "Строка - ряд слогов, ударные выделены цветом: столбцы ударений показывают метр, "
+        "выпавшие из столбца ударения - отклонения от него",
+    ]
+
+
+PLOTS: dict[str, Callable[[str, Sequence[str]], Plot]] = {
+    "zipf": zipf_plot,
+    "heaps": heaps_plot,
+    "spectrum": spectrum_plot,
+    "sentence_lengths": sentence_lengths_plot,
+    "dispersion": dispersion_plot,
+    "fingerprinting": fingerprinting_plot,
+    "rhythm": rhythm_plot,
+}
+
+
+def visualize(
+    chart: Annotated[Chart, Field(description="График (см. описание инструмента)")],
+    text: Annotated[str, Field(description=TEXT)] = "",
+    path: Annotated[str | None, Field(description=PATH)] = None,
+    words: Annotated[
+        tuple[str, ...],
+        Field(description="Слова для chart=dispersion, до 10", max_length=10),
+    ] = (),
+    width: Annotated[int, Field(description="Ширина картинки в пикселях", ge=400, le=1200)] = 800,
+    height: Annotated[int, Field(description="Высота картинки в пикселях", ge=300, le=900)] = 500,
+) -> ToolResult:
+    """Нарисовать график текста по визуализаторам ruTS: картинка PNG и короткая сводка числами.
+
+    Используйте, когда распределение нагляднее показать, чем пересказать: пользователь видит картинку, а сводка дает числа для выводов. Графики chart:
+    - zipf: закон Ципфа - частоты слов по рангу в логарифмическом масштабе с подгонкой Ципфа-Мандельброта; сводка - наклон и самые частые слова.
+    - heaps: закон Хипса - рост числа разных слов с длиной текста; сводка - показатель закона.
+    - spectrum: частотный спектр - сколько разных слов встречается 1, 2, 3 и больше раз; сводка - доля гапаксов.
+    - sentence_lengths: длины предложений по порядку со скользящим средним и распределением; сводка - число, средняя, наименьшая и наибольшая длина.
+    - dispersion: места слов words (леммы) в тексте; сводка - частота и DP Гриса каждого слова.
+    - fingerprinting: литературная дактилоскопия - TTR скользящих сегментов цветом, видны места, где лексика беднее или богаче; сводка - MATTR.
+    - rhythm: ритм стиха - строки как ряды слогов с ударными; нужен скачанный словарь ударений; сводка - число строк и метр.
+
+    Подписи графиков - по-русски. В результате картинка и текст сводки; последние строки сводки - предупреждения, если текст не на русском языке.
+    """
+    load_visualizers()
+    from matplotlib.figure import Figure
+
+    text = read_source(text, path)
+    with ruts_errors():
+        draw, lines = PLOTS[chart](text, words)
+        figure = Figure(figsize=(width / DPI, height / DPI), dpi=DPI, layout="constrained")
+        draw(figure.subplots())
+        buffer = io.BytesIO()
+        figure.savefig(buffer, format="png")
+    summary = "\n".join(lines + language_warnings(text))
+    return ToolResult(content=[Image(data=buffer.getvalue(), format="png"), summary])

@@ -56,6 +56,14 @@
 
     [:octicons-arrow-right-24: `compare_texts`](tools/compare_texts.md)
 
+-   :material-chart-line:{ .lg .middle } __Text charts__
+
+    ---
+
+    Zipf's law, sentence lengths, word places, verse rhythm - as an image with a summary in numbers
+
+    [:octicons-arrow-right-24: `visualize`](tools/visualize.md)
+
 -   :material-ruler:{ .lg .middle } __Resources__
 
     ---

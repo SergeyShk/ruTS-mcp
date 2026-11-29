@@ -105,7 +105,7 @@ jobs:
                   except Exception:
                       await asyncio.sleep(0.2)
               async with client:
-                  assert len(await client.list_tools()) == 6
+                  assert len(await client.list_tools()) == 7
                   result = await client.call_tool(
                       "analyze_text", {"text": "Мама мыла раму.", "groups": ["lexical", "verse"]}
                   )

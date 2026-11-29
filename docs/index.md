@@ -56,6 +56,14 @@
 
     [:octicons-arrow-right-24: `compare_texts`](tools/compare_texts.md)
 
+-   :material-chart-line:{ .lg .middle } __Графики текста__
+
+    ---
+
+    Закон Ципфа, длины предложений, места слов, ритм стиха - картинкой со сводкой числами
+
+    [:octicons-arrow-right-24: `visualize`](tools/visualize.md)
+
 -   :material-ruler:{ .lg .middle } __Ресурсы__
 
     ---

@@ -38,6 +38,7 @@ async def test_tools():
         "dispersion": "Дисперсия слов",
         "keyness": "Ключевые слова",
         "compare_texts": "Сравнение корпусов",
+        "visualize": "Графики текста",
     }
     for tool in tools.values():
         assert tool.annotations.read_only_hint
@@ -165,7 +166,7 @@ def test_lazy_ruts():
         "    async with Client(mcp) as client:\n"
         "        await client.list_tools()\n"
         "asyncio.run(main())\n"
-        "print(sorted(name for name in ('ruts', 'anyts', 'rusyntax') if name in sys.modules))\n"
+        "print(sorted(name for name in ('ruts', 'anyts', 'rusyntax', 'matplotlib') if name in sys.modules))\n"
     )
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert run.stdout.strip() == "[]"
@@ -201,7 +202,7 @@ async def test_http(tmp_path):
             except Exception:
                 await anyio.sleep(0.1)
         async with client:
-            assert len(await client.list_tools()) == 6
+            assert len(await client.list_tools()) == 7
             result = await client.call_tool("analyze_text", {"text": TEXT})
             assert result.structured_content["basic"]["n_words"]["value"] == 6
             long = await client.call_tool(

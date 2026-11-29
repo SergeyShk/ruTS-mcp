@@ -19,7 +19,7 @@ from ruts_mcp.inputs import (
 
 
 def test_load_ruts_concurrent(monkeypatch):
-    monkeypatch.setattr(inputs, "_imported", False)
+    monkeypatch.setattr(inputs, "_imported", set())
     calls = []
     monkeypatch.setattr(inputs, "importlib", SimpleNamespace(import_module=calls.append))
     threads = [threading.Thread(target=load_ruts) for _ in range(8)]
@@ -33,15 +33,16 @@ def test_load_ruts_concurrent(monkeypatch):
 
 
 def test_load_ruts_modules(dicts):
-    """После load_ruts инструменты не импортируют модулей ruTS и anyTS вне блокировки"""
+    """После load_visualizers инструменты не импортируют модулей ruTS, anyTS и matplotlib вне блокировки"""
     code = (
         "import sys\n"
         "from ruts_mcp.compare import compare_texts, keyness\n"
         "from ruts_mcp.corpus import collocations, dispersion, kwic\n"
         "from ruts_mcp.groups import GROUPS\n"
-        "from ruts_mcp.inputs import load_ruts\n"
+        "from ruts_mcp.inputs import load_visualizers\n"
         "from ruts_mcp.tools import analyze_text\n"
-        "load_ruts()\n"
+        "from ruts_mcp.visualize import PLOTS, visualize\n"
+        "load_visualizers()\n"
         "before = set(sys.modules)\n"
         "text = open(sys.argv[1], encoding='utf-8').read()\n"
         "analyze_text(text, groups=tuple(GROUPS))\n"
@@ -50,8 +51,10 @@ def test_load_ruts_modules(dicts):
         "dispersion(text, words=['тонкий'])\n"
         "keyness(text)\n"
         "compare_texts([text] * 2, [text] * 2, window=100)\n"
+        "for chart in PLOTS:\n"
+        "    visualize(chart, text, words=['тонкий'])\n"
         "new = set(sys.modules) - before\n"
-        "print(sorted(name for name in new if name.startswith(('ruts.', 'anyts.'))))\n"
+        "print(sorted(name for name in new if name.startswith(('ruts.', 'anyts.', 'matplotlib'))))\n"
     )
     chekhov = Path(__file__).parent / "data" / "chekhov.txt"
     run = subprocess.run(

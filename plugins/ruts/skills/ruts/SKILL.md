@@ -9,7 +9,7 @@ description: Точные статистики русского текста ч�
 
 ## Подключение
 
-Инструменты сервера - `analyze_text`, `kwic`, `collocations`, `dispersion`, `keyness`, `compare_texts` (в Claude Code - `mcp__ruts__analyze_text` и так далее, из плагина `ruts-server` - `mcp__plugin_ruts-server_ruts__analyze_text`). Если их нет, не подменяй измерения оценкой на глаз: предложи пользователю подключить сервер. Нужен [uv](https://docs.astral.sh/uv/getting-started/installation/), который сам скачает пакет и Python.
+Инструменты сервера - `analyze_text`, `kwic`, `collocations`, `dispersion`, `keyness`, `compare_texts`, `visualize` (в Claude Code - `mcp__ruts__analyze_text` и так далее, из плагина `ruts-server` - `mcp__plugin_ruts-server_ruts__analyze_text`). Если их нет, не подменяй измерения оценкой на глаз: предложи пользователю подключить сервер. Нужен [uv](https://docs.astral.sh/uv/getting-started/installation/), который сам скачает пакет и Python.
 
 - Claude Code: плагин `ruts-server` из маркетплейса `ruts-mcp` - `/plugin marketplace add SergeyShk/ruTS-mcp`, затем `/plugin install ruts-server@ruts-mcp`. Он работает в Claude Code и в Cowork на компьютере пользователя; если инструментов нет и при нем, скорее всего, не установлен uv. В чате claude.ai локальный сервер недоступен.
 - Claude Code без плагина: `claude mcp add ruts -- uvx ruts-mcp` - для текущего проекта, `claude mcp add --scope user ruts -- uvx ruts-mcp` - для всех проектов; затем начать новую сессию.
@@ -31,6 +31,7 @@ description: Точные статистики русского текста ч�
 | Устойчивые сочетания, сочетаемость слова | `collocations`; `node` - сочетаемость одного слова |
 | Проходит ли слово через весь текст или сосредоточено в одном месте | `dispersion` |
 | Чем различаются два текста или корпуса, авторство, текст человека или модели | `compare_texts`, затем `keyness` с другим текстом как эталоном |
+| Показать распределение картинкой: закон Ципфа, длины предложений, места слов, ритм стиха | `visualize`; покажи картинку пользователю, выводы делай по сводке |
 
 ## Как вызывать
 
