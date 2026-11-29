@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from math import inf, nextafter
 
 from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, freq_dict_damaged, stress_dict
+from .groups.readability import NORMS_GENRES
 from .inputs import load_ruts
 from .settings import Settings
 
@@ -76,8 +77,9 @@ def readability_scales() -> str:
 
     Описание:
         Таблица классов и возраста читателя для формул класса и сводного
-        класса, полосы индекса Флеша, LIX и RIX - по данным ruTS
-        (GRADE_AGE_LEVELS, READING_EASE_LEVELS, LIX_LEVELS, RIX_LEVELS)
+        класса, полосы индекса Флеша, LIX и RIX и нормы школьных ступеней по
+        жанрам - по данным ruTS (GRADE_AGE_LEVELS, READING_EASE_LEVELS,
+        LIX_LEVELS, RIX_LEVELS, LEVEL_NORMS)
 
     Вывод:
         str: Текст Markdown
@@ -86,6 +88,8 @@ def readability_scales() -> str:
     from ruts import ReadabilityStats
     from ruts.constants import (
         GRADE_AGE_LEVELS,
+        LEVEL_NORMS,
+        LEVEL_NORMS_DESC,
         POSTGRADUATE_LEVEL,
         READABILITY_GRADE_STATS,
         READABILITY_STATS_DESC,
@@ -113,7 +117,21 @@ def readability_scales() -> str:
         f"## {READABILITY_STATS_DESC['rix']}",
         "Классы по таблице Андерсона; 12-го класса в российской школе нет, он входит в 11-й:",
         scale_table("Класс", ReadabilityStats.level_scales["rix"]),
+        "## Нормы школьных ступеней",
+        "Признаки level_* группы readability сравниваются с квартилями q1-q3 текстов жанра "
+        "на ступени класса: ниже q1 - ниже нормы ступени, выше q3 - выше нормы.",
     ]
+    stages = {first: stage for first, _, stage, _ in GRADE_AGE_LEVELS}
+    header = " | ".join(LEVEL_NORMS_DESC.values())
+    for genre, title in NORMS_GENRES.items():
+        rows = [f"| Ступень | {header} |", "|---" * (len(LEVEL_NORMS_DESC) + 1) + "|"]
+        rows += [
+            f"| {stages[first]} | "
+            + " | ".join(f"{low}-{high}" for low, high in norms.values())
+            + " |"
+            for first, norms in LEVEL_NORMS[genre].items()
+        ]
+        sections += [f"### {genre}: {title}", "\n".join(rows)]
     return "\n\n".join(sections) + "\n"
 
 

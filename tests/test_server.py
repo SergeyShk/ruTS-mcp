@@ -64,6 +64,7 @@ async def test_tools():
         "lexical",
         "verse",
         "syntax",
+        "unadapted_readability",
     ]
     assert groups["default"] == ["basic", "readability"]
     preset = tool.input_schema["properties"]["readability_preset"]
@@ -145,7 +146,7 @@ async def test_call_kwic():
         (
             {"text": TEXT, "groups": ["unknown"]},
             "Input should be 'basic', 'readability', 'diversity', 'morph', 'phon', "
-            "'cohesion', 'style', 'lexical', 'verse' or 'syntax'",
+            "'cohesion', 'style', 'lexical', 'verse', 'syntax' or 'unadapted_readability'",
         ),
     ],
 )

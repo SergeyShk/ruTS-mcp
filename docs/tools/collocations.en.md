@@ -1,7 +1,7 @@
 # Collocations
 
 ``` {.python .signature}
-collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, lemmatize=true, top_n=20)
+collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, side=null, lemmatize=true, top_n=20)
 ```
 
 Collocations - pairs of words that occur together more often than by chance: set phrases, terms, the collocates of a word (`node`). A pair is ordered: the right word stands at most `window` words after the left one. With `lemmatize` lemmas in the context of the sentence are compared: «точка зрения» and «точки зрения» are one pair, and the word `node` takes that of its lemmas which occurs in the text («стали» in «нож из стали» is сталь). The definitions and formulas of the measures are on the ruTS page [Collocations](https://sergeyshk.github.io/ruTS/en/corpus/collocations/).
@@ -61,6 +61,7 @@ Errors - [those common to the tools](index.md#errors), a text without words and 
 | `measure` | `string` | `"logdice"` | Association measure: `logdice`, `mi`, `mi3`, `t_score`, `dice`, `log_likelihood`, `npmi`, `min_sensitivity`; `logdice` does not depend on the text size, `mi` overrates rare pairs, `mi3` and `t_score` favor frequent ones |
 | `min_freq` | `integer` | `2` | Least pair frequency `freq_pair` |
 | `node` | `string` | `null` | Word whose collocates are needed; not given - all pairs |
+| `side` | `string` | `null` | Side of the collocates of `node`: `left` - words before it, `right` - after it; not given - both sides |
 | `lemmatize` | `boolean` | `true` | Compare lemmas |
 | `top_n` | `integer` | `20` | Number of pairs in the response, up to 200 |
 

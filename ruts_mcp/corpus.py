@@ -219,6 +219,13 @@ def collocations(
         str | None,
         Field(description="Слово, сочетаемость которого нужна; не задано - все пары"),
     ] = None,
+    side: Annotated[
+        Literal["left", "right"] | None,
+        Field(
+            description="Сторона сочетаемости node: left - слова перед ним, right - после него; "
+            "не задано - с обеих сторон"
+        ),
+    ] = None,
     lemmatize: Annotated[
         bool,
         Field(description="Сравнивать леммы: «точка зрения» и «точки зрения» - одна пара"),
@@ -227,7 +234,7 @@ def collocations(
 ) -> dict[str, Any]:
     """Найти коллокации текста - пары слов, которые встречаются вместе чаще, чем случайно.
 
-    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы ruMorph берутся в контексте предложения.
+    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node; side - только слова перед ним или после него). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы ruMorph берутся в контексте предложения.
 
     В результате "n_words" - число слов текста, "measure" - мера и как ее читать, "collocations" - пары по убыванию меры: левое слово "left", правое "right", их частоты "freq_left" и "freq_right", частота пары "freq_pair" и значение меры "score". freq_pair - число пар позиций, где правое слово стоит в окне после левого: слово, повторенное в окне, дает несколько пар, поэтому freq_pair бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Ключ "warnings" - предупреждения: текст не на русском языке, слова node нет в тексте, пар с такой частотой нет.
     """
@@ -239,7 +246,7 @@ def collocations(
     with ruts_errors():
         words = text_words(text, lemmatize)
         node_word = None if node is None else one_word(node, lemmatize, words)
-        found = ruts_collocations(words, window, measure, min_freq, node_word, top_n)
+        found = ruts_collocations(words, window, measure, min_freq, node_word, top_n, side)
     if node is not None and node_word not in words:
         shown = node_word if node_word == node.strip().lower() else f"{node} ({node_word})"
         warnings.append(f"Слова нет в тексте: {shown}")

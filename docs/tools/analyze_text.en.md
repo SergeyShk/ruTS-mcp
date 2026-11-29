@@ -1,7 +1,7 @@
 # Text statistics
 
 ``` {.python .signature}
-analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", descriptions=true)
+analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", reader_grade=null, norms_genre="fiction", blank_lines=false, descriptions=true)
 ```
 
 Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The `warnings` key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: `descriptions=false` gives a shorter response.
@@ -93,6 +93,9 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | `groups` | `array[string]` | `["basic", "readability"]` | [Groups](#groups) of statistics; each is a key of the response |
 | `distributions` | `boolean` | `false` | Add the distributions of words by letters and syllables and of punctuation marks by type (the `basic` group) |
 | `readability_preset` | `string` | `"plainrussian"` | Coefficients of the Flesch-Kincaid test (with `academic` also of the Flesch index), on which the consensus grade depends as well: `plainrussian` is calibrated by school grades and fits any text; `fiction` - Oborneva's coefficients from fiction, gives a grade several years higher; `academic` - the coefficients of Solovyev, Ivanov and Solnyshkina from textbooks for grades 5-11 |
+| `reader_grade` | `integer` | `null` | Reader's grade, from 1 to 11, for the stage norms (the `level_*` features of the `readability` group); not given - the consensus grade of the text |
+| `norms_genre` | `string` | `"fiction"` | Genre of the stage norms: `fiction` - fiction texts (norms for grades 1-3, 4-6 and 10-11), `textbook` - textbooks (all stages of grades 1-11) |
+| `blank_lines` | `boolean` | `false` | A paragraph is the part of the text between blank lines rather than a line (the `cohesion` group) |
 | `descriptions` | `boolean` | `true` | Add descriptions to the statistics |
 
 ## Groups { #groups }
@@ -109,6 +112,7 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | [`lexical`](#lexical) | Word frequency, frequency bands, surprisal | frequency dictionary |
 | [`verse`](#verse) | Meter, rhyme schemes, line endings | stress dictionary |
 | [`syntax`](#syntax) | Syntax by the dependency tree | - |
+| [`unadapted_readability`](#unadapted_readability) | Readability formulas of other languages | - |
 
 How to download the dictionaries is described in [Dictionaries](../installation.md#data). Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.
 
@@ -130,7 +134,7 @@ Sentences, words, syllables, characters, letters, spaces and punctuation marks; 
 `readability` · [ReadabilityStats](https://sergeyshk.github.io/ruTS/en/stats/readability_stats/) · [`ruts://scales/readability`](../resources.md#resources)
 { .metric-meta }
 
-Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by `readability_preset`, the other formulas do not depend on it. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.
+Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by `readability_preset`, the other formulas do not depend on it. The `level_*` features - words per sentence, letters per word, the share of words of five syllables and more and MTLD - are compared with the ruTS norms of a school stage: the quartiles of the texts of the stage of the `reader_grade`, or without it of the consensus grade, in the `norms_genre` (fiction or textbooks); the reading is below, within or above the stage norm. Above grade 11 there are no norms. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.
 
 </div>
 
@@ -174,7 +178,7 @@ Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clu
 `cohesion` · [CohesionStats](https://sergeyshk.github.io/ruTS/en/stats/cohesion_stats/)
 { .metric-meta }
 
-Cohesion after Coh-Metrix and TAACO: overlaps of nouns, arguments and content words between sentences - adjacent ones, all pairs and the next two - and between adjacent paragraphs, pronouns, givenness, repetition of tense and aspect, connectives by class per 1000 words. A paragraph is a line of the text. Connectives are split by their place in the sentence: intersentential ones open it («Однако», «Поэтому»), the others are intrasentential, including subordinating conjunctions and prepositions at the start of a sentence («Когда он пришел»).
+Cohesion after Coh-Metrix and TAACO: overlaps of nouns, arguments and content words between sentences - adjacent ones, all pairs and the next two - and between adjacent paragraphs, pronouns, givenness, repetition of tense and aspect, connectives by class per 1000 words. A paragraph is a line of the text, with `blank_lines` the part of the text between blank lines. Connectives are split by their place in the sentence: intersentential ones open it («Однако», «Поэтому»), the others are intrasentential, including subordinating conjunctions and prepositions at the start of a sentence («Когда он пришел»).
 
 </div>
 
@@ -221,6 +225,15 @@ Lines and stanzas, meter and number of feet, deviations from the meter and skipp
 { .metric-meta }
 
 Syntax by the dependency tree of ruSyntax: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.
+
+<div class="metric-card" markdown>
+
+### Formulas of other languages { #unadapted_readability }
+
+`unadapted_readability` · [UnadaptedReadabilityStats](https://sergeyshk.github.io/ruTS/en/stats/unadapted_readability_stats/)
+{ .metric-meta }
+
+Readability formulas of English, German and Italian with their original coefficients: FORCAST, Linsear Write, Powers-Sumner-Kearl, EFLAW, four Vienna formulas, Dickes-Steiwer, Gulpease, Fucks, Strain, ELF and Wheeler-Smith. They are computed from the letters and syllables of Russian words without calibration: the values compare Russian texts with each other and with other tools but give no Russian school grade and have no scale. The description of every formula names its language and direction: the greater, the harder or the easier the text.
 
 </div>
 

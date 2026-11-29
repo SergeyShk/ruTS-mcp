@@ -65,6 +65,23 @@ def test_keyness_reference():
     assert all(item["g2"] < 0 for item in negative["keywords"])
 
 
+def test_keyness_ngrams():
+    """Словосочетания из n слов подряд - через пробел, как в тексте; со словарем их нет"""
+    result = keyness(REFERENCE, reference=CAT, n=2, min_freq=1, top_n=3)
+    expected = ruts_keyness(
+        text_words(REFERENCE, lemmatize=True), text_words(CAT, lemmatize=True), n=2, top_n=3
+    )
+    assert [item["word"] for item in result["keywords"]] == [
+        keyword.word.replace("_", " ") for keyword in expected
+    ]
+    assert all(" " in item["word"] for item in result["keywords"])
+
+
+def test_keyness_ngrams_dictionary(dicts):
+    with pytest.raises(ToolError, match=r"^Частотный словарь хранит слова: N-граммам"):
+        keyness(REFERENCE, n=2)
+
+
 def test_keyness_measures():
     assert list(get_args(KeynessMeasure)) == list(KEYNESS_MEASURES)
     assert set(KEYNESS_MEASURES) == set(CORE_KEYNESS_MEASURES)
