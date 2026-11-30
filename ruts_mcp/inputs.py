@@ -9,9 +9,10 @@ from .settings import Settings
 UTF8_MAX_BYTES = 4
 TEXT = "Текст на русском языке; вместо него можно задать path"
 PATH = (
-    "Абсолютный путь к текстовому файлу в UTF-8 на машине, где запущен сервер, вместо text: "
-    "длинный текст не нужно пересылать в аргументе"
+    "Абсолютный путь к текстовому файлу в UTF-8 на машине, где запущен сервер, или ссылка "
+    "ruts://datasets/... из find_texts, вместо text: длинный текст не нужно пересылать в аргументе"
 )
+DATASET_SCHEME = "ruts://datasets/"
 
 RUTS_MODULES = (
     "anyts.constants",
@@ -164,12 +165,14 @@ def read_file(path: str, label: str = "Текст") -> str:
     Чтение текста из файла на машине сервера
 
     Описание:
+        Ссылка ruts://datasets/... - текст из набора данных ruTS (dataset_text).
         Если задан каталог RUTS_MCP_FILES_DIR, файл должен лежать в нем,
         в том числе после разрешения символических ссылок; без каталога
         по HTTP (restrict_files) файлы не читаются
 
     Аргументы:
-        path (str): Абсолютный путь к текстовому файлу в UTF-8, допускается «~»
+        path (str): Абсолютный путь к текстовому файлу в UTF-8, допускается «~», или ссылка
+            на набор данных
         label (str): Что это за текст, для сообщений об ошибках
 
     Вывод:
@@ -179,6 +182,10 @@ def read_file(path: str, label: str = "Текст") -> str:
         ToolError: Если путь относительный, файл вне разрешенного каталога,
             не читается, длиннее лимита или не в UTF-8
     """
+    if path.startswith(DATASET_SCHEME):
+        from .datasets import dataset_text
+
+        return dataset_text(path, label)
     settings = Settings.from_env()
     if settings.files_dir is None and _files_restricted:
         raise ToolError(
@@ -208,6 +215,27 @@ def read_file(path: str, label: str = "Текст") -> str:
         raise ToolError(f"{label}: файл {path} не в кодировке UTF-8") from None
     except OSError as error:
         raise ToolError(f"{label}: не удалось прочитать файл {path} - {error.strerror}") from None
+
+
+def read_texts(path: str, label: str = "Текст") -> list[str]:
+    """
+    Тексты корпуса по одному пути: ссылка-запрос на набор данных дает все свои тексты
+
+    Аргументы:
+        path (str): Путь к файлу или ссылка ruts://datasets/...
+        label (str): Что это за тексты, для сообщений об ошибках
+
+    Вывод:
+        list[str]: Тексты по порядку
+
+    Исключения:
+        ToolError: Если файл или ссылка не читаются (read_file, dataset_texts)
+    """
+    if path.startswith(DATASET_SCHEME):
+        from .datasets import dataset_texts
+
+        return dataset_texts(path, label)
+    return [read_file(path, label)]
 
 
 def read_source(text: str, path: str | None, label: str = "Текст") -> str:

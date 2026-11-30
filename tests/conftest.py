@@ -66,3 +66,49 @@ def damaged_dict(data_dir):
     path.mkdir(parents=True)
     path.joinpath("freqrnc2011.csv").write_text("Lemma\tPoS\nкот\ts\n", encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def texts_by_grade(data_dir):
+    """Набор TextsByGrade в формате ruTS: в каждом файле записи заголовки и короткий текст"""
+    from ruts.datasets import texts_by_grade
+    from ruts.datasets.texts_by_grade import FILE_COUNTS
+
+    from ruts_mcp.datasets import _records
+
+    _records.cache_clear()
+    root = data_dir / "texts" / f"{texts_by_grade.NAME}_v{texts_by_grade.VERSION}"
+    for folder, count in FILE_COUNTS.items():
+        grade = folder.split("_")[1]
+        (root / folder).mkdir(parents=True)
+        for number in range(1, count + 1):
+            header = f"Grade: {grade}\nSubject: Текст {grade}-{number}\nSource: -\nFile: -\n\n"
+            body = f"{CAT}. " * number
+            (root / folder / str(number)).write_text(header + body, encoding="utf-8")
+    yield root
+    _records.cache_clear()
+
+
+@pytest.fixture
+def poetry_corpus(data_dir):
+    """Корпус PoetryCorpus в формате ruTS: один XML, у записей нет файлов"""
+    from ruts.datasets.poetry_corpus import FILENAME
+
+    from ruts_mcp.datasets import _records
+
+    _records.cache_clear()
+    items = [
+        ("Александр Пушкин", "Зимнее утро", "1829", PUSHKIN),
+        ("Михаил Лермонтов", "Парус", "1832", "Белеет парус одинокой\nВ тумане моря голубом."),
+        ("Александр Пушкин", "Зимнее утро", "1829", "Мороз и солнце; день чудесный!"),
+    ]
+    xml = "".join(
+        f"<item><themes></themes><author>{author}</author><date_from>{year}</date_from>"
+        f"<text>{text}</text><name>{title}</name><date_to>{year}</date_to></item>"
+        for author, title, year, text in items
+    )
+    path = data_dir / "texts" / FILENAME
+    path.parent.mkdir(parents=True)
+    path.write_text(f'<?xml version="1.0" encoding="UTF-8"?><items>{xml}</items>', "utf-8")
+    yield path
+    _records.cache_clear()

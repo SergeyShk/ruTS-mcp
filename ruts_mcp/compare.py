@@ -14,7 +14,7 @@ from .data import (
     missing_warning,
 )
 from .errors import ruts_errors
-from .inputs import PATH, TEXT, check_length, load_ruts, prepare_text, read_file, read_source
+from .inputs import PATH, TEXT, check_length, load_ruts, prepare_text, read_source, read_texts
 from .language import language_warnings
 
 KeynessMeasure = Literal["log_likelihood", "log_ratio", "chi2", "diff", "bic", "ell", "odds_ratio"]
@@ -82,7 +82,10 @@ def keyness(
     ] = None,
     reference_path: Annotated[
         str | None,
-        Field(description="Абсолютный путь к файлу с текстом-эталоном вместо reference"),
+        Field(
+            description="Абсолютный путь к файлу с текстом-эталоном или ссылка ruts://datasets/... "
+            "из find_texts вместо reference; ссылка-запрос - все ее тексты одним эталоном"
+        ),
     ] = None,
     measure: Annotated[
         KeynessMeasure,
@@ -277,14 +280,18 @@ def compare_texts(
     a_paths: Annotated[
         tuple[str, ...],
         Field(
-            description="Абсолютные пути к файлам с текстами корпуса A, вместе с a или вместо",
+            description="Абсолютные пути к файлам с текстами корпуса A или ссылки "
+            "ruts://datasets/... из find_texts, вместе с a или вместо; ссылка-запрос дает "
+            "все свои тексты отдельными текстами корпуса",
             max_length=MAX_TEXTS,
         ),
     ] = (),
     b_paths: Annotated[
         tuple[str, ...],
         Field(
-            description="Абсолютные пути к файлам с текстами корпуса B, вместе с b или вместо",
+            description="Абсолютные пути к файлам с текстами корпуса B или ссылки "
+            "ruts://datasets/... из find_texts, вместе с b или вместо; ссылка-запрос дает "
+            "все свои тексты отдельными текстами корпуса",
             max_length=MAX_TEXTS,
         ),
     ] = (),
@@ -322,7 +329,8 @@ def compare_texts(
     for label, texts, paths in (("A", a, a_paths), ("B", b, b_paths)):
         name = f"Корпус {label}"
         corpus = [prepare_text(text, name, check=False) for text in texts]
-        corpus += [prepare_text(read_file(path, name), name, check=False) for path in paths]
+        for path in paths:
+            corpus += [prepare_text(text, name, check=False) for text in read_texts(path, name)]
         if not corpus:
             raise ToolError(
                 f"{name} пуст: передайте тексты в {label.lower()} или пути к файлам "
