@@ -1079,7 +1079,8 @@
 <p>This connects the server to the current project; add <code>--scope user</code> to make it available in all projects. The <code>/mcp</code> command in a Claude Code session shows whether it is connected.</p>
 </div>
 <div class="tabbed-block">
-<p>Add the server to <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): on macOS it is in <code>~/Library/Application Support/Claude/</code>, on Windows in <code>%APPDATA%\Claude\</code>.</p>
+<p>The easiest way is the bundle: download the <code>ruts-mcp-&lt;version&gt;.mcpb</code> file from the <a href="https://github.com/SergeyShk/ruTS-mcp/releases/latest">latest release</a> and open it - Claude Desktop offers to install the server. Claude Desktop installs Python and the dependencies itself, the first start takes up to a minute. The bundle does not download the <a href="#data">dictionaries</a>: they are downloaded by <code>uvx ruts-mcp download</code>, which needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, and the bundle finds them in the same data directory. The bundle sets the greatest text length in its settings in Claude Desktop.</p>
+<p>Or add the server to <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): on macOS it is in <code>~/Library/Application Support/Claude/</code>, on Windows in <code>%APPDATA%\Claude\</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ruts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1220,7 +1221,7 @@ docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </sp
 <div class="highlight"><pre><span></span><code>/plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
 </code></pre></div>
-<p>The plugin starts the server itself and needs only uv, so there is no need to connect the server with <code>claude mcp add</code>: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by <code>claude plugin update ruts@ruts-mcp</code> in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected <a href="#clients">manually</a>.</p>
+<p>The plugin starts the server itself and needs only uv, so there is no need to connect the server with <code>claude mcp add</code>: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by <code>claude plugin update ruts@ruts-mcp</code> in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected <a href="#clients">by the bundle or manually</a>.</p>
 <p>The skill without the server is in the <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> directory of the repository: it can be copied to the skills directory of another agent.</p>
 
 

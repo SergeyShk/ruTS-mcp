@@ -1079,7 +1079,8 @@
 <p>Так сервер подключается к текущему проекту; чтобы он был доступен во всех проектах, добавьте <code>--scope user</code>. Проверить подключение можно командой <code>/mcp</code> в сессии Claude Code.</p>
 </div>
 <div class="tabbed-block">
-<p>Добавьте сервер в файл <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): на macOS он лежит в <code>~/Library/Application Support/Claude/</code>, на Windows - в <code>%APPDATA%\Claude\</code>.</p>
+<p>Проще всего поставить бандл: скачайте файл <code>ruts-mcp-&lt;версия&gt;.mcpb</code> из <a href="https://github.com/SergeyShk/ruTS-mcp/releases/latest">последнего релиза</a> и откройте его - Claude Desktop предложит установить сервер. Python и зависимости Claude Desktop ставит сам, первый запуск занимает до минуты. <a href="#data">Словари</a> бандл не скачивает: их скачивает команда <code>uvx ruts-mcp download</code>, для нее нужен <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, а бандл найдет словари в том же каталоге данных. Наибольшую длину текста бандл задает в своих настройках в Claude Desktop.</p>
+<p>Или добавьте сервер в файл <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): на macOS он лежит в <code>~/Library/Application Support/Claude/</code>, на Windows - в <code>%APPDATA%\Claude\</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ruts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1220,7 +1221,7 @@ docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </sp
 <div class="highlight"><pre><span></span><code>/plugin marketplace add SergeyShk/ruTS-mcp
 /plugin install ruts@ruts-mcp
 </code></pre></div>
-<p>Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой <code>claude mcp add</code> не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой <code>claude plugin update ruts@ruts-mcp</code> в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается <a href="#clients">вручную</a>.</p>
+<p>Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой <code>claude mcp add</code> не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой <code>claude plugin update ruts@ruts-mcp</code> в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается <a href="#clients">бандлом или вручную</a>.</p>
 <p>Скилл без сервера лежит в каталоге <a href="https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts"><code>plugins/ruts/skills/ruts</code></a> репозитория: его можно скопировать в каталог скиллов другого агента.</p>
 
 
