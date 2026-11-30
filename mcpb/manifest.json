@@ -4,7 +4,7 @@
   "display_name": "ruTS",
   "version": "0.1.6",
   "description": "MCP server for ruTS: statistics of Russian texts as tools for LLM agents",
-  "long_description": "Readability with school grade, reader age and stage norms, officialese, SEO metrics, verse meter and rhyme, lexical diversity, morphology, syntax, cohesion, keywords, concordance, collocations, text charts, reference texts of the ruTS datasets and comparison of texts by style, computed by the ruTS library. The dictionaries for the lexical and verse groups and the datasets are not in the bundle: they are downloaded with uv by `uvx ruts-mcp download`, and the bundle finds them in the same data directory.",
+  "long_description": "Readability with school grade, reader age and stage norms, officialese, SEO metrics, verse meter and rhyme, lexical diversity, morphology, syntax, cohesion, keywords, concordance, collocations, text charts, reference texts of the ruTS datasets and comparison of texts by style, computed by the ruTS library. The dictionaries for the lexical and verse groups and the datasets are not in the bundle: they are downloaded with uv: the dictionaries by `uvx ruts-mcp download`, a dataset by `uvx ruts-mcp download <dataset>`, and the bundle finds them in the same data directory.",
   "author": {
     "name": "Sergey Shkarin",
     "url": "https://github.com/SergeyShk"
