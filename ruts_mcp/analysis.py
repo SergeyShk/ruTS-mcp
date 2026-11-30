@@ -13,6 +13,7 @@ GroupResult = tuple[dict[str, Any], list[str]]
 SIGNIFICANT_DIGITS = 4
 # Группы lexical, verse и readability не считают числа словами, остальные считают
 NO_WORDS_WARNING = "Группа {group} не посчитана: в тексте нет слов, а числа словами не считаются"
+UNDEFINED_PREFIX = "Не определены на этом тексте: "
 
 
 @dataclass(frozen=True)
@@ -164,4 +165,4 @@ def undefined_warnings(stats: dict[str, dict[str, Any]], reason: str) -> list[st
     names = [name for name, item in stats.items() if item["value"] is None]
     if not names:
         return []
-    return [f"Не определены на этом тексте: {', '.join(names)} - {reason}"]
+    return [f"{UNDEFINED_PREFIX}{', '.join(names)} - {reason}"]

@@ -235,8 +235,8 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
 
     Описание:
         Фильтры, кроме title, применяет get_records ruTS; title - подстрока названия
-        записи. Запись, текст которой повторяет текст уже взятой записи (в корпусе
-        поэзии их 288), пропускается
+        записи. Запись, текст которой без учета пробелов, переводов строк и регистра
+        повторяет текст уже взятой записи (в корпусе поэзии их 288), пропускается
 
     Аргументы:
         name (str): Набор данных
@@ -271,7 +271,8 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
     seen: set[str] = set()
     numbers = []
     for number in found:
-        text = str(records[number]["text"])
+        # Повтор бывает с другими переносами строк и регистром: «Синий май» Есенина
+        text = " ".join(str(records[number]["text"]).lower().split())
         if title in fold(record_title(records[number])) and text not in seen:
             seen.add(text)
             numbers.append(number)
@@ -449,7 +450,9 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
     if not found:
         raise ToolError(f"{label}: по запросу {uri} текстов нет")
     length = sum(len(records[number]["text"]) for number in found)
-    if len(found) > 1 and length > limit:
+    if len(found) == 1:
+        return dataset_sources(record_link(name, found[0]), label)
+    if length > limit:
         raise ToolError(
             f"{label}: по запросу {uri} текстов: {len(found)}, символов: {length} при лимите "
             f"{limit}; сузьте фильтры или поднимите лимит переменной RUTS_MCP_MAX_TEXT_LENGTH"

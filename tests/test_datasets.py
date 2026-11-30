@@ -169,7 +169,8 @@ def test_title_filter(poetry_corpus, texts_by_grade):
 
 
 def test_duplicate_texts(poetry_corpus, texts_by_grade):
-    """Текст, который повторяет уже найденный под другим названием, пропускается"""
+    """Текст, который повторяет уже найденный под другим названием, пропускается, в том числе
+    с другими пробелами, переводами строк и регистром"""
     assert find_texts("poetry_corpus", author="Пушкин")["n_found"] == 2
     assert find_texts("poetry_corpus", title="Мороз")["texts"][0]["path"].endswith("/3")
     assert find_texts("texts_by_grade")["n_found"] == 15
@@ -219,6 +220,9 @@ def test_text_parts(texts_by_grade, monkeypatch):
         read_file(f"{link}?part=x")
     with pytest.raises(ToolError, match=r"есть только параметр part$"):
         read_file(f"{link}?grade=11")
+    query = "ruts://datasets/texts_by_grade?grade=11&title=Текст 11-15"
+    with pytest.raises(ToolError, match=rf"по частям - {link}\?part=1 "):
+        read_file(query)
     with pytest.raises(ToolError, match=r"часть part бывает только у ссылки на запись"):
         read_file("ruts://datasets/texts_by_grade?grade=11&part=1")
 

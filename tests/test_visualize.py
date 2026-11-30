@@ -117,6 +117,14 @@ def test_sentence_window(chekhov):
     assert summary.endswith("линия - скользящее среднее по 16 предложениям")
 
 
+def test_sentence_window_short():
+    """У текста короче окна линии скользящего среднего нет, и сводка о ней молчит"""
+    _, _, summary = unpack(visualize("sentence_lengths", "Кот спит. Пес лает."))
+    assert (
+        summary == "Предложений: 2; слов в предложении - в среднем 2, наименьшее 2, наибольшее 2"
+    )
+
+
 def test_rhythm_prose(dicts, chekhov):
     """У прозы строка - абзац, и ритм предупреждает, что о метре картинка не говорит"""
     _, _, summary = unpack(visualize("rhythm", chekhov))
