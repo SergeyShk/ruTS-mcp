@@ -9,8 +9,11 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from fastmcp import Client
 
 import ruts_mcp
+from ruts_mcp.server import mcp
+from ruts_mcp.settings import Settings
 
 ROOT = Path(__file__).parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -100,6 +103,18 @@ def test_bundle():
     assert manifest["version"] == project["version"]
     assert project["dependencies"] == [plugin_server["args"][0]]
     assert project["requires-python"] == PROJECT["requires-python"]
+    env = manifest["server"]["mcp_config"]["env"]
+    assert env == {"RUTS_MCP_MAX_TEXT_LENGTH": "${user_config.max_text_length}"}
+    assert manifest["user_config"]["max_text_length"]["default"] == Settings().max_text_length
+
+
+@pytest.mark.anyio
+async def test_bundle_tools():
+    """Манифест бандла перечисляет все инструменты сервера"""
+    manifest = json.loads((ROOT / "mcpb" / "manifest.json").read_text(encoding="utf-8"))
+    async with Client(mcp) as client:
+        names = [tool.name for tool in await client.list_tools()]
+    assert [tool["name"] for tool in manifest["tools"]] == names
 
 
 def test_image():

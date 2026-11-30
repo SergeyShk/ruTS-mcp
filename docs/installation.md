@@ -22,7 +22,7 @@ pip install ruts-mcp
 
 === "Claude Desktop"
 
-    Проще всего поставить бандл: скачайте файл `ruts-mcp-<версия>.mcpb` из [последнего релиза](https://github.com/SergeyShk/ruTS-mcp/releases/latest) и откройте его - Claude Desktop предложит установить сервер. Python и зависимости Claude Desktop ставит сам, первый запуск занимает до минуты.
+    Проще всего поставить бандл: скачайте файл `ruts-mcp-<версия>.mcpb` из [последнего релиза](https://github.com/SergeyShk/ruTS-mcp/releases/latest) и откройте его - Claude Desktop предложит установить сервер. Python и зависимости Claude Desktop ставит сам, первый запуск занимает до минуты. [Словари](#data) бандл не скачивает: их скачивает команда `uvx ruts-mcp download`, для нее нужен [uv](https://docs.astral.sh/uv/getting-started/installation/), а бандл найдет словари в том же каталоге данных. Наибольшую длину текста бандл задает в своих настройках в Claude Desktop.
 
     Или добавьте сервер в файл `claude_desktop_config.json` (Settings - Developer - Edit Config): на macOS он лежит в `~/Library/Application Support/Claude/`, на Windows - в `%APPDATA%\Claude\`.
 
@@ -152,6 +152,6 @@ claude mcp add ruts -e RUTS_MCP_MAX_TEXT_LENGTH=1000000 -- uvx ruts-mcp
 /plugin install ruts@ruts-mcp
 ```
 
-Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой `claude mcp add` не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой `claude plugin update ruts@ruts-mcp` в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается [вручную](#clients).
+Плагин запускает сервер сам, нужен только uv, поэтому подключать сервер командой `claude mcp add` не нужно: иначе у агента будет две копии инструментов. Версия сервера в плагине закреплена и обновляется вместе с плагином командой `claude plugin update ruts@ruts-mcp` в терминале. Сервер из плагина работает в Claude Code и в Cowork на компьютере пользователя; в чате claude.ai и Claude Desktop плагин дает только скилл, а сервер в Claude Desktop подключается [бандлом или вручную](#clients).
 
 Скилл без сервера лежит в каталоге [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) репозитория: его можно скопировать в каталог скиллов другого агента.
