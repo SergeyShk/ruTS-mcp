@@ -114,7 +114,7 @@ Settings are environment variables:
 | Variable | Default | Description |
 | :------- | :------ | :---------- |
 | `RUTS_MCP_MAX_TEXT_LENGTH` | `500000` | Greatest number of characters of a text or a corpus that a tool accepts |
-| `RUTS_DATA_DIR` | user data directory | Directory of the dictionaries, an absolute path |
+| `RUTS_DATA_DIR` | user data directory | Directory of the dictionaries and datasets, an absolute path |
 | `RUTS_MCP_FILES_DIR` | - | Directory from which the tools read files by `path`, an absolute path; not set - any file over stdio and none over [HTTP](#http) |
 
 In Claude Code a variable is passed with `-e`:
