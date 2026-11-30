@@ -1,0 +1,5 @@
+[project]
+name = "ruts-mcp-bundle"
+version = "0.1.6"
+requires-python = ">=3.11"
+dependencies = ["ruts-mcp==0.1.6"]

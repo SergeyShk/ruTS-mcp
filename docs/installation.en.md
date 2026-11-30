@@ -22,7 +22,9 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`.
 
 === "Claude Desktop"
 
-    Add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`.
+    The easiest way is the bundle: download the `ruts-mcp-<version>.mcpb` file from the [latest release](https://github.com/SergeyShk/ruTS-mcp/releases/latest) and open it - Claude Desktop offers to install the server. Claude Desktop installs Python and the dependencies itself, the first start takes up to a minute. The bundle does not download the [dictionaries](#data): they are downloaded by `uvx ruts-mcp download`, which needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and the bundle finds them in the same data directory. The bundle sets the greatest text length in its settings in Claude Desktop.
+
+    Or add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`.
 
     ```json
     {
@@ -150,6 +152,6 @@ In Claude Code the `ruts` plugin installs the skill and the server:
 /plugin install ruts@ruts-mcp
 ```
 
-The plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add`: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected [manually](#clients).
+The plugin starts the server itself and needs only uv, so there is no need to connect the server with `claude mcp add`: otherwise the agent gets two copies of the tools. The server version in the plugin is pinned and is updated together with the plugin by `claude plugin update ruts@ruts-mcp` in a terminal. The server from the plugin runs in Claude Code and in Cowork on the user's computer; in claude.ai and Claude Desktop chat the plugin gives only the skill, and in Claude Desktop the server is connected [by the bundle or manually](#clients).
 
 The skill without the server is in the [`plugins/ruts/skills/ruts`](https://github.com/SergeyShk/ruTS-mcp/tree/stable/plugins/ruts/skills/ruts) directory of the repository: it can be copied to the skills directory of another agent.

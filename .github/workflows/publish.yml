@@ -75,9 +75,37 @@ jobs:
           docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --sbom=false
           -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:latest" --push .
 
+  bundle:
+    if: github.event_name == 'release'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set version
+        run: |
+          jq --arg v "$GITHUB_REF_NAME" '.version = $v' mcpb/manifest.json > manifest.tmp
+          mv manifest.tmp mcpb/manifest.json
+          sed -i -E "s/^version = .*/version = \"$GITHUB_REF_NAME\"/; s/ruts-mcp==[^\"]*/ruts-mcp==$GITHUB_REF_NAME/" mcpb/pyproject.toml
+          cp plugins/ruts/icon.png mcpb/icon.png
+      - name: Pack bundle
+        id: pack
+        run: |
+          npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
+          npx -y @anthropic-ai/mcpb@2.1.2 pack mcpb "ruts-mcp-$GITHUB_REF_NAME.mcpb"
+          echo "sha256=$(sha256sum "ruts-mcp-$GITHUB_REF_NAME.mcpb" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "ruts-mcp-$GITHUB_REF_NAME.mcpb"
+
   registry:
     if: github.event_name == 'release'
-    needs: image
+    needs: [image, bundle]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -93,8 +121,10 @@ jobs:
           curl -fsSL -o mcp-publisher.tar.gz "$PUBLISHER_URL"
           echo "$PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum -c -
           tar xzf mcp-publisher.tar.gz mcp-publisher
-          jq --arg v "$GITHUB_REF_NAME" '.version = $v | .packages |= map(
+          jq --arg v "$GITHUB_REF_NAME" --arg sha "${{ needs.bundle.outputs.sha256 }}" \
+            '.version = $v | .packages |= map(
             if .registryType == "oci" then .identifier = "ghcr.io/sergeyshk/ruts-mcp:" + $v
+            elif .registryType == "mcpb" then .identifier = "https://github.com/SergeyShk/ruTS-mcp/releases/download/" + $v + "/ruts-mcp-" + $v + ".mcpb" | .fileSha256 = $sha
             else .version = $v end)' server.json > server.tmp
           mv server.tmp server.json
           ./mcp-publisher login github-oidc
