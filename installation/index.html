@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/find_texts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Тексты наборов данных
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1100,7 +1128,7 @@
 <p>Оба скачиваются одной командой:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>Повторный запуск пропускает уже скачанное, <code>--force</code> скачивает заново. Модель spaCy, которую скачивали версии сервера до 0.2.0, команда удаляет: синтаксису она больше не нужна. Без данных группа не падает: метрики, которым они нужны, не считаются, а предупреждение в ответе называет эту команду. Группа <code>lexical</code> и без словаря считает доли частотных полос, лексическую плотность и доли имен собственных и сокращений. Что уже скачано, показывает ресурс <a href="../resources/#resources"><code>ruts://data</code></a>.</p>
+<p>Повторный запуск пропускает уже скачанное, <code>--force</code> скачивает заново. Наборы текстов для <a href="../tools/find_texts/"><code>find_texts</code></a> скачиваются той же командой по имени, например <code>uvx ruts-mcp download poetry_corpus</code>. Модель spaCy, которую скачивали версии сервера до 0.2.0, команда удаляет: синтаксису она больше не нужна. Без данных группа не падает: метрики, которым они нужны, не считаются, а предупреждение в ответе называет эту команду. Группа <code>lexical</code> и без словаря считает доли частотных полос, лексическую плотность и доли имен собственных и сокращений. Что уже скачано, показывает ресурс <a href="../resources/#resources"><code>ruts://data</code></a>.</p>
 <p>Словари хранятся в каталоге данных пользователя и не пропадают при обновлении сервера:</p>
 <table>
 <thead>
@@ -1138,6 +1166,10 @@
 <p>Вызовы по HTTP приходят по сети, поэтому файлы по <code>path</code> сервер читает только из каталога <code>RUTS_MCP_FILES_DIR</code>, а без него не читает вовсе: текст передается аргументом <code>text</code>. Каталог с текстами подключается к контейнеру так:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/texts:/texts:ro<span class="w"> </span>-e<span class="w"> </span><span class="nv">RUTS_MCP_FILES_DIR</span><span class="o">=</span>/texts<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
 </code></pre></div>
+<p>В образе есть только словари. Наборы текстов для <code>find_texts</code> скачиваются на машине и подключаются к контейнеру каталогом:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">RUTS_DATA_DIR</span><span class="o">=</span>~/ruts-data<span class="w"> </span>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download<span class="w"> </span>poetry_corpus
+docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/ruts-data/texts:/opt/ruts-mcp/data/texts:ro<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
 <p>Сервер не проверяет, кто к нему обращается: открывайте его другим машинам (<code>--host 0.0.0.0</code> или <code>-p 8000:8000</code> у образа) только в сети, которой доверяете, или за прокси с авторизацией. Сервер на <code>127.0.0.1</code> и образ отклоняют запросы с чужими заголовками Host и Origin, поэтому страница в браузере не обратится к ним через подмену DNS. Образ пускает только имена <code>localhost</code> и <code>127.0.0.1</code>; чтобы обращаться к нему по имени или адресу машины, перечислите их: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>.</p>
 <h2 id="settings">Настройки<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Настройки задаются переменными окружения:</p>
@@ -1158,7 +1190,7 @@
 <tr>
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">каталог данных пользователя</td>
-<td style="text-align: left;">Каталог словарей, абсолютный путь</td>
+<td style="text-align: left;">Каталог словарей и наборов данных, абсолютный путь</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>RUTS_MCP_FILES_DIR</code></td>

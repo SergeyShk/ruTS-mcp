@@ -64,6 +64,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/dispersion/"/>
     </url>
     <url>
+        <loc>https://sergeyshk.github.io/ruTS-mcp/tools/find_texts/</loc>
+        <lastmod>2026-11-30</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/find_texts/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/find_texts/"/>
+    </url>
+    <url>
         <loc>https://sergeyshk.github.io/ruTS-mcp/tools/keyness/</loc>
         <lastmod>2026-11-30</lastmod>
         <changefreq>daily</changefreq>
@@ -146,6 +153,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/dispersion/"/>
         <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/dispersion/"/>
+    </url>
+    <url>
+        <loc>https://sergeyshk.github.io/ruTS-mcp/en/tools/find_texts/</loc>
+        <lastmod>2026-11-30</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/ruTS-mcp/en/tools/find_texts/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://sergeyshk.github.io/ruTS-mcp/tools/find_texts/"/>
     </url>
     <url>
         <loc>https://sergeyshk.github.io/ruTS-mcp/en/tools/keyness/</loc>

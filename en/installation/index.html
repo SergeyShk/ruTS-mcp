@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/find_texts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dataset texts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1100,7 +1128,7 @@
 <p>One command downloads both:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
+<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The text datasets for <a href="../tools/find_texts/"><code>find_texts</code></a> are downloaded by the same command by name, for example <code>uvx ruts-mcp download poetry_corpus</code>. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
 <p>The dictionaries are kept in the user data directory and survive server updates:</p>
 <table>
 <thead>
@@ -1138,6 +1166,10 @@
 <p>Calls over HTTP come from the network, so the server reads files by <code>path</code> only from the <code>RUTS_MCP_FILES_DIR</code> directory, and without it reads none: the text is passed in the <code>text</code> argument. A directory with texts is mounted into the container like this:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/texts:/texts:ro<span class="w"> </span>-e<span class="w"> </span><span class="nv">RUTS_MCP_FILES_DIR</span><span class="o">=</span>/texts<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
 </code></pre></div>
+<p>The image contains only the dictionaries. The text datasets for <code>find_texts</code> are downloaded on the machine and mounted into the container as a directory:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">RUTS_DATA_DIR</span><span class="o">=</span>~/ruts-data<span class="w"> </span>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download<span class="w"> </span>poetry_corpus
+docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/ruts-data/texts:/opt/ruts-mcp/data/texts:ro<span class="w"> </span>ghcr.io/sergeyshk/ruts-mcp
+</code></pre></div>
 <p>The server does not check who calls it: open it to other machines (<code>--host 0.0.0.0</code> or <code>-p 8000:8000</code> for the image) only in a network you trust or behind a proxy with authorization. A server on <code>127.0.0.1</code> and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names <code>localhost</code> and <code>127.0.0.1</code>; to reach it by the name or address of the machine, list them: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>.</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Settings are environment variables:</p>
@@ -1158,7 +1190,7 @@
 <tr>
 <td style="text-align: left;"><code>RUTS_DATA_DIR</code></td>
 <td style="text-align: left;">user data directory</td>
-<td style="text-align: left;">Directory of the dictionaries, an absolute path</td>
+<td style="text-align: left;">Directory of the dictionaries and datasets, an absolute path</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>RUTS_MCP_FILES_DIR</code></td>
