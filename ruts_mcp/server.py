@@ -3,6 +3,7 @@ from fastmcp import FastMCP
 from . import __version__
 from .compare import compare_texts, keyness
 from .corpus import collocations, dispersion, kwic
+from .datasets import datasets_status, find_texts
 from .prompts import (
     compare_review,
     officialese_review,
@@ -26,7 +27,8 @@ INSTRUCTIONS = """Статистики русских текстов, котор
 - как употребляется слово, цитаты с контекстом - kwic;
 - устойчивые сочетания и сочетаемость слова - collocations; равномерность слова по тексту - dispersion;
 - чем различаются два текста или корпуса по стилю, авторство, текст человека или модели - compare_texts;
-- показать распределение картинкой (закон Ципфа, длины предложений, места слов, ритм стиха) - visualize.
+- показать распределение картинкой (закон Ципфа, длины предложений, места слов, ритм стиха) - visualize;
+- эталонный текст или корпус (стихи поэта, проза классика, тексты для класса школы) - find_texts, затем его ссылки в path, reference_path, a_paths или b_paths.
 
 Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари - в ruts://data."""
 READ_ONLY = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
@@ -39,6 +41,7 @@ mcp.tool(dispersion, title="Дисперсия слов", annotations=READ_ONLY)
 mcp.tool(keyness, title="Ключевые слова", annotations=READ_ONLY)
 mcp.tool(compare_texts, title="Сравнение корпусов", annotations=READ_ONLY)
 mcp.tool(visualize, title="Графики текста", annotations=READ_ONLY)
+mcp.tool(find_texts, title="Тексты наборов данных", annotations=READ_ONLY)
 
 mcp.resource(
     "ruts://scales/readability",
@@ -59,6 +62,12 @@ mcp.resource(
     description="Каталог данных и состояние словарей: что скачано и как скачать",
     mime_type="text/markdown",
 )(data_status)
+mcp.resource(
+    "ruts://datasets",
+    title="Наборы данных",
+    description="Наборы текстов ruTS: что в них, фильтры find_texts и скачаны ли они",
+    mime_type="text/markdown",
+)(datasets_status)
 
 mcp.prompt(readability_review, title="Удобочитаемость текста")
 mcp.prompt(officialese_review, title="Канцелярит")
