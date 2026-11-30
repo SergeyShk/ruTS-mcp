@@ -101,3 +101,41 @@ def test_morph_descriptions():
     ]
     assert single == ["morph_polarity_Neg", "morph_style_variant_Short"]
     assert all(name in compare_texts.__doc__ for name in single)
+
+
+def test_per_text(texts_by_grade):
+    """per_text: строка на текст ссылки-запроса со значениями статистик и сводка по корпусу"""
+    result = analyze_text(
+        path="ruts://datasets/texts_by_grade?title=Текст 3-",
+        per_text=("basic.n_words", "readability.consensus_grade", "basic.n_words"),
+    )
+    table = result["per_text"]
+    assert table["stats"] == ["basic.n_words", "readability.consensus_grade"]
+    assert [(row["title"], row["basic.n_words"]) for row in table["rows"]] == [
+        ("Текст 3-1", 8),
+        ("Текст 3-2", 16),
+        ("Текст 3-3", 24),
+    ]
+    first = table["rows"][0]
+    expected = analyze_text(path=first["path"])["readability"]["consensus_grade"]["value"]
+    assert first["readability.consensus_grade"] == expected
+    assert table["summary"]["basic.n_words"] == {"n": 3, "mean": 16, "min": 8, "max": 24}
+    assert set(result) == {"per_text", "warnings"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"text": TEXT}, r"^per_text считается по ссылке-запросу на набор данных в path"),
+        ({"path": "ruts://datasets/texts_by_grade/0"}, r"по ссылке-запросу"),
+        ({"path": "ruts://datasets/texts_by_grade?grade=1", "names": ("n_words",)}, r"не «группа"),
+        (
+            {"path": "ruts://datasets/texts_by_grade?grade=1", "names": ("basic.n_word",)},
+            r"^В группе basic нет статистики n_word; есть: n_sents, n_words",
+        ),
+    ],
+)
+def test_per_text_errors(texts_by_grade, arguments, message):
+    names = arguments.pop("names", ("basic.n_words",))
+    with pytest.raises(ToolError, match=message):
+        analyze_text(**arguments, per_text=names)

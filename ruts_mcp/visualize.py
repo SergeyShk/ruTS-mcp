@@ -26,6 +26,11 @@ Chart = Literal[
 Plot = tuple[Callable[["Axes"], object], list[str]]
 DPI = 100
 DISPERSION_PARTS = 10
+# Окно скользящего среднего - 2 % предложений, не меньше 10: иначе у романа оно ничего не сглаживает
+MIN_SENTENCE_WINDOW = 10
+SENTENCE_WINDOW_SHARE = 0.02
+# Самый длинный русский стих, гекзаметр, - до 17 слогов; строка длиннее - абзац прозы
+VERSE_SYLLABLES = 25
 TOP_WORDS = 5
 OCCURRENCE_FORMS = ("вхождение", "вхождения", "вхождений")
 
@@ -79,9 +84,11 @@ def sentence_lengths_plot(text: str, words: Sequence[str]) -> Plot:
     lengths = sentence_lengths(text)
     if not lengths:
         raise ToolError("В тексте нет предложений со словами")
-    return lambda ax: sentence_lengths_plot(lengths, ax=ax), [
+    window = max(MIN_SENTENCE_WINDOW, round(len(lengths) * SENTENCE_WINDOW_SHARE))
+    return lambda ax: sentence_lengths_plot(lengths, window, ax=ax), [
         f"Предложений: {len(lengths)}; слов в предложении - в среднем {clean(mean(lengths))}, "
-        f"наименьшее {min(lengths)}, наибольшее {max(lengths)}"
+        f"наименьшее {min(lengths)}, наибольшее {max(lengths)}; линия - скользящее среднее "
+        f"по {window} предложениям"
     ]
 
 
@@ -143,11 +150,24 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
     except DatasetNotFoundError:
         raise ToolError(missing_warning(STRESS_DICT_TITLE, "ритм не построен")) from None
     meter = f"{vs.meter}, стоп: {vs.n_feet}" if vs.meter else "не определен"
-    return lambda ax: ruts_rhythm_plot(vs.patterns, "C", ax=ax), [
+    lines = [
         f"Строк: {vs.n_lines}; метр (meter группы verse): {meter}",
         "Строка - ряд слогов, ударные выделены цветом: столбцы ударений показывают метр, "
         "выпавшие из столбца ударения - отклонения от него",
     ]
+    long_lines = sum(len(pattern) > VERSE_SYLLABLES for pattern in vs.patterns)
+    if long_lines:
+        lines.append(
+            f"Строк длиннее {VERSE_SYLLABLES} слогов: {long_lines} из {vs.n_lines}. Так бывает "
+            "в прозе, где строка - абзац: ритм стиха строится по стихам, а у прозы картинка "
+            "о метре ничего не говорит"
+        )
+    elif not vs.meter:
+        lines.append(
+            "Метр не определен: ударения не складываются в столбцы ни одного размера, "
+            "как у дольника, свободного стиха и прозы, и картинка показывает ряды слогов без метра"
+        )
+    return lambda ax: ruts_rhythm_plot(vs.patterns, "C", ax=ax), lines
 
 
 def diversity_line(name: str, value: float, **params: object) -> str:
@@ -183,10 +203,10 @@ def visualize(
     - zipf: закон Ципфа - частоты слов по рангу в логарифмическом масштабе с подгонкой Ципфа-Мандельброта; сводка - наклон и самые частые слова.
     - heaps: закон Хипса - рост числа разных слов с длиной текста; сводка - показатель закона.
     - spectrum: частотный спектр - сколько разных слов встречается 1, 2, 3 и больше раз; сводка - доля гапаксов.
-    - sentence_lengths: длины предложений по порядку со скользящим средним и распределением; сводка - число, средняя, наименьшая и наибольшая длина.
+    - sentence_lengths: длины предложений по порядку со скользящим средним и распределением; сводка - число, средняя, наименьшая и наибольшая длина и окно скользящего среднего (2 % предложений, не меньше 10).
     - dispersion: места слов words (леммы) в тексте; сводка - частота и DP Гриса каждого слова.
     - fingerprinting: литературная дактилоскопия - TTR скользящих сегментов цветом, видны места, где лексика беднее или богаче; сводка - MATTR.
-    - rhythm: ритм стиха - строки как ряды слогов с ударными; нужен скачанный словарь ударений; сводка - число строк и метр.
+    - rhythm: ритм стиха - строки как ряды слогов с ударными; нужен скачанный словарь ударений; сводка - число строк и метр, а у прозы и текста без метра - предупреждение, что картинка о метре не говорит.
 
     Подписи графиков - по-русски. В результате картинка и текст сводки; последние строки сводки - предупреждения, если текст не на русском языке.
     """

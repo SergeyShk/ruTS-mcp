@@ -1,11 +1,14 @@
-from typing import Annotated, Any
+from collections import Counter
+from typing import Annotated, Any, cast
 
+from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import Analysis, NormsGenre, Options, Preset
+from .analysis import Analysis, NormsGenre, Options, Preset, clean
+from .datasets import STANZA_WARNING, is_poetry
 from .errors import ruts_errors
 from .groups import DEFAULT_GROUPS, GROUPS, Group
-from .inputs import PATH, TEXT, load_ruts, read_source
+from .inputs import DATASET_SCHEME, PATH, TEXT, load_ruts, read_source, read_sources
 from .language import language_warnings
 
 
@@ -66,6 +69,15 @@ def analyze_text(
             "описания уже известны по прошлому вызову"
         ),
     ] = True,
+    per_text: Annotated[
+        tuple[str, ...],
+        Field(
+            description="Статистики «группа.ключ» по каждому тексту ссылки-запроса на набор "
+            "данных в path (verse.meter, readability.consensus_grade): ответ - таблица текстов "
+            "с этими значениями и сводка по корпусу вместо групп; groups тогда не нужны",
+            max_length=10,
+        ),
+    ] = (),
 ) -> dict[str, Any]:
     """Измерить русский текст статистиками библиотеки ruTS.
 
@@ -84,10 +96,9 @@ def analyze_text(
     - style: SEO-метрики по словоформам - классическая и академическая тошнота, водность с прочтением по нормам Advego и Text.ru, заспамленность и естественность по Ципфу без норм (нормы рассчитаны на тексты сайтов в несколько сотен слов, к художественной прозе неприменимы), самые частые словоформы и самые частые значимые слова, по которым считается академическая тошнота, лексические маркеры канцелярита с найденными словами и фразами: отглагольные существительные, производные предлоги, вводные слова, штампы. Синтаксические маркеры канцелярита - расщепленные сказуемые, цепочки родительных падежей, пассив, отношение существительных к глаголам - в группе syntax: для проверки на канцелярит берите style и syntax.
     - unadapted_readability: формулы удобочитаемости английского, немецкого и итальянского языков с исходными коэффициентами - FORCAST, Linsear Write, Пауэрса-Самнера-Керла, EFLAW, четыре Венские формулы, Дикеса-Штайвера, Gulpease, Фукса, Strain, ELF, Уилера-Смита; класса российской школы не дают, сравнивают русские тексты между собой и с другими инструментами.
 
-    В результате по ключу на каждую запрошенную группу: статистика с ее значением "value", долей "share" или прочтением по шкале "interpretation", если они есть, и описанием "description" - что она считает; у маркеров канцелярита группы style еще число вхождений "count" и найденные слова и фразы "found". Значение null - статистика на этом тексте не определена. Ключ "warnings" - причины, по которым значения могут быть неустойчивы или не иметь смысла для этого текста: короткий текст, текст не на русском языке, не скачанные словари (тогда предупреждение называет команду, которая их скачивает). Прочитайте предупреждения, прежде чем делать выводы.
+    В результате по ключу на каждую запрошенную группу: статистика с ее значением "value", долей "share" или прочтением по шкале "interpretation", если они есть, и описанием "description" - что она считает; у маркеров канцелярита группы style еще число вхождений "count" и найденные слова и фразы "found". Значение null - статистика на этом тексте не определена. Ключ "warnings" - причины, по которым значения могут быть неустойчивы или не иметь смысла для этого текста: короткий текст, текст не на русском языке, не скачанные словари (тогда предупреждение называет команду, которая их скачивает). Прочитайте предупреждения, прежде чем делать выводы. С per_text ответ - "per_text" вместо групп: "rows" - строка на текст (ссылка "path", название "title", значения по ключам «группа.ключ»), "summary" - сводка по корпусу: у чисел число текстов "n", средняя "mean", наименьшее "min" и наибольшее "max", у строк (метр) - "n" и частоты значений "counts"; предупреждения групп приходят с числом текстов, у которых они есть.
     """
     load_ruts()
-    text = read_source(text, path)
     options = Options(
         distributions=distributions,
         preset=readability_preset,
@@ -95,6 +106,9 @@ def analyze_text(
         norms_genre=norms_genre,
         blank_lines=blank_lines,
     )
+    if per_text:
+        return texts_table(text, path, per_text, options)
+    text = read_source(text, path)
     analysis = Analysis(text, options)
     result: dict[str, Any] = {}
     warnings = language_warnings(text)
@@ -102,8 +116,100 @@ def analyze_text(
         for group in dict.fromkeys(groups):
             result[group], group_warnings = GROUPS[group](analysis)
             warnings += group_warnings
+    if "verse" in groups and is_poetry(path):
+        warnings.append(STANZA_WARNING)
     if not descriptions:
         for stats in result.values():
             for item in stats.values():
                 item.pop("description", None)
     return result | {"warnings": warnings}
+
+
+def texts_table(
+    text: str, path: str | None, names: tuple[str, ...], options: Options
+) -> dict[str, Any]:
+    """
+    Статистики по каждому тексту ссылки-запроса на набор данных
+
+    Описание:
+        Группы, нужные статистикам «группа.ключ», считаются по каждому тексту запроса
+        отдельно. Строка таблицы - ссылка и название текста и значения статистик, сводка -
+        для чисел средняя, наименьшее и наибольшее, для строк (метр) - частоты значений.
+        Предупреждения групп собираются вместе с числом текстов, у которых они есть
+
+    Аргументы:
+        text (str): Текст из аргумента; таблица считается только по ссылке-запросу
+        path (str | None): Ссылка-запрос на набор данных
+        names (tuple[str, ...]): Статистики «группа.ключ»
+        options (Options): Настройки групп
+
+    Вывод:
+        dict[str, Any]: Таблица "per_text" со статистиками, строками и сводкой и "warnings"
+
+    Исключения:
+        ToolError: Если path - не ссылка-запрос, статистика задана неверно или ее нет в группе
+    """
+    if text or path is None or not path.startswith(DATASET_SCHEME) or "?" not in path:
+        raise ToolError(
+            "per_text считается по ссылке-запросу на набор данных в path "
+            "(ruts://datasets/<набор>?<фильтры> из find_texts), без text"
+        )
+    wanted: dict[str, list[str]] = {}
+    for name in dict.fromkeys(names):
+        group, _, key = name.partition(".")
+        if group not in GROUPS or not key:
+            raise ToolError(
+                f"Статистика per_text {name!r} - не «группа.ключ»; группы: {', '.join(GROUPS)}"
+            )
+        wanted.setdefault(group, []).append(key)
+    rows = []
+    warnings: Counter[str] = Counter()
+    for source in read_sources(text, path):
+        analysis = Analysis(source.text, options)
+        warnings.update(language_warnings(source.text))
+        row: dict[str, Any] = {"path": source.link, "title": source.title}
+        for group, keys in wanted.items():
+            with ruts_errors():
+                stats, group_warnings = GROUPS[cast(Group, group)](analysis)
+            warnings.update(dict.fromkeys(group_warnings, 1))
+            for key in keys:
+                if stats and key not in stats:
+                    raise ToolError(
+                        f"В группе {group} нет статистики {key}; есть: {', '.join(stats)}"
+                    )
+                row[f"{group}.{key}"] = stats[key]["value"] if stats else None
+        rows.append(row)
+    if "verse" in wanted and is_poetry(path):
+        warnings[STANZA_WARNING] = len(rows)
+    summary = {name: column_summary([row[name] for row in rows]) for name in dict.fromkeys(names)}
+    return {
+        "per_text": {"stats": list(dict.fromkeys(names)), "rows": rows, "summary": summary},
+        "warnings": [f"{warning} (текстов: {count})" for warning, count in warnings.most_common()],
+    }
+
+
+def column_summary(values: list[Any]) -> dict[str, Any]:
+    """
+    Сводка столбца таблицы per_text
+
+    Аргументы:
+        values (list[Any]): Значения статистики по текстам; None - не определена
+
+    Вывод:
+        dict[str, Any]: Число определенных значений и средняя, наименьшее и наибольшее для
+            чисел или частоты значений для строк
+
+    Пример использования:
+        >>> column_summary([1, 2, None]), column_summary(["ямб", "хорей", "ямб"])
+        ({'n': 2, 'mean': 1.5, 'min': 1, 'max': 2}, {'n': 3, 'counts': {'ямб': 2, 'хорей': 1}})
+    """
+    defined = [value for value in values if value is not None]
+    if defined and all(isinstance(value, (int, float)) for value in defined):
+        return {
+            "n": len(defined),
+            "mean": clean(sum(defined) / len(defined)),
+            "min": min(defined),
+            "max": max(defined),
+        }
+    counts = Counter(str(value) for value in defined)
+    return {"n": len(defined), "counts": dict(counts.most_common())}

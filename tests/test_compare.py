@@ -18,7 +18,7 @@ from ruts_mcp.compare import (
     compare_texts,
     keyness,
 )
-from ruts_mcp.corpus import text_words
+from ruts_mcp.corpus import sentence_words, text_words
 from tests.conftest import CAT, PUSHKIN
 from tests.test_corpus import MARKED
 
@@ -66,15 +66,31 @@ def test_keyness_reference():
 
 
 def test_keyness_ngrams():
-    """Словосочетания из n слов подряд - через пробел, как в тексте; со словарем их нет"""
+    """Словосочетания из n слов подряд внутри предложения - через пробел, как в тексте"""
     result = keyness(REFERENCE, reference=CAT, n=2, min_freq=1, top_n=3)
     expected = ruts_keyness(
-        text_words(REFERENCE, lemmatize=True), text_words(CAT, lemmatize=True), n=2, top_n=3
+        sentence_words(REFERENCE, lemmatize=True),
+        sentence_words(CAT, lemmatize=True),
+        n=2,
+        top_n=3,
     )
     assert [item["word"] for item in result["keywords"]] == [
         keyword.word.replace("_", " ") for keyword in expected
     ]
     assert all(" " in item["word"] for item in result["keywords"])
+
+
+def test_keyness_ngrams_sentences(texts_by_grade):
+    """Словосочетание не переходит через конец предложения и границу текстов ссылки-запроса"""
+    text = "Кот спит. Пес лает. " * 3
+    result = keyness(text, reference=CAT, n=2, min_freq=1, lemmatize=False)
+    assert [item["word"] for item in result["keywords"]] == ["кот спит", "пес лает"]
+    assert result["n_words"] == 12
+    words = "Кот сидит. Кот сидит"
+    path = "ruts://datasets/texts_by_grade?title=Текст 3-"
+    result = keyness(path=path, reference=words, n=2, min_freq=1, lemmatize=False, top_n=200)
+    assert "птиц кот" not in [item["word"] for item in result["keywords"]]
+    assert result["reference"] == "текст-эталон, 4 слова"
 
 
 def test_keyness_underscore_word():

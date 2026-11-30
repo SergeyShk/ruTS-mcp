@@ -4,7 +4,7 @@
 keyness(text="", path=null, reference=null, reference_path=null, measure="log_likelihood", positive=true, min_freq=2, n=1, lemmatize=true, top_n=20)
 ```
 
-Keywords - words that are significantly more (or, with `positive=false`, less) frequent in the text than in a reference. The default reference is the frequency dictionary of Lyashevskaya and Sharoff (modern Russian, 92 million tokens; downloaded by `ruts-mcp download`), and then the response shows how the vocabulary of the text differs from ordinary language. The reference can also be another text: `reference` or `reference_path`. The definitions and formulas of the measures are on the ruTS page [Keywords](https://sergeyshk.github.io/ruTS/en/corpus/keyness/).
+Keywords - words that are significantly more (or, with `positive=false`, less) frequent in the text than in a reference. The default reference is the frequency dictionary of Lyashevskaya and Sharoff (modern Russian, 92 million tokens; downloaded by `ruts-mcp download`), and then the response shows how the vocabulary of the text differs from ordinary language. The reference can also be another text: `reference` or `reference_path`. With `n` from 2 phrases of `n` adjacent words are compared, only with a reference text; a phrase does not run across the end of a sentence or the border of the texts of a [query link](find_texts.md). With `lemmatize` these are phrases of lemmas («в консерватория»): [`kwic`](kwic.md) finds them with `by_lemma=true`. The definitions and formulas of the measures are on the ruTS page [Keywords](https://sergeyshk.github.io/ruTS/en/corpus/keyness/).
 
 Words are compared in lower case and with е instead of ё. Against the dictionary lemmas are always compared, numbers, words with Latin letters and abbreviations without an entry of their own that ruMorph expands into another word (тов., г.) are dropped, and a word outside the dictionary gets its least frequency: names, terms and typos become keywords. Dictionary entries that no word of the text is reduced to (во, со - forms of the lemmas в, с) do not appear among the words more frequent in the reference. If the reference lacks a word, Log Ratio is an estimate with the 0.5 correction and can be below zero although the word is more frequent in the text. The p-value is not corrected for the number of words tested: p < 0.0001 (`g2` from 15.13) is more reliable.
 
@@ -81,13 +81,13 @@ Errors - [those common to the tools](index.md#errors) and:
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `string` | `""` | Text |
-| `path` | `string` | `null` | Absolute path to a file with the text instead of `text` |
+| `path` | `string` | `null` | Absolute path to a file with the text or a [link](find_texts.md) `ruts://datasets/...` instead of `text` |
 | `reference` | `string` | `null` | Reference text; not given - the frequency dictionary |
-| `reference_path` | `string` | `null` | Absolute path to a file with the reference text instead of `reference` |
+| `reference_path` | `string` | `null` | Absolute path to a file with the reference text or a link `ruts://datasets/...` instead of `reference`; a query link makes all its texts one reference |
 | `measure` | `string` | `"log_likelihood"` | Sorting measure: `log_likelihood`, `log_ratio`, `chi2`, `diff`, `bic`, `ell`, `odds_ratio`; `log_likelihood` - significance of the difference, `log_ratio` - how many times more frequent the word is |
 | `positive` | `boolean` | `true` | Words more frequent in the text; `false` - more frequent in the reference |
 | `min_freq` | `integer` | `2` | Least frequency of a word where it is more frequent |
-| `n` | `integer` | `1` | Length of N-grams: 1 - words, 2-3 - phrases of adjacent words; above 1 - only with a reference text |
+| `n` | `integer` | `1` | Length of N-grams: 1 - words, 2-3 - phrases of adjacent words within a sentence; above 1 - only with a reference text |
 | `lemmatize` | `boolean` | `true` | Compare lemmas; against the dictionary lemmas are always compared |
 | `top_n` | `integer` | `20` | Number of words in the response, up to 200 |
 

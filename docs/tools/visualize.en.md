@@ -11,10 +11,10 @@ A chart of a text by the ruTS visualizers: the response is a PNG image and a sho
 | `zipf` | Zipf's law: word frequencies by rank on a logarithmic scale with a Zipf-Mandelbrot fit | The slope `zipf_alpha` and the most frequent words |
 | `heaps` | Heaps' law: the growth of the number of distinct words with the length of the text | The exponent `heaps_beta` |
 | `spectrum` | Frequency spectrum: how many distinct words occur 1, 2, 3 and more times | The share of hapaxes `hapax_ratio` |
-| `sentence_lengths` | Sentence lengths in order with a moving average and the distribution | The number of sentences, the mean, smallest and greatest length |
+| `sentence_lengths` | Sentence lengths in order with a moving average and the distribution | The number of sentences, the mean, smallest and greatest length; the moving average window is 2 % of the sentences, at least 10 |
 | `dispersion` | The places of the `words` in the text: every occurrence is a stroke | The frequency and Gries' DP of every word (see [`dispersion`](dispersion.md)) |
 | `fingerprinting` | Literature fingerprinting: the TTR of sliding segments as colour, the places where the vocabulary is poorer or richer | MATTR |
-| `rhythm` | The rhythm of a verse: lines as rows of syllables, stressed ones highlighted | The number of lines and the meter |
+| `rhythm` | The rhythm of a verse: lines as rows of syllables, stressed ones highlighted | The number of lines and the meter; for prose and a text without a meter - a warning that the picture says nothing about the meter |
 
 The numbers of the summary are the same as in the [`diversity`](analyze_text.md#diversity) and [`verse`](analyze_text.md#verse) groups of `analyze_text`, with the same descriptions and the warning about a too short text; `dispersion` adds the warnings of the `dispersion` tool. The `words` for `dispersion` are compared as lemmas, as in the `dispersion` tool. The `rhythm` chart needs the downloaded [stress dictionary](../installation.md#data).
 
@@ -30,7 +30,7 @@ The summary of this chart: «Предложений: 41; слов в предл�
 | :-------- | :--- | :------ | :---------- |
 | `chart` | `string` | - | Chart: `zipf`, `heaps`, `spectrum`, `sentence_lengths`, `dispersion`, `fingerprinting`, `rhythm` |
 | `text` | `string` | `""` | Text |
-| `path` | `string` | `null` | Absolute path to a file with the text instead of `text` |
+| `path` | `string` | `null` | Absolute path to a file with the text or a [link](find_texts.md) `ruts://datasets/...` instead of `text` |
 | `words` | `array[string]` | `[]` | Words for `dispersion`, up to 10 |
 | `width` | `integer` | `800` | Image width in pixels, from 400 to 1200 |
 | `height` | `integer` | `500` | Image height in pixels, from 300 to 900 |
