@@ -22,7 +22,9 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`.
 
 === "Claude Desktop"
 
-    Add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`.
+    The easiest way is the bundle: download the `ruts-mcp-<version>.mcpb` file from the [latest release](https://github.com/SergeyShk/ruTS-mcp/releases/latest) and open it - Claude Desktop offers to install the server. Claude Desktop installs Python and the dependencies itself, the first start takes up to a minute.
+
+    Or add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`.
 
     ```json
     {

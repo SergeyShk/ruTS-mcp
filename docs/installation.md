@@ -22,7 +22,9 @@ pip install ruts-mcp
 
 === "Claude Desktop"
 
-    Добавьте сервер в файл `claude_desktop_config.json` (Settings - Developer - Edit Config): на macOS он лежит в `~/Library/Application Support/Claude/`, на Windows - в `%APPDATA%\Claude\`.
+    Проще всего поставить бандл: скачайте файл `ruts-mcp-<версия>.mcpb` из [последнего релиза](https://github.com/SergeyShk/ruTS-mcp/releases/latest) и откройте его - Claude Desktop предложит установить сервер. Python и зависимости Claude Desktop ставит сам, первый запуск занимает до минуты.
+
+    Или добавьте сервер в файл `claude_desktop_config.json` (Settings - Developer - Edit Config): на macOS он лежит в `~/Library/Application Support/Claude/`, на Windows - в `%APPDATA%\Claude\`.
 
     ```json
     {

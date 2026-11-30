@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.4",
+  "name": "ruts-mcp",
+  "display_name": "ruTS",
+  "version": "0.1.6",
+  "description": "MCP server for ruTS: statistics of Russian texts as tools for LLM agents",
+  "author": {
+    "name": "Sergey Shkarin",
+    "url": "https://github.com/SergeyShk"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SergeyShk/ruTS-mcp"
+  },
+  "homepage": "https://sergeyshk.github.io/ruTS-mcp/",
+  "documentation": "https://sergeyshk.github.io/ruTS-mcp/",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "server.py"
+      ]
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  },
+  "keywords": [
+    "russian",
+    "text",
+    "readability",
+    "statistics",
+    "nlp"
+  ],
+  "license": "MIT",
+  "long_description": "Readability with school grade and reader age, officialese, SEO metrics, verse meter and rhyme, lexical diversity, morphology, syntax, cohesion, keywords, concordance, collocations, text charts and comparison of texts by style, computed by the ruTS library. Run `uvx ruts-mcp download` once to download the dictionaries for the lexical and verse groups."
+}
