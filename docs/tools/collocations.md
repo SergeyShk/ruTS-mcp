@@ -1,14 +1,14 @@
 # Коллокации
 
 ``` {.python .signature}
-collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, lemmatize=true, top_n=20)
+collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, side=null, lemmatize=true, top_n=20)
 ```
 
 Коллокации - пары слов, которые встречаются вместе чаще, чем случайно: устойчивые сочетания, термины, сочетаемость слова (`node`). Пара упорядочена: правое слово стоит не дальше `window` слов после левого. С `lemmatize` сравниваются леммы в контексте предложения: «точка зрения» и «точки зрения» - одна пара, а у слова `node` берется та из его лемм, что встречается в тексте («стали» в «нож из стали» - сталь). Определения и формулы мер - на странице ruTS [Коллокации](https://sergeyshk.github.io/ruTS/corpus/collocations/).
 
 Частота пары `freq_pair` - число пар позиций, где правое слово стоит в окне после левого. Слово, повторенное в окне, дает несколько пар, поэтому `freq_pair` бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание.
 
-Ошибки - [общие для инструментов](index.md#errors), текст без слов и `node` не из одного слова.
+Ошибки - [общие для инструментов](index.md#errors), текст без слов, `node` не из одного слова и `side` без `node`.
 
 === "Вызов"
 
@@ -61,6 +61,7 @@ collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=n
 | `measure` | `string` | `"logdice"` | Мера ассоциации: `logdice`, `mi`, `mi3`, `t_score`, `dice`, `log_likelihood`, `npmi`, `min_sensitivity`; `logdice` не зависит от размера текста, `mi` завышает редкие пары, `mi3` и `t_score` отдают предпочтение частым |
 | `min_freq` | `integer` | `2` | Наименьшая частота пары `freq_pair` |
 | `node` | `string` | `null` | Слово, сочетаемость которого нужна; не задано - все пары |
+| `side` | `string` | `null` | Сторона сочетаемости `node`: `left` - слова перед ним, `right` - после него; не задано - с обеих сторон |
 | `lemmatize` | `boolean` | `true` | Сравнивать леммы |
 | `top_n` | `integer` | `20` | Число пар в ответе, до 200 |
 

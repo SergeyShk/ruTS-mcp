@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from ruts import BasicStats
 
 Preset = Literal["plainrussian", "fiction", "academic"]
+NormsGenre = Literal["fiction", "textbook"]
 GroupResult = tuple[dict[str, Any], list[str]]
 
 SIGNIFICANT_DIGITS = 4
@@ -22,10 +23,16 @@ class Options:
     Атрибуты:
         distributions (bool): Добавить распределения в группу basic
         preset (str): Пресет коэффициентов формул удобочитаемости ruTS
+        reader_grade (int | None): Класс читателя для норм ступени; None - сводный класс текста
+        norms_genre (str): Жанр норм ступени ruTS (fiction, textbook)
+        blank_lines (bool): Абзацы связности - части между пустыми строками, а не строки
     """
 
     distributions: bool = False
     preset: Preset = "plainrussian"
+    reader_grade: int | None = None
+    norms_genre: NormsGenre = "fiction"
+    blank_lines: bool = False
 
 
 class Analysis:

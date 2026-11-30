@@ -44,7 +44,7 @@ mcp.resource(
     "ruts://scales/readability",
     title="Шкалы удобочитаемости",
     description="Классы и возраст читателя для формул класса, полосы индекса Флеша и LIX, "
-    "классы RIX",
+    "классы RIX, нормы школьных ступеней по жанрам",
     mime_type="text/markdown",
 )(readability_scales)
 mcp.resource(

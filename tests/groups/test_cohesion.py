@@ -2,12 +2,12 @@ import pytest
 from ruts import CohesionStats
 from ruts.constants import COHESION_STATS_DESC
 
-from ruts_mcp.analysis import Analysis, clean
+from ruts_mcp.analysis import Analysis, Options, clean
 from ruts_mcp.groups.cohesion import (
     COHESION_NOTES,
     CONNECTOR_NOTES,
     FEW_SENTS_REASON,
-    ONE_PARAGRAPH_REASON,
+    ONE_PARAGRAPH_REASON as PARAGRAPH_REASON,
     OVERLAP_REASON,
     TEMPORAL_REASON,
     cohesion_group,
@@ -15,6 +15,7 @@ from ruts_mcp.groups.cohesion import (
 
 NO_NOUNS = "в тексте нет существительных"
 NO_SENT_NOUNS = "в предложениях текста, кроме двух последних, нет существительных"
+ONE_PARAGRAPH_REASON = PARAGRAPH_REASON.format(paragraph="строка текста")
 
 
 def test_cohesion_group(chekhov):
@@ -104,3 +105,18 @@ def test_cohesion_reasons(text, expected):
         reasons[reason] = len(names.split(", "))
         assert all(stats[name]["value"] is None for name in names.split(", "))
     assert reasons == expected
+
+
+def test_cohesion_blank_lines():
+    """С blank_lines абзац - часть между пустыми строками: две строки одного абзаца не пара"""
+    text = "Кот спал на окне.\nКот смотрел в окно.\n\nСобака лаяла во дворе.\nСобака бегала."
+    lines, _ = cohesion_group(Analysis(text))
+    blocks, _ = cohesion_group(Analysis(text, Options(blank_lines=True)))
+    assert lines["noun_overlap_para"]["value"] == clean(CohesionStats(text).noun_overlap_para)
+    assert blocks["noun_overlap_para"]["value"] == clean(
+        CohesionStats(text, blank_lines=True).noun_overlap_para
+    )
+    assert lines["noun_overlap_para"]["value"] != blocks["noun_overlap_para"]["value"]
+    assert "(части текста между пустыми строками)" in blocks["noun_overlap_para"]["description"]
+    _, warnings = cohesion_group(Analysis("Кот спал.\nКот ел.", Options(blank_lines=True)))
+    assert any("абзац - часть текста между пустыми строками" in item for item in warnings)

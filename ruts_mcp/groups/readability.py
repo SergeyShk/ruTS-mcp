@@ -1,6 +1,13 @@
+import math
+
 from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat
 
 MIN_SENTS = 30
+# Нормы ступеней сняты с текстов от 100 слов: признаки текста короче, особенно MTLD, с ними не сравнить
+MIN_NORM_WORDS = 100
+# Класс округляется арифметически: от 11.5 - уже вуз, а нормы ступеней ruTS есть только у школы
+SCHOOL_END = 11.5
+NORMS_GENRES = {"fiction": "художественные тексты", "textbook": "учебные тексты"}
 
 READABILITY_STATS = {
     "consensus_grade": "Сводный класс: медиана формул класса и индекса Флеша, переведенного "
@@ -43,8 +50,13 @@ def readability_group(analysis: Analysis) -> GroupResult:
         Сводный класс идет первым. Прочтение метрики дает ruTS (describe):
         формулы класса - ступень обучения и возраст, индекс Флеша, LIX и RIX -
         полоса своей шкалы; у формул Мацковского и Тулдавы и времени чтения
-        шкалы нет. Текст короче 30 предложений получает предупреждение:
-        формулы на нем неустойчивы
+        шкалы нет. Затем идут признаки с нормами ступеней ruTS (level_*): длина
+        предложения и слова, доля сложных слов и MTLD сравниваются с квартилями
+        текстов жанра norms_genre на ступени класса читателя, а без него - на
+        ступени сводного класса. Нормы есть только у школьных ступеней: у школьной
+        ступени без норм признаков нет, и об этом говорит предупреждение, выше
+        школы - признаков нет без предупреждения. Текст короче
+        30 предложений получает предупреждение: формулы на нем неустойчивы
 
     Аргументы:
         analysis (Analysis): Текст и настройки
@@ -59,7 +71,14 @@ def readability_group(analysis: Analysis) -> GroupResult:
         '1-3-й класс (6-8 лет)'
     """
     from ruts import ReadabilityStats
+    from ruts.constants import LEVEL_NORMS_DESC
     from ruts.exceptions import SourceError
+    from ruts.readability_stats import (
+        describe_level_norm,
+        grade_to_age,
+        level_features,
+        level_norms,
+    )
 
     try:
         rs = ReadabilityStats(analysis.text, preset=analysis.options.preset)
@@ -75,7 +94,42 @@ def readability_group(analysis: Analysis) -> GroupResult:
         name: stat(values[name], description.format(**params), interpretation=rs.describe(name))
         for name, description in READABILITY_STATS.items()
     }
+    options = analysis.options
+    grade = values["consensus_grade"] if options.reader_grade is None else options.reader_grade
+    stage = grade_to_age(grade)
+    genre = NORMS_GENRES[options.norms_genre]
+    norms = level_norms(grade, options.norms_genre)
+    reader = "класса читателя" if options.reader_grade else "сводного класса текста"
     warnings = []
+    if norms is None and grade < SCHOOL_END:
+        warnings.append(
+            f"Норм ступени {stage} для жанра {options.norms_genre} ({genre}) в ruTS нет: "
+            "признаки level_* не посчитаны"
+        )
+    elif norms is not None:
+        for name, value in level_features(analysis.text).items():
+            low, high = norms[name]
+            description = (
+                f"{LEVEL_NORMS_DESC[name]} по нормам ступени {reader} ({stage}, {genre}): "
+                f"квартили - {low}-{high}"
+            )
+            interpretation = (
+                describe_level_norm(name, value, grade, options.norms_genre)
+                if math.isfinite(value)
+                else None
+            )
+            stats[f"level_{name}"] = stat(value, description, interpretation=interpretation)
+        if analysis.basic.n_words < MIN_NORM_WORDS:
+            warnings.append(
+                f"Слов в тексте: {analysis.basic.n_words}, меньше {MIN_NORM_WORDS}. Нормы "
+                f"ступеней сняты с текстов от {MIN_NORM_WORDS} слов: признаки level_*, особенно "
+                "MTLD, с ними сравнивать не стоит"
+            )
+        if options.norms_genre == "textbook" and options.reader_grade is None:
+            warnings.append(
+                "Учебные тексты сводный класс завышает, и нормы textbook могут быть взяты для ступени "
+                "выше, чем у текста: задайте reader_grade - класс, для которого написан текст"
+            )
     if rs.bs.n_sents < MIN_SENTS:
         warnings.append(
             f"Предложений в тексте: {rs.bs.n_sents}, меньше {MIN_SENTS}. Формулы "

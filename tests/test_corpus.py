@@ -127,6 +127,17 @@ def test_collocations_node(chekhov):
         collocations(chekhov, node="толстый и тонкий")
 
 
+def test_collocations_side(chekhov):
+    """side оставляет слова только с одной стороны node; без node это ошибка ruTS"""
+    left = collocations(chekhov, node="толстый", side="left", min_freq=1)["collocations"]
+    right = collocations(chekhov, node="толстый", side="right", min_freq=1)["collocations"]
+    assert left and right
+    assert all(pair["right"] == "толстый" for pair in left)
+    assert all(pair["left"] == "толстый" for pair in right)
+    with pytest.raises(ToolError, match=r"^Параметру side нужен node$"):
+        collocations(chekhov, side="left")
+
+
 def test_collocations_measures():
     assert list(get_args(CollocationMeasure)) == list(COLLOCATION_MEASURES)
     assert set(COLLOCATION_MEASURES) == set(CORE_COLLOCATION_MEASURES)

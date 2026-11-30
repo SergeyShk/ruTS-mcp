@@ -11,6 +11,7 @@ from .phon import phon_group
 from .readability import readability_group
 from .style import style_group
 from .syntax import syntax_group
+from .unadapted_readability import unadapted_readability_group
 from .verse import verse_group
 
 Group = Literal[
@@ -24,6 +25,7 @@ Group = Literal[
     "lexical",
     "verse",
     "syntax",
+    "unadapted_readability",
 ]
 
 DEFAULT_GROUPS: tuple[Group, ...] = ("basic", "readability")
@@ -38,4 +40,5 @@ GROUPS: dict[Group, Callable[[Analysis], GroupResult]] = {
     "lexical": lexical_group,
     "verse": verse_group,
     "syntax": syntax_group,
+    "unadapted_readability": unadapted_readability_group,
 }

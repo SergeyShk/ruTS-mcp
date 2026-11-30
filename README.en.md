@@ -27,7 +27,7 @@
 
 **ruTS-mcp** gives an LLM agent the tools of the [ruTS](https://github.com/SergeyShk/ruTS) library to measure a Russian text instead of judging it by eye. Every value comes with a description, a reading by a scale where there is one, and warnings when the value is unstable or meaningless for the text. The server answers in Russian.
 
-* **[`analyze_text`](https://sergeyshk.github.io/ruTS-mcp/en/tools/analyze_text/)** - statistics of a text by groups: basic, readability with the grade and age of the reader, lexical diversity, morphology, phonetics, cohesion, style and officialese, lexical sophistication, verse, syntax
+* **[`analyze_text`](https://sergeyshk.github.io/ruTS-mcp/en/tools/analyze_text/)** - statistics of a text by groups: basic, readability with the grade and age of the reader, lexical diversity, morphology, phonetics, cohesion, style and officialese, lexical sophistication, verse, syntax, readability formulas of other languages
 * **[`kwic`](https://sergeyshk.github.io/ruTS-mcp/en/tools/kwic/)** - occurrences of a word or a phrase with their context
 * **[`collocations`](https://sergeyshk.github.io/ruTS-mcp/en/tools/collocations/)** - set phrases and the collocates of a word
 * **[`dispersion`](https://sergeyshk.github.io/ruTS-mcp/en/tools/dispersion/)** - how evenly words are spread over the text

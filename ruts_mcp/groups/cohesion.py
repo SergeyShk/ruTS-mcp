@@ -21,11 +21,11 @@ COHESION_NOTES = {
     "в одном из двух следующих предложений",
     "content_overlap_2_sent": "доля знаменательных слов предложения, повторенных в одном из двух "
     "следующих предложений",
-    "noun_overlap_para": "доля существительных абзаца (строки текста), повторенных в следующем "
+    "noun_overlap_para": "доля существительных абзаца ({paragraph}), повторенных в следующем "
     "абзаце",
-    "argument_overlap_para": "доля существительных и местоимений абзаца (строки текста), "
+    "argument_overlap_para": "доля существительных и местоимений абзаца ({paragraph}), "
     "повторенных в следующем абзаце",
-    "content_overlap_para": "доля знаменательных слов абзаца (строки текста), повторенных "
+    "content_overlap_para": "доля знаменательных слов абзаца ({paragraph}), повторенных "
     "в следующем абзаце",
     "tense_repetition": "доля пар соседних предложений с одинаковым преобладающим временем",
     "aspect_repetition": "доля пар соседних предложений с одинаковым преобладающим видом",
@@ -45,9 +45,14 @@ FEW_SENTS_REASON = (
 )
 ONE_PARAGRAPH_REASON = (
     "повтор в соседних абзацах считается по парам абзацев, а в тексте один абзац (абзац - "
-    "строка текста; строка без знаменательных слов, например номер главы, присоединяется "
-    "к соседнему абзацу)"
+    "{paragraph}; абзац без знаменательных слов, например номер главы, присоединяется "
+    "к соседнему)"
 )
+# Абзац связности - строка текста или, с blank_lines, часть между пустыми строками: имен. и род. падеж
+PARAGRAPHS = {
+    False: ("строка текста", "строки текста"),
+    True: ("часть текста между пустыми строками", "части текста между пустыми строками"),
+}
 OVERLAP_ITEMS = {
     "noun": "существительных",
     "argument": "существительных и местоимений",
@@ -75,7 +80,8 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
         Метрики CohesionStats из ruTS по строке: части речи, время и вид -
         по ruMorph в контексте предложения, коннекторы - по словарю ruTS с контекстными правилами,
         отдельно межпредложенческие и внутрипредложенческие; абзац - строка
-        текста, как в TAACO. Повторы и доли пар лежат от 0 до 1. Метрики,
+        текста, как в TAACO, а с blank_lines - часть текста между пустыми
+        строками. Повторы и доли пар лежат от 0 до 1. Метрики,
         не определенные на тексте, отдаются как None и перечисляются
         в предупреждениях по причинам: одно предложение, меньше трех
         предложений, один абзац, нет существительных или знаменательных слов,
@@ -99,12 +105,14 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
     from ruts import CohesionStats
     from ruts.constants import COHESION_STATS_DESC
 
-    cs = CohesionStats(analysis.text)
+    cs = CohesionStats(analysis.text, blank_lines=analysis.options.blank_lines)
+    paragraph, of_paragraph = PARAGRAPHS[analysis.options.blank_lines]
     stats = {}
     for name, value in cs.get_stats().items():
         description = COHESION_STATS_DESC[name]
         if name in COHESION_NOTES:
-            description = f"{description}: {COHESION_NOTES[name]}, от 0 до 1"
+            note = COHESION_NOTES[name].format(paragraph=of_paragraph)
+            description = f"{description}: {note}, от 0 до 1"
         elif name in CONNECTOR_NOTES:
             description = f"{description}: {CONNECTOR_NOTES[name]}"
         stats[name] = stat(value, description)
@@ -119,7 +127,7 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
             )
         elif name.endswith("_para"):
             reason = (
-                ONE_PARAGRAPH_REASON
+                ONE_PARAGRAPH_REASON.format(paragraph=paragraph)
                 if cs.n_paragraphs < 2
                 else f"в абзацах текста, кроме последнего, нет {kind}"
             )

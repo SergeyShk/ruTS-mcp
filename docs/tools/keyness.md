@@ -1,7 +1,7 @@
 # Ключевые слова
 
 ``` {.python .signature}
-keyness(text="", path=null, reference=null, reference_path=null, measure="log_likelihood", positive=true, min_freq=2, lemmatize=true, top_n=20)
+keyness(text="", path=null, reference=null, reference_path=null, measure="log_likelihood", positive=true, min_freq=2, n=1, lemmatize=true, top_n=20)
 ```
 
 Ключевые слова - слова, которые в тексте значимо чаще (или, с `positive=false`, реже), чем в эталоне. Эталон по умолчанию - частотный словарь Ляшевской и Шарова (современный русский язык, 92 млн словоупотреблений; его скачивает `ruts-mcp download`), и тогда ответ показывает, чем лексика текста отличается от обычного языка. Эталоном может быть и другой текст: `reference` или `reference_path`. Определения и формулы мер - на странице ruTS [Ключевые слова](https://sergeyshk.github.io/ruTS/corpus/keyness/).
@@ -12,7 +12,9 @@ keyness(text="", path=null, reference=null, reference_path=null, measure="log_li
 
 - эталон не задан, а частотный словарь не скачан или поврежден;
 - эталон не задан, а в тексте нет слов из кириллических букв;
-- в тексте или в эталоне нет слов.
+- в тексте или в эталоне нет слов;
+- `n` больше 1, а эталон не задан: частотный словарь хранит слова, а не словосочетания;
+- в тексте или в эталоне меньше `n` слов.
 
 === "Вызов"
 
@@ -85,6 +87,7 @@ keyness(text="", path=null, reference=null, reference_path=null, measure="log_li
 | `measure` | `string` | `"log_likelihood"` | Мера сортировки: `log_likelihood`, `log_ratio`, `chi2`, `diff`, `bic`, `ell`, `odds_ratio`; `log_likelihood` - значимость различия, `log_ratio` - во сколько раз слово чаще |
 | `positive` | `boolean` | `true` | Слова, которые чаще в тексте; `false` - которые чаще в эталоне |
 | `min_freq` | `integer` | `2` | Наименьшая частота слова там, где оно чаще |
+| `n` | `integer` | `1` | Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд; больше 1 - только с текстом-эталоном |
 | `lemmatize` | `boolean` | `true` | Сравнивать леммы; со словарем леммы сравниваются всегда |
 | `top_n` | `integer` | `20` | Число слов в ответе, до 200 |
 
@@ -100,7 +103,7 @@ keyness(text="", path=null, reference=null, reference_path=null, measure="log_li
 
 | Поле слова | Описание |
 | :--------- | :------- |
-| `word` | Слово или лемма |
+| `word` | Слово или лемма, с `n` больше 1 - словосочетание из `n` слов через пробел |
 | `freq_target`, `freq_reference` | Частота в тексте и в эталоне |
 | `ipm_target`, `ipm_reference` | Они же на миллион слов |
 | `g2` | Логарифм правдоподобия G²: значимость различия, со знаком минус - слово чаще в эталоне |

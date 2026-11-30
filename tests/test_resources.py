@@ -7,6 +7,8 @@ from ruts_mcp.resources import data_status, readability_scales, style_norms
 
 def test_readability_scales():
     text = readability_scales()
+    assert "| 1-3-й класс | 7.4-10.3 | 4.54-4.96 | 0.0-0.019 | 103-169 |" in text
+    assert "### textbook: учебные тексты" in text
     _, last, stage, age = GRADE_AGE_LEVELS[0]
     assert f"| до {last} | {stage} | {age} |" in text
     for first, last, stage, age in GRADE_AGE_LEVELS[1:]:

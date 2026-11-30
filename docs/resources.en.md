@@ -6,7 +6,7 @@ Resources are reference data that a client can attach to a conversation. All of 
 
 | URI | Contents |
 | :-- | :------- |
-| `ruts://scales/readability` | School grade and reader age for the grade formulas, the bands of the Flesch index and LIX, the grades of RIX |
+| `ruts://scales/readability` | School grade and reader age for the grade formulas, the bands of the Flesch index and LIX, the grades of RIX, the school stage norms for the `level_*` features |
 | `ruts://scales/style` | Norms of SEO services for nausea and water content |
 | `ruts://data` | The data directory and which dictionaries are downloaded |
 

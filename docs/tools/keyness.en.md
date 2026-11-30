@@ -1,7 +1,7 @@
 # Keywords
 
 ``` {.python .signature}
-keyness(text="", path=null, reference=null, reference_path=null, measure="log_likelihood", positive=true, min_freq=2, lemmatize=true, top_n=20)
+keyness(text="", path=null, reference=null, reference_path=null, measure="log_likelihood", positive=true, min_freq=2, n=1, lemmatize=true, top_n=20)
 ```
 
 Keywords - words that are significantly more (or, with `positive=false`, less) frequent in the text than in a reference. The default reference is the frequency dictionary of Lyashevskaya and Sharoff (modern Russian, 92 million tokens; downloaded by `ruts-mcp download`), and then the response shows how the vocabulary of the text differs from ordinary language. The reference can also be another text: `reference` or `reference_path`. The definitions and formulas of the measures are on the ruTS page [Keywords](https://sergeyshk.github.io/ruTS/en/corpus/keyness/).
@@ -12,7 +12,9 @@ Errors - [those common to the tools](index.md#errors) and:
 
 - no reference is given, and the frequency dictionary is not downloaded or is damaged;
 - no reference is given, and the text has no words of Cyrillic letters;
-- the text or the reference has no words.
+- the text or the reference has no words;
+- `n` is above 1 with no reference: the frequency dictionary stores words, not phrases;
+- the text or the reference has fewer than `n` words.
 
 === "Call"
 
@@ -85,6 +87,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `measure` | `string` | `"log_likelihood"` | Sorting measure: `log_likelihood`, `log_ratio`, `chi2`, `diff`, `bic`, `ell`, `odds_ratio`; `log_likelihood` - significance of the difference, `log_ratio` - how many times more frequent the word is |
 | `positive` | `boolean` | `true` | Words more frequent in the text; `false` - more frequent in the reference |
 | `min_freq` | `integer` | `2` | Least frequency of a word where it is more frequent |
+| `n` | `integer` | `1` | Length of N-grams: 1 - words, 2-3 - phrases of adjacent words; above 1 - only with a reference text |
 | `lemmatize` | `boolean` | `true` | Compare lemmas; against the dictionary lemmas are always compared |
 | `top_n` | `integer` | `20` | Number of words in the response, up to 200 |
 
@@ -100,7 +103,7 @@ Errors - [those common to the tools](index.md#errors) and:
 
 | Word field | Description |
 | :--------- | :---------- |
-| `word` | Word or lemma |
+| `word` | Word or lemma, with `n` above 1 a phrase of `n` words separated by spaces |
 | `freq_target`, `freq_reference` | Frequency in the text and in the reference |
 | `ipm_target`, `ipm_reference` | The same per million words |
 | `g2` | Log-likelihood G²: significance of the difference, with a minus sign - the word is more frequent in the reference |
