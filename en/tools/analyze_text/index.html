@@ -780,6 +780,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unadapted_readability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formulas of other languages
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1166,6 +1177,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unadapted_readability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formulas of other languages
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1203,7 +1225,7 @@
 
 
 <h1 id="text-statistics">Text statistics<a class="headerlink" href="#text-statistics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
 </code></pre></div>
 <p>Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The <code>warnings</code> key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: <code>descriptions=false</code> gives a shorter response.</p>
 <p>Errors - <a href="../#errors">those common to the tools</a> and a text without words.</p>
@@ -1325,6 +1347,24 @@
 <td style="text-align: left;">Coefficients of the Flesch-Kincaid test (with <code>academic</code> also of the Flesch index), on which the consensus grade depends as well: <code>plainrussian</code> is calibrated by school grades and fits any text; <code>fiction</code> - Oborneva's coefficients from fiction, gives a grade several years higher; <code>academic</code> - the coefficients of Solovyev, Ivanov and Solnyshkina from textbooks for grades 5-11</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>reader_grade</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;"><code>null</code></td>
+<td style="text-align: left;">Reader's grade, from 1 to 11, for the stage norms (the <code>level_*</code> features of the <code>readability</code> group); not given - the consensus grade of the text</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>norms_genre</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;"><code>"fiction"</code></td>
+<td style="text-align: left;">Genre of the stage norms: <code>fiction</code> - fiction texts (norms for grades 1-3, 4-6 and 10-11), <code>textbook</code> - textbooks (all stages of grades 1-11)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>blank_lines</code></td>
+<td style="text-align: left;"><code>boolean</code></td>
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">A paragraph is the part of the text between blank lines rather than a line (the <code>cohesion</code> group)</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>descriptions</code></td>
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
@@ -1392,6 +1432,11 @@
 <td style="text-align: left;">Syntax by the dependency tree</td>
 <td style="text-align: left;">-</td>
 </tr>
+<tr>
+<td style="text-align: left;"><a href="#unadapted_readability"><code>unadapted_readability</code></a></td>
+<td style="text-align: left;">Readability formulas of other languages</td>
+<td style="text-align: left;">-</td>
+</tr>
 </tbody>
 </table>
 <p>How to download the dictionaries is described in <a href="../../installation/#data">Dictionaries</a>. Without a dictionary a group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.</p>
@@ -1403,7 +1448,7 @@
 <div class="metric-card">
 <h3 id="readability">Readability<a class="headerlink" href="#readability" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>readability</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/readability_stats/">ReadabilityStats</a> · <a href="../../resources/#resources"><code>ruts://scales/readability</code></a></p>
-<p>Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by <code>readability_preset</code>, the other formulas do not depend on it. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.</p>
+<p>Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by <code>readability_preset</code>, the other formulas do not depend on it. The <code>level_*</code> features - words per sentence, letters per word, the share of words of five syllables and more and MTLD - are compared with the ruTS norms of a school stage: the quartiles of the texts of the stage of the <code>reader_grade</code>, or without it of the consensus grade, in the <code>norms_genre</code> (fiction or textbooks); the reading is below, within or above the stage norm. Above grade 11 there are no norms. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.</p>
 </div>
 <div class="metric-card">
 <h3 id="diversity">Lexical diversity<a class="headerlink" href="#diversity" title="Permanent link">&para;</a></h3>
@@ -1423,7 +1468,7 @@
 <div class="metric-card">
 <h3 id="cohesion">Cohesion<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>cohesion</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/cohesion_stats/">CohesionStats</a></p>
-<p>Cohesion after Coh-Metrix and TAACO: overlaps of nouns, arguments and content words between sentences - adjacent ones, all pairs and the next two - and between adjacent paragraphs, pronouns, givenness, repetition of tense and aspect, connectives by class per 1000 words. A paragraph is a line of the text. Connectives are split by their place in the sentence: intersentential ones open it («Однако», «Поэтому»), the others are intrasentential, including subordinating conjunctions and prepositions at the start of a sentence («Когда он пришел»).</p>
+<p>Cohesion after Coh-Metrix and TAACO: overlaps of nouns, arguments and content words between sentences - adjacent ones, all pairs and the next two - and between adjacent paragraphs, pronouns, givenness, repetition of tense and aspect, connectives by class per 1000 words. A paragraph is a line of the text, with <code>blank_lines</code> the part of the text between blank lines. Connectives are split by their place in the sentence: intersentential ones open it («Однако», «Поэтому»), the others are intrasentential, including subordinating conjunctions and prepositions at the start of a sentence («Когда он пришел»).</p>
 </div>
 <div class="metric-card">
 <h3 id="style">Style<a class="headerlink" href="#style" title="Permanent link">&para;</a></h3>
@@ -1445,6 +1490,11 @@
 <h3 id="syntax">Syntax<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>syntax</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/syntax_stats/">SyntaxStats</a></p>
 <p>Syntax by the dependency tree of ruSyntax: dependency length, depth and branching of the tree, words before the head of the sentence, verb valency, clauses, subordinate and infinitive clauses, the L2SCA complexity indices (T-units, verb, coordinate and complex nominal phrases), coordination chains, noun modifiers, prepositional chains, chains of genitives and nominal chains («рост цен на нефть»), participial and adverbial phrases, passive, infinitives, negations, split predicates («оказать помощь»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («хочу спать», «пришел, чтобы помочь») is a clause of its own but not a subordinate one, while a modal or phasal combination («может уйти», «начал читать») is one clause. On a long text parsing takes seconds.</p>
+</div>
+<div class="metric-card">
+<h3 id="unadapted_readability">Formulas of other languages<a class="headerlink" href="#unadapted_readability" title="Permanent link">&para;</a></h3>
+<p class="metric-meta"><code>unadapted_readability</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/unadapted_readability_stats/">UnadaptedReadabilityStats</a></p>
+<p>Readability formulas of English, German and Italian with their original coefficients: FORCAST, Linsear Write, Powers-Sumner-Kearl, EFLAW, four Vienna formulas, Dickes-Steiwer, Gulpease, Fucks, Strain, ELF and Wheeler-Smith. They are computed from the letters and syllables of Russian words without calibration: the values compare Russian texts with each other and with other tools but give no Russian school grade and have no scale. The description of every formula names its language and direction: the greater, the harder or the easier the text.</p>
 </div>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>A key for each requested group and <code>warnings</code>. A statistic of a group is an object with the fields:</p>

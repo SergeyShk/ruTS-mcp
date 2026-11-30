@@ -780,6 +780,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unadapted_readability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Формулы других языков
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1166,6 +1177,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unadapted_readability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Формулы других языков
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1203,7 +1225,7 @@
 
 
 <h1 id="_1">Статистики текста<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
 </code></pre></div>
 <p>Измеряет текст статистиками ruTS по группам: считаются только запрошенные группы, и каждая становится ключом ответа. Статистика приходит со значением, долей или прочтением по шкале, если они есть, и с описанием того, что она считает. Ключ <code>warnings</code> говорит, когда значения неустойчивы или не имеют смысла для этого текста. Описания, известные по прошлому вызову, можно не запрашивать: <code>descriptions=false</code> дает ответ короче.</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a> и текст без слов.</p>
@@ -1325,6 +1347,24 @@
 <td style="text-align: left;">Коэффициенты теста Флеша-Кинкайда (у <code>academic</code> - и индекса Флеша), от них зависит и сводный класс: <code>plainrussian</code> откалиброван по школьным классам и подходит для любых текстов; <code>fiction</code> - коэффициенты Оборневой по художественным текстам, дает класс на несколько лет выше; <code>academic</code> - коэффициенты Соловьёва, Иванова и Солнышкиной по учебникам 5-11 классов</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>reader_grade</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;"><code>null</code></td>
+<td style="text-align: left;">Класс читателя, от 1 до 11, для норм ступени (признаки <code>level_*</code> группы <code>readability</code>); не задан - сводный класс текста</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>norms_genre</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;"><code>"fiction"</code></td>
+<td style="text-align: left;">Жанр норм ступени: <code>fiction</code> - художественные тексты (нормы 1-3, 4-6 и 10-11-го класса), <code>textbook</code> - учебные (все ступени 1-11-го класса)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>blank_lines</code></td>
+<td style="text-align: left;"><code>boolean</code></td>
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">Абзац - часть текста между пустыми строками, а не строка (группа <code>cohesion</code>)</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>descriptions</code></td>
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
@@ -1392,6 +1432,11 @@
 <td style="text-align: left;">Синтаксис по дереву зависимостей</td>
 <td style="text-align: left;">-</td>
 </tr>
+<tr>
+<td style="text-align: left;"><a href="#unadapted_readability"><code>unadapted_readability</code></a></td>
+<td style="text-align: left;">Формулы удобочитаемости других языков</td>
+<td style="text-align: left;">-</td>
+</tr>
 </tbody>
 </table>
 <p>Как скачать словари - в разделе <a href="../../installation/#data">Словари</a>. Без словаря группа не падает: метрики, которым он нужен, не считаются, а предупреждение называет команду, которая его скачивает.</p>
@@ -1403,7 +1448,7 @@
 <div class="metric-card">
 <h3 id="readability">Удобочитаемость<a class="headerlink" href="#readability" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>readability</code> · <a href="https://sergeyshk.github.io/ruTS/stats/readability_stats/">ReadabilityStats</a> · <a href="../../resources/#resources"><code>ruts://scales/readability</code></a></p>
-<p>Сводный класс и формулы Флеша-Кинкайда, Флеша, Колман-Лиау, SMOG, ARI, LIX, RIX, Соловьёва-Иванова-Солнышкиной, Мацковского, Тулдавы, Дейла-Чейла и Ганнинга, время чтения. Формулы класса и сводный класс читаются классом школы и возрастом читателя, индекс Флеша, LIX и RIX - полосой своей шкалы; у формул Мацковского и Тулдавы и времени чтения шкалы нет. Коэффициенты теста Флеша-Кинкайда и индекса Флеша задает <code>readability_preset</code>, остальные формулы от него не зависят. На тексте короче 30 предложений формулы неустойчивы, и ответ об этом предупреждает.</p>
+<p>Сводный класс и формулы Флеша-Кинкайда, Флеша, Колман-Лиау, SMOG, ARI, LIX, RIX, Соловьёва-Иванова-Солнышкиной, Мацковского, Тулдавы, Дейла-Чейла и Ганнинга, время чтения. Формулы класса и сводный класс читаются классом школы и возрастом читателя, индекс Флеша, LIX и RIX - полосой своей шкалы; у формул Мацковского и Тулдавы и времени чтения шкалы нет. Коэффициенты теста Флеша-Кинкайда и индекса Флеша задает <code>readability_preset</code>, остальные формулы от него не зависят. Признаки <code>level_*</code> - слова в предложении, буквы в слове, доля слов от пяти слогов и MTLD - сравниваются с нормами школьной ступени ruTS: квартилями текстов ступени класса <code>reader_grade</code>, а без него - сводного класса, в жанре <code>norms_genre</code> (художественные или учебные тексты); прочтение - ниже нормы, в норме или выше нормы ступени. Выше 11-го класса норм нет. На тексте короче 30 предложений формулы неустойчивы, и ответ об этом предупреждает.</p>
 </div>
 <div class="metric-card">
 <h3 id="diversity">Лексическое разнообразие<a class="headerlink" href="#diversity" title="Permanent link">&para;</a></h3>
@@ -1423,7 +1468,7 @@
 <div class="metric-card">
 <h3 id="cohesion">Связность<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>cohesion</code> · <a href="https://sergeyshk.github.io/ruTS/stats/cohesion_stats/">CohesionStats</a></p>
-<p>Связность по образцу Coh-Metrix и TAACO: повторы существительных, аргументов и знаменательных слов между предложениями - соседними, всеми парами и в двух следующих - и между соседними абзацами, местоимения, данность, повтор времени и вида, коннекторы по классам на 1000 слов. Абзац - строка текста. Коннекторы делятся по месту в предложении: межпредложенческие стоят в его начале («Однако», «Поэтому»), остальные - внутрипредложенческие, в том числе подчинительные союзы и предлоги в начале предложения («Когда он пришел»).</p>
+<p>Связность по образцу Coh-Metrix и TAACO: повторы существительных, аргументов и знаменательных слов между предложениями - соседними, всеми парами и в двух следующих - и между соседними абзацами, местоимения, данность, повтор времени и вида, коннекторы по классам на 1000 слов. Абзац - строка текста, с <code>blank_lines</code> - часть текста между пустыми строками. Коннекторы делятся по месту в предложении: межпредложенческие стоят в его начале («Однако», «Поэтому»), остальные - внутрипредложенческие, в том числе подчинительные союзы и предлоги в начале предложения («Когда он пришел»).</p>
 </div>
 <div class="metric-card">
 <h3 id="style">Стиль<a class="headerlink" href="#style" title="Permanent link">&para;</a></h3>
@@ -1445,6 +1490,11 @@
 <h3 id="syntax">Синтаксис<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>syntax</code> · <a href="https://sergeyshk.github.io/ruTS/stats/syntax_stats/">SyntaxStats</a></p>
 <p>Синтаксис по дереву зависимостей ruSyntax: длина зависимостей, глубина и ветвистость дерева, слова до вершины предложения, валентность глаголов, клаузы, придаточные и инфинитивные клаузы, индексы сложности L2SCA (T-единицы, глагольные, сочиненные и сложные именные группы), сочинительные цепочки, модификаторы существительного, предложные цепочки, цепочки родительных падежей и именные цепочки («рост цен на нефть»), причастные и деепричастные обороты, пассив, инфинитивы, отрицания, расщепленные сказуемые («оказать помощь»), порядок подлежащих и дополнений, схожесть соседних предложений, отношение существительных к глаголам. Инфинитивная клауза («хочу спать», «пришел, чтобы помочь») - своя клауза, но не придаточная, а модальное или фазовое сочетание («может уйти», «начал читать») - одна клауза. На длинном тексте разбор занимает секунды.</p>
+</div>
+<div class="metric-card">
+<h3 id="unadapted_readability">Формулы других языков<a class="headerlink" href="#unadapted_readability" title="Permanent link">&para;</a></h3>
+<p class="metric-meta"><code>unadapted_readability</code> · <a href="https://sergeyshk.github.io/ruTS/stats/unadapted_readability_stats/">UnadaptedReadabilityStats</a></p>
+<p>Формулы удобочитаемости английского, немецкого и итальянского языков с исходными коэффициентами: FORCAST, Linsear Write, Пауэрса-Самнера-Керла, EFLAW, четыре Венские формулы, Дикеса-Штайвера, Gulpease, Фукса, Strain, ELF и Уилера-Смита. Считаются по буквам и слогам русских слов без калибровки: значения сравнивают русские тексты между собой и с другими инструментами, но класса российской школы не дают, и шкалы у них нет. Описание каждой формулы называет ее язык и направление: чем больше, тем сложнее или легче текст.</p>
 </div>
 <h2 id="result">Результат<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>По ключу на каждую запрошенную группу и <code>warnings</code>. Статистика группы - объект с полями:</p>

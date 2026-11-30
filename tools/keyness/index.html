@@ -949,7 +949,7 @@
 
 
 <h1 id="_1">Ключевые слова<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">keyness</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference_path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"log_likelihood"</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">keyness</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference_path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"log_likelihood"</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
 <p>Ключевые слова - слова, которые в тексте значимо чаще (или, с <code>positive=false</code>, реже), чем в эталоне. Эталон по умолчанию - частотный словарь Ляшевской и Шарова (современный русский язык, 92 млн словоупотреблений; его скачивает <code>ruts-mcp download</code>), и тогда ответ показывает, чем лексика текста отличается от обычного языка. Эталоном может быть и другой текст: <code>reference</code> или <code>reference_path</code>. Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/keyness/">Ключевые слова</a>.</p>
 <p>Слова сравниваются в нижнем регистре и с е вместо ё. Со словарем леммы сравниваются всегда, числа, слова с латиницей и сокращения без своей статьи, которые ruMorph раскрывает в другое слово (тов., г.), отбрасываются, а слово вне словаря получает его наименьшую частоту: имена, термины и опечатки попадают в ключевые слова. Статьи словаря, к которым не приводится ни одно слово текста (во, со - формы лемм в, с), в слова, которые чаще в эталоне, не попадают. Если в эталоне слова нет, Log Ratio - оценка с поправкой 0,5 и бывает меньше нуля, хотя слово чаще в тексте. p-значение не поправлено на число проверенных слов: надежнее p &lt; 0,0001 (<code>g2</code> от 15,13).</p>
@@ -957,7 +957,9 @@
 <ul>
 <li>эталон не задан, а частотный словарь не скачан или поврежден;</li>
 <li>эталон не задан, а в тексте нет слов из кириллических букв;</li>
-<li>в тексте или в эталоне нет слов.</li>
+<li>в тексте или в эталоне нет слов;</li>
+<li><code>n</code> больше 1, а эталон не задан: частотный словарь хранит слова, а не словосочетания;</li>
+<li>в тексте или в эталоне меньше <code>n</code> слов.</li>
 </ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
@@ -1073,6 +1075,12 @@
 <td style="text-align: left;">Наименьшая частота слова там, где оно чаще</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд; больше 1 - только с текстом-эталоном</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>lemmatize</code></td>
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
@@ -1133,7 +1141,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>word</code></td>
-<td style="text-align: left;">Слово или лемма</td>
+<td style="text-align: left;">Слово или лемма, с <code>n</code> больше 1 - словосочетание из <code>n</code> слов через пробел</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>freq_target</code>, <code>freq_reference</code></td>

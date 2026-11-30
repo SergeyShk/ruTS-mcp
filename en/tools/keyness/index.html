@@ -949,7 +949,7 @@
 
 
 <h1 id="keywords">Keywords<a class="headerlink" href="#keywords" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">keyness</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference_path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"log_likelihood"</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">keyness</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference_path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"log_likelihood"</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
 <p>Keywords - words that are significantly more (or, with <code>positive=false</code>, less) frequent in the text than in a reference. The default reference is the frequency dictionary of Lyashevskaya and Sharoff (modern Russian, 92 million tokens; downloaded by <code>ruts-mcp download</code>), and then the response shows how the vocabulary of the text differs from ordinary language. The reference can also be another text: <code>reference</code> or <code>reference_path</code>. The definitions and formulas of the measures are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/corpus/keyness/">Keywords</a>.</p>
 <p>Words are compared in lower case and with е instead of ё. Against the dictionary lemmas are always compared, numbers, words with Latin letters and abbreviations without an entry of their own that ruMorph expands into another word (тов., г.) are dropped, and a word outside the dictionary gets its least frequency: names, terms and typos become keywords. Dictionary entries that no word of the text is reduced to (во, со - forms of the lemmas в, с) do not appear among the words more frequent in the reference. If the reference lacks a word, Log Ratio is an estimate with the 0.5 correction and can be below zero although the word is more frequent in the text. The p-value is not corrected for the number of words tested: p &lt; 0.0001 (<code>g2</code> from 15.13) is more reliable.</p>
@@ -957,7 +957,9 @@
 <ul>
 <li>no reference is given, and the frequency dictionary is not downloaded or is damaged;</li>
 <li>no reference is given, and the text has no words of Cyrillic letters;</li>
-<li>the text or the reference has no words.</li>
+<li>the text or the reference has no words;</li>
+<li><code>n</code> is above 1 with no reference: the frequency dictionary stores words, not phrases;</li>
+<li>the text or the reference has fewer than <code>n</code> words.</li>
 </ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Call</label><label for="__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
@@ -1073,6 +1075,12 @@
 <td style="text-align: left;">Least frequency of a word where it is more frequent</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Length of N-grams: 1 - words, 2-3 - phrases of adjacent words; above 1 - only with a reference text</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>lemmatize</code></td>
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
@@ -1133,7 +1141,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>word</code></td>
-<td style="text-align: left;">Word or lemma</td>
+<td style="text-align: left;">Word or lemma, with <code>n</code> above 1 a phrase of <code>n</code> words separated by spaces</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>freq_target</code>, <code>freq_reference</code></td>
