@@ -1253,9 +1253,9 @@
 
 
 <h1 id="_1">Статистики текста<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
 </code></pre></div>
-<p>Измеряет текст статистиками ruTS по группам: считаются только запрошенные группы, и каждая становится ключом ответа. Статистика приходит со значением, долей или прочтением по шкале, если они есть, и с описанием того, что она считает. Ключ <code>warnings</code> говорит, когда значения неустойчивы или не имеют смысла для этого текста. Описания, известные по прошлому вызову, можно не запрашивать: <code>descriptions=false</code> дает ответ короче.</p>
+<p>Измеряет текст статистиками ruTS по группам: считаются только запрошенные группы, и каждая становится ключом ответа. Статистика приходит со значением, долей или прочтением по шкале, если они есть, и с описанием того, что она считает. Ключ <code>warnings</code> говорит, когда значения неустойчивы или не имеют смысла для этого текста. Описания, известные по прошлому вызову, можно не запрашивать: <code>descriptions=false</code> дает ответ короче. По <a href="../find_texts/">ссылке-запросу</a> группы считаются по всем ее текстам вместе, а <code>per_text</code> дает выбранные статистики по каждому тексту таблицей со сводкой по корпусу.</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a> и текст без слов.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
@@ -1354,7 +1354,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом вместо <code>text</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом или <a href="../find_texts/">ссылка</a> <code>ruts://datasets/...</code> вместо <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>groups</code></td>
@@ -1397,6 +1397,12 @@
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
 <td style="text-align: left;">Добавить к статистикам описания</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>per_text</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;"><code>[]</code></td>
+<td style="text-align: left;">Статистики «группа.ключ» (<code>verse.meter</code>, <code>readability.consensus_grade</code>), до 10, по каждому тексту ссылки-запроса в <code>path</code>: ответ - таблица текстов вместо групп</td>
 </tr>
 </tbody>
 </table>
@@ -1567,6 +1573,7 @@
 </tr>
 </tbody>
 </table>
+<p>С <code>per_text</code> ответ - ключи <code>per_text</code> и <code>warnings</code>. В <code>per_text</code>: <code>stats</code> - запрошенные статистики, <code>rows</code> - строка на текст со ссылкой <code>path</code>, названием <code>title</code> и значениями статистик по ключам «группа.ключ», <code>summary</code> - сводка по каждой статистике: у чисел число текстов <code>n</code>, средняя <code>mean</code>, наименьшее <code>min</code> и наибольшее <code>max</code>, у строк (метр) - <code>n</code> и частоты значений <code>counts</code>, у словарей (части речи, схемы рифмовки) - <code>n</code> и сложенные частоты <code>totals</code>, до 20 самых частых. У текста, где группа статистику не дает (признаки <code>level_*</code> без норм ступени), значение <code>null</code>. Предупреждения приходят по одному с числом текстов, у которых они есть, а разные числа текстов в них - диапазоном («Слов в тексте: 10-96»).</p>
 
 
 

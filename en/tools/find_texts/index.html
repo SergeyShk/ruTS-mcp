@@ -977,46 +977,52 @@
 
 
 <h1 id="dataset-texts">Dataset texts<a class="headerlink" href="#dataset-texts" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">text_type</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">volume</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">text_type</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">volume</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
-<p>A search for texts in the ruTS datasets: a reference for <a href="../keyness/"><code>keyness</code></a> and <a href="../compare_texts/"><code>compare_texts</code></a> or a sample for <a href="../analyze_text/"><code>analyze_text</code></a> without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to <code>path</code>, <code>reference_path</code>, <code>a_paths</code> and <code>b_paths</code> of any tool instead of a file path. The link <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;</code> is one text. The query link <code>ruts://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> is all the texts found: in <code>path</code> and <code>reference_path</code> as one text, for example a <code>keyness</code> reference of all the poems of a poet, and in <code>a_paths</code> and <code>b_paths</code> of <a href="../compare_texts/"><code>compare_texts</code></a> as separate texts of the corpus. The length of the texts together - <code>query_chars</code> in the response - is limited by the server limit on a text.</p>
+<p>A search for texts in the ruTS datasets: a reference for <a href="../keyness/"><code>keyness</code></a> and <a href="../compare_texts/"><code>compare_texts</code></a> or a sample for <a href="../analyze_text/"><code>analyze_text</code></a> without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to <code>path</code>, <code>reference_path</code>, <code>a_paths</code> and <code>b_paths</code> of any tool instead of a file path. The link <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;</code> is one text. The query link <code>ruts://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> is all the texts found. <a href="../analyze_text/"><code>analyze_text</code></a> and <a href="../collocations/"><code>collocations</code></a> take them as one text, and <code>analyze_text</code> with <code>per_text</code> gives a table of statistics for every text with a summary over the corpus. <a href="../kwic/"><code>kwic</code></a>, <a href="../dispersion/"><code>dispersion</code></a> and <a href="../keyness/"><code>keyness</code></a> tell the texts apart: a concordance line names its text, the texts are the parts of the dispersion, phrases do not run from one text into another. In <code>a_paths</code> and <code>b_paths</code> of <a href="../compare_texts/"><code>compare_texts</code></a> they are separate texts of the corpus. The length of the texts together - <code>query_chars</code> in the response - is limited by the server limit on a text <code>max_text_length</code>. A text longer than the limit (a novel of <code>russian_literature</code>) is taken in parts: the response gives its number of parts <code>parts</code>, and the link to a part is <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;?part=&lt;k&gt;</code>.</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Dataset</th>
 <th style="text-align: left;">What it contains</th>
 <th style="text-align: left;">Filters</th>
+<th style="text-align: left;">On disk</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><code>texts_by_grade</code></td>
 <td style="text-align: left;">68 texts labelled with a school grade or university year (Plain Russian Language)</td>
-<td style="text-align: left;"><code>subject</code>, <code>grade</code></td>
+<td style="text-align: left;"><code>grade</code></td>
+<td style="text-align: left;">1 MB</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>sov_chrest_lit</code></td>
 <td style="text-align: left;">179 texts of the «Родная речь» reader for grade 1</td>
-<td style="text-align: left;"><code>author</code>, <code>category</code>, <code>text_type</code>, <code>subject</code>, <code>grade</code>, <code>year</code></td>
+<td style="text-align: left;"><code>author</code>, <code>category</code>, <code>text_type</code>, <code>grade</code>, <code>year</code></td>
+<td style="text-align: left;">1 MB</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>stalin_works</code></td>
 <td style="text-align: left;">1243 texts of the complete works of J.V. Stalin</td>
-<td style="text-align: left;"><code>text_type</code>, <code>subject</code>, <code>volume</code>, <code>year</code></td>
+<td style="text-align: left;"><code>text_type</code>, <code>volume</code>, <code>year</code></td>
+<td style="text-align: left;">19 MB</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>poetry_corpus</code></td>
 <td style="text-align: left;">16,694 poems by 195 poets of the 18th-20th centuries</td>
 <td style="text-align: left;"><code>author</code>, <code>theme</code>, <code>year_from</code>, <code>year_to</code></td>
+<td style="text-align: left;">26 MB</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>russian_literature</code></td>
 <td style="text-align: left;">373 works by 12 classics of the 19th - early 20th century</td>
 <td style="text-align: left;"><code>author</code>, <code>genre</code>, <code>year_from</code>, <code>year_to</code></td>
+<td style="text-align: left;">90 MB</td>
 </tr>
 </tbody>
 </table>
-<p>All datasets have the length filters <code>min_len</code> and <code>max_len</code>. A filter the dataset does not have gives an error listing the available ones. <code>text_type</code> is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. The descriptions of the datasets and their licenses are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/">Datasets</a>.</p>
+<p>All datasets have the title filter <code>title</code> - a part of the title ignoring case and ё - and the length filters <code>min_len</code> and <code>max_len</code>. A filter the dataset does not have gives an error listing the available ones. <code>text_type</code> is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. A text that repeats one already found (there are 288 of them in <code>poetry_corpus</code>) is left out of the response. If nothing is found, <code>warnings</code> names the themes or sections of the dataset and the authors with the same surname; <code>offset</code> gives the next page of the response. The stanzas are not marked in the texts of <code>poetry_corpus</code>, and the <code>verse</code> group sees a poem as one stanza: the <code>analyze_text</code> response warns about it. The descriptions of the datasets and their licenses are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/">Datasets</a>.</p>
 <p>The datasets are not part of the package or of the Docker image. A dataset is downloaded by <code>ruts-mcp download &lt;dataset&gt;</code> (several datasets separated by spaces), and the <a href="../../resources/#resources"><code>ruts://datasets</code></a> resource shows what is downloaded. How to mount datasets into the image is described in <a href="../../installation/#http">Server over HTTP</a>.</p>
 <p>Errors are the <a href="../#errors">ones common to the tools</a>, a dataset not downloaded, a filter the dataset does not have and a wrong filter value.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
@@ -1067,10 +1073,10 @@
 <td style="text-align: left;">Text type of <code>sov_chrest_lit</code> and <code>stalin_works</code>: «Рассказ», «Статья»</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>subject</code></td>
+<td style="text-align: left;"><code>title</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">A part of the title for <code>texts_by_grade</code>, <code>sov_chrest_lit</code>, <code>stalin_works</code></td>
+<td style="text-align: left;">A part of the title of a text ignoring case and ё, in all datasets</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>grade</code></td>
@@ -1120,6 +1126,12 @@
 <td style="text-align: left;"><code>20</code></td>
 <td style="text-align: left;">Number of texts in the response, up to 200</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>offset</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">How many texts found to skip: the next page of the response</td>
+</tr>
 </tbody>
 </table>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
@@ -1153,9 +1165,19 @@
 <td style="text-align: left;">Length of all the texts found together in characters</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>max_text_length</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;">The server limit on a text in characters (<code>RUTS_MCP_MAX_TEXT_LENGTH</code>)</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>texts</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;">The first <code>limit</code> texts: the link <code>path</code>, the fields of the dataset record (author, title, years, genre, grade) and the length <code>n_chars</code> in characters</td>
+<td style="text-align: left;"><code>limit</code> texts after the first <code>offset</code>: the link <code>path</code>, the fields of the dataset record (author, title, years, genre, grade), the length <code>n_chars</code> in characters and, for a text longer than the limit, the number of parts <code>parts</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>warnings</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;">Hints if nothing is found and how many texts are left beyond the page</td>
 </tr>
 </tbody>
 </table>

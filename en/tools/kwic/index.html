@@ -979,8 +979,8 @@
 <h1 id="kwic-concordance">KWIC concordance<a class="headerlink" href="#kwic-concordance" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">kwic</span><span class="p">(</span><span class="n">keyword</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">by_lemma</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
 </code></pre></div>
-<p>All occurrences of a word or a phrase with the context on the left and on the right - a concordance the agent quotes the text by and sees how a word is used. Words are compared ignoring case and the letter ё, with <code>by_lemma</code> - by lemmas: «окно» finds «окне» and «окна». A phrase does not run across the end of a sentence. How occurrences are found is described on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/corpus/kwic/">KWIC concordance</a>.</p>
-<p>The lines are limited by the <code>limit</code> parameter and by the size of the response - about 40,000 characters of context; if not all occurrences are shown, a warning tells how many there are.</p>
+<p>All occurrences of a word or a phrase with the context on the left and on the right - a concordance the agent quotes the text by and sees how a word is used. Words are compared ignoring case and the letter ё, with <code>by_lemma</code> - by lemmas: «окно» finds «окне» and «окна». A phrase does not run across the end of a sentence. The texts of a <a href="../find_texts/">query link</a> are searched one by one: a line names its text, and the context does not run into the next one. How occurrences are found is described on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/corpus/kwic/">KWIC concordance</a>.</p>
+<p>The lines are limited by the <code>limit</code> parameter and by the size of the response - about 40,000 characters of lines; if not all occurrences are shown, a warning tells how many there are.</p>
 <p>Errors - <a href="../#errors">those common to the tools</a> and a keyword without words.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Call</label><label for="__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
@@ -1037,7 +1037,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Absolute path to a file with the text instead of <code>text</code></td>
+<td style="text-align: left;">Absolute path to a file with the text or a <a href="../find_texts/">link</a> <code>ruts://datasets/...</code> instead of <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>window</code></td>
@@ -1077,7 +1077,7 @@
 <tr>
 <td style="text-align: left;"><code>matches</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;">Lines in the order of the text: the left context <code>left</code>, the occurrence <code>keyword</code> as written in the text and the right context <code>right</code></td>
+<td style="text-align: left;">Lines in the order of the text: the left context <code>left</code>, the occurrence <code>keyword</code> as written in the text and the right context <code>right</code>; a line of a dataset text also has the link <code>path</code> and the title <code>title</code> of that text</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>

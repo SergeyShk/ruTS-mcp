@@ -979,7 +979,7 @@
 <h1 id="_1">Ключевые слова<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">keyness</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">reference_path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"log_likelihood"</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
-<p>Ключевые слова - слова, которые в тексте значимо чаще (или, с <code>positive=false</code>, реже), чем в эталоне. Эталон по умолчанию - частотный словарь Ляшевской и Шарова (современный русский язык, 92 млн словоупотреблений; его скачивает <code>ruts-mcp download</code>), и тогда ответ показывает, чем лексика текста отличается от обычного языка. Эталоном может быть и другой текст: <code>reference</code> или <code>reference_path</code>. Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/keyness/">Ключевые слова</a>.</p>
+<p>Ключевые слова - слова, которые в тексте значимо чаще (или, с <code>positive=false</code>, реже), чем в эталоне. Эталон по умолчанию - частотный словарь Ляшевской и Шарова (современный русский язык, 92 млн словоупотреблений; его скачивает <code>ruts-mcp download</code>), и тогда ответ показывает, чем лексика текста отличается от обычного языка. Эталоном может быть и другой текст: <code>reference</code> или <code>reference_path</code>. С <code>n</code> от 2 сравниваются словосочетания из <code>n</code> слов подряд, только с текстом-эталоном; словосочетание не переходит через конец предложения и границу текстов <a href="../find_texts/">ссылки-запроса</a>. С <code>lemmatize</code> это сочетания лемм («в консерватория»): <a href="../kwic/"><code>kwic</code></a> находит их с <code>by_lemma=true</code>. Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/keyness/">Ключевые слова</a>.</p>
 <p>Слова сравниваются в нижнем регистре и с е вместо ё. Со словарем леммы сравниваются всегда, числа, слова с латиницей и сокращения без своей статьи, которые ruMorph раскрывает в другое слово (тов., г.), отбрасываются, а слово вне словаря получает его наименьшую частоту: имена, термины и опечатки попадают в ключевые слова. Статьи словаря, к которым не приводится ни одно слово текста (во, со - формы лемм в, с), в слова, которые чаще в эталоне, не попадают. Если в эталоне слова нет, Log Ratio - оценка с поправкой 0,5 и бывает меньше нуля, хотя слово чаще в тексте. p-значение не поправлено на число проверенных слов: надежнее p &lt; 0,0001 (<code>g2</code> от 15,13).</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a> и:</p>
 <ul>
@@ -1070,7 +1070,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом вместо <code>text</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом или <a href="../find_texts/">ссылка</a> <code>ruts://datasets/...</code> вместо <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reference</code></td>
@@ -1082,7 +1082,7 @@
 <td style="text-align: left;"><code>reference_path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом-эталоном вместо <code>reference</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом-эталоном или ссылка <code>ruts://datasets/...</code> вместо <code>reference</code>; ссылка-запрос - все ее тексты одним эталоном</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>measure</code></td>
@@ -1106,7 +1106,7 @@
 <td style="text-align: left;"><code>n</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>1</code></td>
-<td style="text-align: left;">Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд; больше 1 - только с текстом-эталоном</td>
+<td style="text-align: left;">Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд внутри предложения; больше 1 - только с текстом-эталоном</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>lemmatize</code></td>

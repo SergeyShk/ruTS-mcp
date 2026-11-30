@@ -979,8 +979,8 @@
 <h1 id="kwic">Конкорданс KWIC<a class="headerlink" href="#kwic" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">kwic</span><span class="p">(</span><span class="n">keyword</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">by_lemma</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
 </code></pre></div>
-<p>Все вхождения слова или словосочетания с контекстом слева и справа - конкорданс, по которому агент цитирует текст и видит, как слово употребляется. Слова сравниваются без учета регистра и буквы ё, с <code>by_lemma</code> - по леммам: «окно» находит «окне» и «окна». Словосочетание не переходит через конец предложения. Как ищутся вхождения - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/kwic/">Конкорданс KWIC</a>.</p>
-<p>Строки ограничены параметром <code>limit</code> и объемом ответа - около 40 000 символов контекста; если показаны не все вхождения, предупреждение говорит, сколько их.</p>
+<p>Все вхождения слова или словосочетания с контекстом слева и справа - конкорданс, по которому агент цитирует текст и видит, как слово употребляется. Слова сравниваются без учета регистра и буквы ё, с <code>by_lemma</code> - по леммам: «окно» находит «окне» и «окна». Словосочетание не переходит через конец предложения. Тексты <a href="../find_texts/">ссылки-запроса</a> просматриваются по отдельности: строка называет свой текст, а контекст не переходит в соседний. Как ищутся вхождения - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/kwic/">Конкорданс KWIC</a>.</p>
+<p>Строки ограничены параметром <code>limit</code> и объемом ответа - около 40 000 символов строк; если показаны не все вхождения, предупреждение говорит, сколько их.</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a> и ключевое слово без слов.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
@@ -1037,7 +1037,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом вместо <code>text</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом или <a href="../find_texts/">ссылка</a> <code>ruts://datasets/...</code> вместо <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>window</code></td>
@@ -1077,7 +1077,7 @@
 <tr>
 <td style="text-align: left;"><code>matches</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;">Строки по порядку в тексте: контекст слева <code>left</code>, вхождение <code>keyword</code>, как оно записано в тексте, и контекст справа <code>right</code></td>
+<td style="text-align: left;">Строки по порядку в тексте: контекст слева <code>left</code>, вхождение <code>keyword</code>, как оно записано в тексте, и контекст справа <code>right</code>; у строки текста из набора данных - ссылка <code>path</code> и название <code>title</code> этого текста</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>

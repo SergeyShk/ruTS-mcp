@@ -1007,7 +1007,7 @@
 <tr>
 <td style="text-align: left;"><code>sentence_lengths</code></td>
 <td style="text-align: left;">Длины предложений по порядку со скользящим средним и распределением</td>
-<td style="text-align: left;">Число предложений, средняя, наименьшая и наибольшая длина</td>
+<td style="text-align: left;">Число предложений, средняя, наименьшая и наибольшая длина; окно скользящего среднего - 2 % предложений, не меньше 10, линии нет у текста короче окна</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dispersion</code></td>
@@ -1022,7 +1022,7 @@
 <tr>
 <td style="text-align: left;"><code>rhythm</code></td>
 <td style="text-align: left;">Ритм стиха: строки как ряды слогов, ударные выделены</td>
-<td style="text-align: left;">Число строк и метр</td>
+<td style="text-align: left;">Число строк и метр; у прозы и текста без метра - предупреждение, что картинка о метре не говорит</td>
 </tr>
 </tbody>
 </table>
@@ -1057,7 +1057,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом вместо <code>text</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом или <a href="../find_texts/">ссылка</a> <code>ruts://datasets/...</code> вместо <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>words</code></td>

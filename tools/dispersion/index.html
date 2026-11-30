@@ -979,8 +979,8 @@
 <h1 id="_1">Дисперсия слов<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">dispersion</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">words</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
-<p>Дисперсия - насколько равномерно слово распределено по тексту: она отличает слово, которое проходит через весь текст, от слова, сосредоточенного в одном месте, хотя частота их не различает. Текст делится на <code>parts</code> частей примерно равного размера, и для каждого слова считаются меры Гриса и другие меры дисперсии. Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/dispersion/">Дисперсия слов</a>.</p>
-<p>Слово с частотой меньше <code>parts</code> не может попасть во все части, и его меры показывают сосредоточенность даже при самом ровном распределении: ответ предупреждает о таких словах. У слова, которого нет в тексте, частота 0 и меры <code>null</code>. С <code>lemmatize</code> слово из <code>words</code> - та из его лемм, что встречается в тексте («стали» в «нож из стали» - сталь).</p>
+<p>Дисперсия - насколько равномерно слово распределено по тексту: она отличает слово, которое проходит через весь текст, от слова, сосредоточенного в одном месте, хотя частота их не различает. Текст делится на <code>parts</code> частей примерно равного размера, а тексты <a href="../find_texts/">ссылки-запроса</a> - части сами по себе: мера показывает, проходит ли слово через тексты корпуса. Для каждого слова считаются меры Гриса и другие меры дисперсии. Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/dispersion/">Дисперсия слов</a>.</p>
+<p>Слово с частотой меньше числа частей не может попасть во все части, и его меры показывают сосредоточенность даже при самом ровном распределении: ответ предупреждает о таких словах. У слова, которого нет в тексте, частота 0 и меры <code>null</code>. С <code>lemmatize</code> слово из <code>words</code> - та из его лемм, что встречается в тексте («стали» в «нож из стали» - сталь).</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a>, текст без слов, частей больше, чем слов, и слово из <code>words</code> не из одного слова.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
@@ -998,6 +998,7 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"n_words"</span><span class="p">:</span><span class="w"> </span><span class="mi">26</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"n_parts"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"words"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"word"</span><span class="p">:</span><span class="w"> </span><span class="s2">"кот"</span><span class="p">,</span>
@@ -1047,7 +1048,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Абсолютный путь к файлу с текстом вместо <code>text</code></td>
+<td style="text-align: left;">Абсолютный путь к файлу с текстом или <a href="../find_texts/">ссылка</a> <code>ruts://datasets/...</code> вместо <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>words</code></td>
@@ -1059,7 +1060,7 @@
 <td style="text-align: left;"><code>parts</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>10</code></td>
-<td style="text-align: left;">Число частей текста, от 2 до 100</td>
+<td style="text-align: left;">Число частей текста, от 2 до 100; у ссылки-запроса частями служат ее тексты</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>lemmatize</code></td>
@@ -1091,6 +1092,11 @@
 <td style="text-align: left;">Число слов текста</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>n_parts</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;">Число частей: <code>parts</code> или число текстов ссылки-запроса</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>words</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
 <td style="text-align: left;">Слова в порядке запроса или по убыванию частоты: слово <code>word</code>, частота <code>freq</code> и меры дисперсии ниже</td>
@@ -1112,7 +1118,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>dp</code></td>
-<td style="text-align: left;">Отклонение пропорций DP Гриса, основная мера: 0 - слово распределено пропорционально размерам частей, наибольшее значение около 1 - 1/<code>parts</code> - все вхождения в одной части</td>
+<td style="text-align: left;">Отклонение пропорций DP Гриса, основная мера: 0 - слово распределено пропорционально размерам частей, наибольшее значение около 1 - 1/<code>n_parts</code> - все вхождения в одной части</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dp_norm</code></td>
@@ -1128,7 +1134,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>rosengren_s</code></td>
-<td style="text-align: left;">S Розенгрена: 1 - пропорционально, около 1/<code>parts</code> - в одной части</td>
+<td style="text-align: left;">S Розенгрена: 1 - пропорционально, около 1/<code>n_parts</code> - в одной части</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>kl_divergence</code></td>

@@ -979,8 +979,8 @@
 <h1 id="word-dispersion">Word dispersion<a class="headerlink" href="#word-dispersion" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">dispersion</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">words</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
-<p>Dispersion - how evenly a word is spread over the text: it tells a word that runs through the whole text from a word concentrated in one place, although their frequency does not. The text is split into <code>parts</code> parts of about equal size, and the measures of Gries and other dispersion measures are computed for every word. The definitions and formulas of the measures are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/corpus/dispersion/">Word dispersion</a>.</p>
-<p>A word with a frequency below <code>parts</code> cannot fall into all the parts, and its measures show concentration even with the most even spread: the response warns about such words. A word absent from the text has frequency 0 and <code>null</code> measures. With <code>lemmatize</code> a word of <code>words</code> takes that of its lemmas which occurs in the text («стали» in «нож из стали» is сталь).</p>
+<p>Dispersion - how evenly a word is spread over the text: it tells a word that runs through the whole text from a word concentrated in one place, although their frequency does not. The text is split into <code>parts</code> parts of about equal size, while the texts of a <a href="../find_texts/">query link</a> are parts on their own: the measure shows whether a word runs through the texts of the corpus. The measures of Gries and other dispersion measures are computed for every word. The definitions and formulas of the measures are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/corpus/dispersion/">Word dispersion</a>.</p>
+<p>A word with a frequency below the number of parts cannot fall into all the parts, and its measures show concentration even with the most even spread: the response warns about such words. A word absent from the text has frequency 0 and <code>null</code> measures. With <code>lemmatize</code> a word of <code>words</code> takes that of its lemmas which occurs in the text («стали» in «нож из стали» is сталь).</p>
 <p>Errors - <a href="../#errors">those common to the tools</a>, a text without words, more parts than words and a word in <code>words</code> that is not one word.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Call</label><label for="__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
@@ -998,6 +998,7 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"n_words"</span><span class="p">:</span><span class="w"> </span><span class="mi">26</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"n_parts"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"words"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"word"</span><span class="p">:</span><span class="w"> </span><span class="s2">"кот"</span><span class="p">,</span>
@@ -1047,7 +1048,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Absolute path to a file with the text instead of <code>text</code></td>
+<td style="text-align: left;">Absolute path to a file with the text or a <a href="../find_texts/">link</a> <code>ruts://datasets/...</code> instead of <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>words</code></td>
@@ -1059,7 +1060,7 @@
 <td style="text-align: left;"><code>parts</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>10</code></td>
-<td style="text-align: left;">Number of parts of the text, from 2 to 100</td>
+<td style="text-align: left;">Number of parts of the text, from 2 to 100; the texts of a query link are the parts</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>lemmatize</code></td>
@@ -1091,6 +1092,11 @@
 <td style="text-align: left;">Number of words in the text</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>n_parts</code></td>
+<td style="text-align: left;"><code>integer</code></td>
+<td style="text-align: left;">Number of parts: <code>parts</code> or the number of texts of the query link</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>words</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
 <td style="text-align: left;">Words in the order of the request or by descending frequency: the word <code>word</code>, the frequency <code>freq</code> and the dispersion measures below</td>
@@ -1112,7 +1118,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>dp</code></td>
-<td style="text-align: left;">Deviation of proportions DP of Gries, the main measure: 0 - the word is spread in proportion to the part sizes, the greatest value about 1 - 1/<code>parts</code> - all occurrences in one part</td>
+<td style="text-align: left;">Deviation of proportions DP of Gries, the main measure: 0 - the word is spread in proportion to the part sizes, the greatest value about 1 - 1/<code>n_parts</code> - all occurrences in one part</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dp_norm</code></td>
@@ -1128,7 +1134,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>rosengren_s</code></td>
-<td style="text-align: left;">Rosengren's S: 1 - proportional, about 1/<code>parts</code> - in one part</td>
+<td style="text-align: left;">Rosengren's S: 1 - proportional, about 1/<code>n_parts</code> - in one part</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>kl_divergence</code></td>

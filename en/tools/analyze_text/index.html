@@ -1253,9 +1253,9 @@
 
 
 <h1 id="text-statistics">Text statistics<a class="headerlink" href="#text-statistics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
 </code></pre></div>
-<p>Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The <code>warnings</code> key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: <code>descriptions=false</code> gives a shorter response.</p>
+<p>Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The <code>warnings</code> key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: <code>descriptions=false</code> gives a shorter response. For a <a href="../find_texts/">query link</a> the groups are computed over all its texts together, and <code>per_text</code> gives the chosen statistics for every text as a table with a summary over the corpus.</p>
 <p>Errors - <a href="../#errors">those common to the tools</a> and a text without words.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Call</label><label for="__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
@@ -1354,7 +1354,7 @@
 <td style="text-align: left;"><code>path</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Absolute path to a file with the text instead of <code>text</code></td>
+<td style="text-align: left;">Absolute path to a file with the text or a <a href="../find_texts/">link</a> <code>ruts://datasets/...</code> instead of <code>text</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>groups</code></td>
@@ -1397,6 +1397,12 @@
 <td style="text-align: left;"><code>boolean</code></td>
 <td style="text-align: left;"><code>true</code></td>
 <td style="text-align: left;">Add descriptions to the statistics</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>per_text</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;"><code>[]</code></td>
+<td style="text-align: left;">Statistics «group.key» (<code>verse.meter</code>, <code>readability.consensus_grade</code>), up to 10, for every text of the query link in <code>path</code>: the response is a table of texts instead of the groups</td>
 </tr>
 </tbody>
 </table>
@@ -1567,6 +1573,7 @@
 </tr>
 </tbody>
 </table>
+<p>With <code>per_text</code> the response has the keys <code>per_text</code> and <code>warnings</code>. In <code>per_text</code>: <code>stats</code> - the requested statistics, <code>rows</code> - a row per text with the link <code>path</code>, the title <code>title</code> and the values of the statistics by the keys «group.key», <code>summary</code> - a summary of every statistic: for numbers the number of texts <code>n</code>, the mean <code>mean</code>, the smallest <code>min</code> and the greatest <code>max</code>, for strings (the meter) - <code>n</code> and the frequencies of the values <code>counts</code>, for dictionaries (parts of speech, rhyme schemes) - <code>n</code> and the summed frequencies <code>totals</code>, up to the 20 most frequent. For a text where the group does not give the statistic (the <code>level_*</code> features without norms of the stage) the value is <code>null</code>. The warnings come once each with the number of texts that have them, and the differing numbers of the texts in them as a range («Слов в тексте: 10-96»).</p>
 
 
 
