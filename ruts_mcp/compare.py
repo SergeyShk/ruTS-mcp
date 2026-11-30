@@ -5,7 +5,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from .analysis import clean, plural
-from .corpus import dictionary_words, text_words
+from .corpus import dictionary_words, sentence_words
 from .data import (
     FREQ_DICT_TITLE,
     damaged_warning,
@@ -14,7 +14,15 @@ from .data import (
     missing_warning,
 )
 from .errors import ruts_errors
-from .inputs import PATH, TEXT, check_length, load_ruts, prepare_text, read_source, read_texts
+from .inputs import (
+    PATH,
+    TEXT,
+    check_length,
+    load_ruts,
+    prepare_text,
+    read_sources,
+    read_texts,
+)
 from .language import language_warnings
 
 KeynessMeasure = Literal["log_likelihood", "log_ratio", "chi2", "diff", "bic", "ell", "odds_ratio"]
@@ -104,8 +112,9 @@ def keyness(
     n: Annotated[
         int,
         Field(
-            description="Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд; больше 1 - "
-            "только с текстом-эталоном",
+            description="Длина N-грамм: 1 - слова, 2-3 - словосочетания подряд внутри "
+            "предложения, только с текстом-эталоном; с lemmatize это сочетания лемм "
+            "(«в консерватория»), и kwic находит их с by_lemma=true",
             ge=1,
             le=3,
         ),
@@ -118,7 +127,7 @@ def keyness(
 ) -> dict[str, Any]:
     """Найти ключевые слова текста - слова, которые в нем значимо чаще (или реже), чем в эталоне.
 
-    Используйте, чтобы понять, чем лексика текста отличается от обычного языка (эталон по умолчанию - частотный словарь, его нужно скачать командой ruts-mcp download) или от другого текста (reference или reference_path). Слова сравниваются в нижнем регистре и с е вместо ё, леммы - ruMorph в контексте предложения; с n от 2 сравниваются словосочетания из n слов подряд, только с текстом-эталоном. Со словарем числа, слова с латиницей и сокращения без своей статьи, которые ruMorph раскрывает в другое слово (тов., г.), отбрасываются, а слово вне словаря получает его наименьшую частоту (freq_reference около 37): имена, термины и опечатки попадают в ключевые слова. Статьи словаря, которые лемматизатор не дает (во, со), в слова, которые чаще в эталоне, не попадают: в тексте эти формы относятся к леммам в и с.
+    Используйте, чтобы понять, чем лексика текста отличается от обычного языка (эталон по умолчанию - частотный словарь, его нужно скачать командой ruts-mcp download) или от другого текста (reference или reference_path). Слова сравниваются в нижнем регистре и с е вместо ё, леммы - ruMorph в контексте предложения; с n от 2 сравниваются словосочетания из n слов подряд, только с текстом-эталоном; словосочетание не переходит через конец предложения и границу текстов ссылки-запроса ruts://datasets/...?<фильтры>. Со словарем числа, слова с латиницей и сокращения без своей статьи, которые ruMorph раскрывает в другое слово (тов., г.), отбрасываются, а слово вне словаря получает его наименьшую частоту (freq_reference около 37): имена, термины и опечатки попадают в ключевые слова. Статьи словаря, которые лемматизатор не дает (во, со), в слова, которые чаще в эталоне, не попадают: в тексте эти формы относятся к леммам в и с.
 
     В результате "n_words" - число слов текста, которые сравниваются с эталоном, "reference" - эталон, "measure" - мера сортировки и как ее читать, "keywords" - слова по убыванию меры: частота в тексте "freq_target" и в эталоне "freq_reference", они же на миллион слов "ipm_target" и "ipm_reference", логарифм правдоподобия "g2" (значимость, со знаком минус - слово чаще в эталоне) с p-значением "p_value", Log Ratio "log_ratio" (размер эффекта; при нулевой частоте в эталоне - оценка с поправкой 0,5, бывает меньше 0) и значение меры "score". p_value не поправлено на число проверенных слов: надежнее p < 0,0001 (g2 от 15,13). Ключ "warnings" - предупреждения: текст не на русском языке, ключевых слов нет.
     """
@@ -129,8 +138,10 @@ def keyness(
     from ruts.exceptions import DatasetNotFoundError
     from ruts.lexical_stats import DICTIONARY_WORD
 
-    text = read_source(text, path)
+    sources = read_sources(text, path)
+    text = "\n\n".join(item.text for item in sources)
     warnings = language_warnings(text)
+    target: Any
     source: Any
     if reference is None and reference_path is None:
         source = freq_dict()
@@ -144,7 +155,7 @@ def keyness(
                 + "; эталоном может быть и другой текст (reference)"
             ) from None
         # Свои слова, а не ruts.keyness по тексту: ответу нужно число сравниваемых слов
-        target: tuple[str, ...] = dictionary_words(text, entries)
+        target = dictionary_words(text, entries)
         n_words = sum(1 for word in target if DICTIONARY_WORD.fullmatch(word))
         if not n_words:
             raise ToolError(
@@ -154,14 +165,19 @@ def keyness(
             )
         title = f"частотный словарь Ляшевской и Шарова (НКРЯ, {CORPUS_SIZE // 1_000_000} млн слов)"
     else:
-        reference = read_source(reference or "", reference_path, "Эталон")
-        warnings += [f"Эталон: {warning}" for warning in language_warnings(reference)]
-        target = text_words(text, lemmatize)
-        source = text_words(reference, lemmatize)
-        if not target or not source:
-            raise ToolError(f"В {'тексте' if not target else 'эталоне'} нет слов")
-        n_words = len(target)
-        title = f"текст-эталон, {plural(len(source), WORD_FORMS)}"
+        references = read_sources(reference or "", reference_path, "Эталон")
+        warnings += [
+            f"Эталон: {warning}"
+            for warning in language_warnings("\n\n".join(item.text for item in references))
+        ]
+        # Списки предложений: N-граммы ruTS не пересекают границ списков
+        target = [sent for item in sources for sent in sentence_words(item.text, lemmatize)]
+        source = [sent for item in references for sent in sentence_words(item.text, lemmatize)]
+        n_words = sum(map(len, target))
+        n_reference = sum(map(len, source))
+        if not n_words or not n_reference:
+            raise ToolError(f"В {'тексте' if not n_words else 'эталоне'} нет слов")
+        title = f"текст-эталон, {plural(n_reference, WORD_FORMS)}"
     with ruts_errors():
         found = ruts_keyness(
             target, source, measure, min_freq, positive, top_n, n, lemmatize=False

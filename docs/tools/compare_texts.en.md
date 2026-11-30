@@ -89,8 +89,8 @@ Errors - [those common to the tools](index.md#errors) and:
 | :-------- | :--- | :------ | :---------- |
 | `a` | `array[string]` | `[]` | Texts of the first corpus, up to 1000 |
 | `b` | `array[string]` | `[]` | Texts of the second corpus, up to 1000 |
-| `a_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the first corpus, together with `a` or instead of it |
-| `b_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the second corpus, together with `b` or instead of it |
+| `a_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the first corpus or [links](find_texts.md) `ruts://datasets/...`, together with `a` or instead of it; a query link gives all its texts as separate texts of the corpus |
+| `b_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the second corpus or links `ruts://datasets/...`, together with `b` or instead of it |
 | `window` | `integer` | `null` | Window size in words, from 100 to 10,000; not given - at most 1000 and such that the shortest text splits into at least two windows |
 | `whole_texts` | `boolean` | `false` | Compare whole texts, without windows; at least two texts per corpus are needed |
 | `top_n` | `integer` | `15` | Number of features with the largest difference, up to 200 |

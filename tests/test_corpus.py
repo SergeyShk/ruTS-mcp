@@ -65,7 +65,7 @@ def test_kwic_budget(monkeypatch):
     assert 1 <= len(result["matches"]) < 4
     assert result["warnings"] == [
         f"Вхождений: 4, показаны первые {len(result['matches'])}: ответ ограничен 40 символами "
-        "контекста; уменьшите window, чтобы увидеть больше строк"
+        "строк; уменьшите window, чтобы увидеть больше строк"
     ]
 
 
@@ -235,3 +235,28 @@ def test_language_warnings():
         arguments = {"keyword": "cat"} if tool is kwic else {}
         result = tool(text="The cat sleeps and the cat eats and the cat runs", **arguments)
         assert result["warnings"][0].startswith("Букв русского алфавита - только 0%")
+
+
+def test_kwic_query_texts(texts_by_grade):
+    """Тексты ссылки-запроса просматриваются по отдельности: строка называет свой текст"""
+    path = "ruts://datasets/texts_by_grade?title=Текст 3-"
+    result = kwic("птиц", path=path, window=3)
+    assert result["n_matches"] == 1 + 2 + 3
+    first, second = result["matches"][:2]
+    assert first["title"] == "Текст 3-1"
+    assert first["path"].startswith("ruts://datasets/texts_by_grade/")
+    assert second["title"] == "Текст 3-2"
+    assert first["right"] == ""
+    assert second["left"] == "и смотрел на"
+    assert "path" not in kwic("кот", TEXT)["matches"][0]
+
+
+def test_dispersion_query_texts(texts_by_grade):
+    """Частями дисперсии ссылки-запроса служат ее тексты, а не parts"""
+    path = "ruts://datasets/texts_by_grade?title=Текст 3-"
+    result = dispersion(path=path, words=["кот"], parts=5)
+    assert result["n_parts"] == 3
+    assert result["words"][0]["freq"] == 1 + 2 + 3
+    assert result["words"][0]["dp"] == 0
+    assert result["warnings"] == []
+    assert dispersion(TEXT, parts=2)["n_parts"] == 2

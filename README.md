@@ -51,6 +51,8 @@ claude mcp add ruts -- uvx ruts-mcp
 uvx ruts-mcp download
 ```
 
+Наборы текстов ruTS для `find_texts` - стихи, проза классиков, тексты для классов школы - скачиваются той же командой по имени, например `uvx ruts-mcp download poetry_corpus` (от 1 до 90 МБ на диске).
+
 Сервер вместе со [скиллом](https://sergeyshk.github.io/ruTS-mcp/installation/#skill), который подсказывает агенту, как им пользоваться, ставит плагин Claude Code:
 
 ```
@@ -62,6 +64,6 @@ uvx ruts-mcp download
 
 ## Лицензия
 
-[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). Словари, которые скачивает `ruts-mcp download`, распространяются на условиях их авторов: [частотный словарь](http://dict.ruslang.ru/freq.php) Ляшевской и Шарова, [словарь ударений](https://github.com/Koziev/NLP_Datasets) Козиева (CC0).
+[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). Словари, которые скачивает `ruts-mcp download`, распространяются на условиях их авторов: [частотный словарь](http://dict.ruslang.ru/freq.php) Ляшевской и Шарова, [словарь ударений](https://github.com/Koziev/NLP_Datasets) Козиева (CC0). То же для наборов текстов: [Plain Russian Language](https://github.com/infoculture/plainrussian) (CC0), [PoetryCorpus](https://github.com/IlyaGusev/PoetryCorpus) Гусева (Apache-2.0), [RusLit](https://github.com/d0rj/RusLit) (PDDL), хрестоматия «Родная речь» и собрание сочинений Сталина на [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/JMPSDM).
 
 <!-- mcp-name: io.github.SergeyShk/ruts-mcp -->

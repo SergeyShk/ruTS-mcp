@@ -1,4 +1,5 @@
 import base64
+import re
 import struct
 from typing import get_args
 
@@ -52,7 +53,8 @@ def test_summaries(chekhov):
         in unpack(visualize("fingerprinting", chekhov))[2]
     )
     assert unpack(visualize("sentence_lengths", chekhov))[2] == (
-        "Предложений: 41; слов в предложении - в среднем 5.854, наименьшее 1, наибольшее 20"
+        "Предложений: 41; слов в предложении - в среднем 5.854, наименьшее 1, наибольшее 20; "
+        "линия - скользящее среднее по 10 предложениям"
     )
 
 
@@ -107,3 +109,28 @@ def test_short_text_warning():
     text = "Кот сидел на окне и смотрел на птиц, а птицы сидели на ветке."
     _, _, summary = unpack(visualize("zipf", text))
     assert summary.splitlines()[-1] == length_warnings(len(DiversityStats(text).words))[0]
+
+
+def test_sentence_window(chekhov):
+    """Окно скользящего среднего растет с числом предложений: 2 %, не меньше 10"""
+    _, _, summary = unpack(visualize("sentence_lengths", chekhov * 20))
+    assert summary.endswith("линия - скользящее среднее по 16 предложениям")
+
+
+def test_sentence_window_short():
+    """У текста короче окна линии скользящего среднего нет, и сводка о ней молчит"""
+    _, _, summary = unpack(visualize("sentence_lengths", "Кот спит. Пес лает."))
+    assert (
+        summary == "Предложений: 2; слов в предложении - в среднем 2, наименьшее 2, наибольшее 2"
+    )
+
+
+def test_rhythm_prose(dicts, chekhov):
+    """У прозы строка - абзац, и ритм предупреждает, что о метре картинка не говорит"""
+    _, _, summary = unpack(visualize("rhythm", chekhov))
+    assert re.search(r"\nСтрок длиннее 25 слогов: \d+ из \d+\. Так бывает в прозе", summary)
+
+
+def test_rhythm_without_meter(dicts):
+    _, _, summary = unpack(visualize("rhythm", "Кот\nи пес\nпод окном"))
+    assert summary.splitlines()[-1].startswith("Метр не определен: ударения не складываются")

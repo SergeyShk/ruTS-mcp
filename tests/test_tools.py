@@ -1,3 +1,4 @@
+import re
 import unicodedata
 
 import pytest
@@ -5,7 +6,7 @@ from fastmcp.exceptions import ToolError
 from ruts.constants import MORPHOLOGY_STATS_DESC
 from ruts.utils import strip_marks
 
-from ruts_mcp.analysis import NO_WORDS_WARNING, Analysis, Options
+from ruts_mcp.analysis import NO_WORDS_WARNING, UNDEFINED_PREFIX, Analysis, Options
 from ruts_mcp.compare import compare_texts
 from ruts_mcp.groups import GROUPS
 from ruts_mcp.tools import analyze_text
@@ -101,3 +102,96 @@ def test_morph_descriptions():
     ]
     assert single == ["morph_polarity_Neg", "morph_style_variant_Short"]
     assert all(name in compare_texts.__doc__ for name in single)
+
+
+def test_per_text(texts_by_grade):
+    """per_text: строка на текст ссылки-запроса со значениями статистик и сводка по корпусу"""
+    result = analyze_text(
+        path="ruts://datasets/texts_by_grade?title=Текст 3-",
+        per_text=("basic.n_words", "readability.consensus_grade", "basic.n_words"),
+    )
+    table = result["per_text"]
+    assert table["stats"] == ["basic.n_words", "readability.consensus_grade"]
+    assert [(row["title"], row["basic.n_words"]) for row in table["rows"]] == [
+        ("Текст 3-1", 8),
+        ("Текст 3-2", 16),
+        ("Текст 3-3", 24),
+    ]
+    first = table["rows"][0]
+    expected = analyze_text(path=first["path"])["readability"]["consensus_grade"]["value"]
+    assert first["readability.consensus_grade"] == expected
+    assert table["summary"]["basic.n_words"] == {"n": 3, "mean": 16, "min": 8, "max": 24}
+    assert set(result) == {"per_text", "warnings"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"text": TEXT}, r"^per_text считается по ссылке на набор данных в path"),
+        ({"path": "/texts/1.txt"}, r"^per_text считается по ссылке на набор данных"),
+        ({"path": "ruts://datasets/texts_by_grade?grade=1", "names": ("n_words",)}, r"не «группа"),
+        (
+            {"path": "ruts://datasets/texts_by_grade?grade=1", "names": ("basic.n_word",)},
+            r"^Статистики basic.n_word нет ни у одного текста; группа basic дала: n_sents, n_words",
+        ),
+    ],
+)
+def test_per_text_errors(texts_by_grade, arguments, message):
+    names = arguments.pop("names", ("basic.n_words",))
+    with pytest.raises(ToolError, match=message):
+        analyze_text(**arguments, per_text=names)
+
+
+def test_per_text_links(texts_by_grade):
+    """Таблицу дает и ссылка-запрос без фильтров, и ссылка на одну запись"""
+    names = ("basic.n_words",)
+    assert (
+        len(
+            analyze_text(path="ruts://datasets/texts_by_grade", per_text=names)["per_text"]["rows"]
+        )
+        == 15
+    )
+    (row,) = analyze_text(path="ruts://datasets/texts_by_grade/0", per_text=names)["per_text"][
+        "rows"
+    ]
+    assert row["path"] == "ruts://datasets/texts_by_grade/0"
+
+
+def test_per_text_partial_key(texts_by_grade, monkeypatch):
+    """Статистика, которую группа дает не у всех текстов, у остальных - null, а не ошибка"""
+
+    def group(analysis):
+        stats = {"n_words": {"value": len(analysis.text)}}
+        if analysis.text.count("Кот") > 1:
+            stats["extra"] = {"value": 1}
+        return stats, []
+
+    monkeypatch.setitem(GROUPS, "basic", group)
+    result = analyze_text(
+        path="ruts://datasets/texts_by_grade?title=Текст 3-", per_text=("basic.extra",)
+    )
+    assert [row["basic.extra"] for row in result["per_text"]["rows"]] == [None, 1, 1]
+    assert result["per_text"]["summary"]["basic.extra"] == {"n": 2, "mean": 1, "min": 1, "max": 1}
+
+
+def test_per_text_warnings(texts_by_grade):
+    """Предупреждения текстов сводятся по шаблону, о неопределенных - только запрошенные"""
+    result = analyze_text(
+        path="ruts://datasets/texts_by_grade?title=Текст 3-", per_text=("diversity.ttr",)
+    )
+    warnings = result["warnings"]
+    assert len(warnings) == len({warning.split(":")[0] for warning in warnings})
+    assert any(
+        re.search(r"^Слов в тексте: 8-24, меньше \d+.* \(текстов: 3\)$", w) for w in warnings
+    )
+    assert not any(warning.startswith(UNDEFINED_PREFIX) for warning in warnings)
+
+
+def test_per_text_dicts(poetry_corpus):
+    """Сводка статистики-словаря - сложенные частоты по текстам"""
+    result = analyze_text(
+        path="ruts://datasets/poetry_corpus?author=Пушкин", per_text=("morph.pos",)
+    )
+    rows = [row["morph.pos"] for row in result["per_text"]["rows"]]
+    totals = result["per_text"]["summary"]["morph.pos"]["totals"]
+    assert totals["Имя существительное"] == sum(row.get("Имя существительное", 0) for row in rows)

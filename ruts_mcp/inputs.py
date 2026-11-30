@@ -1,5 +1,6 @@
 import importlib
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastmcp.exceptions import ToolError
@@ -13,6 +14,23 @@ PATH = (
     "ruts://datasets/... из find_texts, вместо text: длинный текст не нужно пересылать в аргументе"
 )
 DATASET_SCHEME = "ruts://datasets/"
+
+
+@dataclass(frozen=True)
+class Source:
+    """
+    Текст инструмента с его местом в наборе данных
+
+    Атрибуты:
+        text (str): Текст
+        link (str | None): Ссылка ruts://datasets/... на запись; None - текст не из набора
+        title (str | None): Название записи набора
+    """
+
+    text: str
+    link: str | None = None
+    title: str | None = None
+
 
 RUTS_MODULES = (
     "anyts.constants",
@@ -236,6 +254,32 @@ def read_texts(path: str, label: str = "Текст") -> list[str]:
 
         return dataset_texts(path, label)
     return [read_file(path, label)]
+
+
+def read_sources(text: str, path: str | None, label: str = "Текст") -> list[Source]:
+    """
+    Тексты инструмента по отдельности: ссылка-запрос на набор данных дает свои тексты
+    с их ссылками и названиями, текст и файл - один текст
+
+    Аргументы:
+        text (str): Текст из аргумента
+        path (str): Путь к файлу, ссылка ruts://datasets/... или None
+        label (str): Что это за текст, для сообщений об ошибках
+
+    Вывод:
+        list[Source]: Нормализованные тексты (prepare_text)
+
+    Исключения:
+        ToolError: Если текст не проходит проверки read_source и dataset_sources
+    """
+    if path is not None and path.startswith(DATASET_SCHEME) and not text:
+        from .datasets import dataset_sources
+
+        return [
+            Source(prepare_text(source.text, label, check=False), source.link, source.title)
+            for source in dataset_sources(path, label)
+        ]
+    return [Source(read_source(text, path, label))]
 
 
 def read_source(text: str, path: str | None, label: str = "Текст") -> str:

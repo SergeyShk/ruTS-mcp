@@ -98,14 +98,16 @@ def poetry_corpus(data_dir):
 
     _records.cache_clear()
     items = [
-        ("Александр Пушкин", "Зимнее утро", "1829", PUSHKIN),
-        ("Михаил Лермонтов", "Парус", "1832", "Белеет парус одинокой\nВ тумане моря голубом."),
-        ("Александр Пушкин", "Зимнее утро", "1829", "Мороз и солнце; день чудесный!"),
+        ("Александр Пушкин", "Зимнее утро", "1829", PUSHKIN, "О природе"),
+        ("Михаил Лермонтов", "Парус", "1832", "Белеет парус одинокой\nВ тумане моря голубом.", ""),
+        ("Александр Пушкин", "Зимнее утро", "1829", "Мороз и солнце; день чудесный!", "О природе"),
+        ("Александр Пушкин", "Мороз и солнце", "1829", "МОРОЗ и  солнце;\nдень чудесный!", ""),
     ]
     xml = "".join(
-        f"<item><themes></themes><author>{author}</author><date_from>{year}</date_from>"
-        f"<text>{text}</text><name>{title}</name><date_to>{year}</date_to></item>"
-        for author, title, year, text in items
+        f"<item><themes>{f'<item>{theme}</item>' if theme else ''}</themes><author>{author}</author>"
+        f"<date_from>{year}</date_from><text>{text}</text><name>{title}</name>"
+        f"<date_to>{year}</date_to></item>"
+        for author, title, year, text, theme in items
     )
     path = data_dir / "texts" / FILENAME
     path.parent.mkdir(parents=True)

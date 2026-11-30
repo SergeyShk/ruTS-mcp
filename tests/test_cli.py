@@ -205,8 +205,9 @@ def test_help_russian(capsys):
         (["download", "--x"], "неизвестные аргументы: --x"),
         (["--version=1"], "аргумент --version: лишнее значение '1'"),
         (["--port", "abc"], "аргумент --port: не целое число 'abc'"),
+        (["--port", "99999"], "аргумент --port: порт 99999 вне диапазона 1-65535"),
     ],
-    ids=["choice", "unrecognized", "explicit", "int"],
+    ids=["choice", "unrecognized", "explicit", "int", "port"],
 )
 def test_errors_russian(capsys, runs, argv, message):
     with pytest.raises(SystemExit) as info:

@@ -1,10 +1,10 @@
 # Text statistics
 
 ``` {.python .signature}
-analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", reader_grade=null, norms_genre="fiction", blank_lines=false, descriptions=true)
+analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", reader_grade=null, norms_genre="fiction", blank_lines=false, descriptions=true, per_text=[])
 ```
 
-Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The `warnings` key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: `descriptions=false` gives a shorter response.
+Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The `warnings` key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: `descriptions=false` gives a shorter response. For a [query link](find_texts.md) the groups are computed over all its texts together, and `per_text` gives the chosen statistics for every text as a table with a summary over the corpus.
 
 Errors - [those common to the tools](index.md#errors) and a text without words.
 
@@ -89,7 +89,7 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `string` | `""` | Text in Russian |
-| `path` | `string` | `null` | Absolute path to a file with the text instead of `text` |
+| `path` | `string` | `null` | Absolute path to a file with the text or a [link](find_texts.md) `ruts://datasets/...` instead of `text` |
 | `groups` | `array[string]` | `["basic", "readability"]` | [Groups](#groups) of statistics; each is a key of the response |
 | `distributions` | `boolean` | `false` | Add the distributions of words by letters and syllables and of punctuation marks by type (the `basic` group) |
 | `readability_preset` | `string` | `"plainrussian"` | Coefficients of the Flesch-Kincaid test (with `academic` also of the Flesch index), on which the consensus grade depends as well: `plainrussian` is calibrated by school grades and fits any text; `fiction` - Oborneva's coefficients from fiction, gives a grade several years higher; `academic` - the coefficients of Solovyev, Ivanov and Solnyshkina from textbooks for grades 5-11 |
@@ -97,6 +97,7 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | `norms_genre` | `string` | `"fiction"` | Genre of the stage norms: `fiction` - fiction texts (norms for grades 1-3, 4-6 and 10-11), `textbook` - textbooks (all stages of grades 1-11) |
 | `blank_lines` | `boolean` | `false` | A paragraph is the part of the text between blank lines rather than a line (the `cohesion` group) |
 | `descriptions` | `boolean` | `true` | Add descriptions to the statistics |
+| `per_text` | `array[string]` | `[]` | Statistics «group.key» (`verse.meter`, `readability.consensus_grade`), up to 10, for every text of the query link in `path`: the response is a table of texts instead of the groups |
 
 ## Groups { #groups }
 
@@ -251,3 +252,5 @@ A key for each requested group and `warnings`. A statistic of a group is an obje
 | `count` | `integer` | For the officialese markers of the `style` group: the number of occurrences |
 | `found` | `object` | For the officialese markers of the `style` group: the words and phrases found with their frequencies, up to the 20 most frequent |
 | `description` | `string` | What the statistic computes; absent with `descriptions=false` |
+
+With `per_text` the response has the keys `per_text` and `warnings`. In `per_text`: `stats` - the requested statistics, `rows` - a row per text with the link `path`, the title `title` and the values of the statistics by the keys «group.key», `summary` - a summary of every statistic: for numbers the number of texts `n`, the mean `mean`, the smallest `min` and the greatest `max`, for strings (the meter) - `n` and the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) - `n` and the summed frequencies `totals`, up to the 20 most frequent. For a text where the group does not give the statistic (the `level_*` features without norms of the stage) the value is `null`. The warnings come once each with the number of texts that have them, and the differing numbers of the texts in them as a range («Слов в тексте: 10-96»).

@@ -17,6 +17,7 @@ from .settings import Settings
 INTERRUPTED = 130
 HTTP_HOST = "127.0.0.1"
 HTTP_PORT = 8000
+MAX_PORT = 65535
 DICTIONARIES = ("freq2011", "stress_dict")
 # Сообщения argparse, которые может получить команда; остальные печатаются как есть
 ARGPARSE_ERRORS = (
@@ -127,7 +128,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         "частотный словарь Ляшевской и Шарова freq2011 (0,5 МБ) для группы lexical и "
         "инструмента keyness и словарь ударений Козиева stress_dict (11 МБ) для группы verse "
         "и графика rhythm инструмента visualize, на диске около 85 МБ. Наборы данных для "
-        "find_texts скачиваются по имени: " + ", ".join(DATASETS),
+        "find_texts скачиваются по имени, на диске набор занимает от 1 МБ до 90 МБ "
+        "(russian_literature): " + ", ".join(DATASETS),
     )
     download_parser.add_argument(
         "data",
@@ -141,6 +143,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         help="скачать заново, даже если данные уже скачаны",
     )
     args = parser.parse_args(argv)
+    if not 1 <= args.port <= MAX_PORT:
+        parser.error(f"аргумент --port: порт {args.port} вне диапазона 1-{MAX_PORT}")
     try:
         Settings.from_env()
     except ValueError as error:
