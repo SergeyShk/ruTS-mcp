@@ -43,6 +43,7 @@ dependencies = [
     "fastmcp>=4,<5",
     "platformdirs>=4",
     "ruts[viz]>=1.0,<1.1",
+    "rumorph>=0.8,<0.9",
 ]
 
 [project.scripts]

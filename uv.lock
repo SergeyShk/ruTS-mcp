@@ -3270,6 +3270,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastmcp" },
     { name = "platformdirs" },
+    { name = "rumorph" },
     { name = "ruts", extra = ["viz"] },
 ]
 
@@ -3309,6 +3310,7 @@ test = [
 requires-dist = [
     { name = "fastmcp", specifier = ">=4,<5" },
     { name = "platformdirs", specifier = ">=4" },
+    { name = "rumorph", specifier = ">=0.8,<0.9" },
     { name = "ruts", extras = ["viz"], specifier = ">=1.0,<1.1" },
 ]
 

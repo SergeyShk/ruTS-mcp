@@ -176,8 +176,10 @@ def keyness(
     with ruts_errors():
         try:
             found = search(min_freq=min_freq, top_n=top_n)
-        # Слова текста-эталона проверены выше: пустым бывает только текст без статей словаря
+        # Со словарем пустым бывает только текст без его статей; с эталоном - N-граммы короче n
         except SourceError:
+            if n_words is not None:
+                raise
             raise ToolError(
                 "Со словарем сравниваются только слова из кириллических букв, а в тексте их "
                 "нет: числа и латиница отбрасываются; эталоном может быть другой текст "
@@ -185,8 +187,7 @@ def keyness(
             ) from None
         rare = not found and min_freq > 1 and search(top_n=1)
         if n_words is None:
-            # Число сравниваемых слов: ipm_target - частота на миллион слов текста; положительное
-            # ключевое слово есть всегда и встречается в тексте
+            # ipm_target - на миллион сравниваемых слов; положительное ключевое слово есть всегда
             counted = next((item for item in found if item.freq_target), None)
             counted = counted or ruts_keyness(target, source, top_n=1)[0]
             n_words = round(counted.freq_target / counted.ipm_target * 1_000_000)

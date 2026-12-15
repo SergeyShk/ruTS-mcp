@@ -1,5 +1,6 @@
 from collections import Counter
 from collections.abc import Sequence
+from functools import cache
 from itertools import chain, islice
 from math import log2
 from typing import TYPE_CHECKING, Annotated, Any, Literal
@@ -14,6 +15,7 @@ from .language import language_warnings
 
 if TYPE_CHECKING:
     from anyts.corpus.dispersion import Dispersion
+    from rumorph import Analyzer
 
 CollocationMeasure = Literal[
     "logdice", "mi", "mi3", "t_score", "dice", "log_likelihood", "npmi", "min_sensitivity"
@@ -77,7 +79,7 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
         lemmatize (bool): Заменить слова леммами ruMorph в контексте предложения
 
     Вывод:
-        list[tuple[str]]: Слова каждого предложения со словами по порядку
+        list[tuple[str]]: Слова каждого предложения по порядку
 
     Пример использования:
         >>> sentence_words("Коты спят. Тов. Иванов ушёл.", lemmatize=True)
@@ -118,39 +120,28 @@ def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = ""
     return warnings
 
 
-def query_forms(texts: Sequence[str], lemmatize: bool) -> tuple[str, ...]:
-    """
-    Словоформы текстов для one_word: лемму слова запроса нужно искать по ним
+@cache
+def morph() -> "Analyzer":
+    """Анализатор ruMorph для разборов слова запроса"""
+    from rumorph import Analyzer
 
-    Аргументы:
-        texts (list[str]): Тексты
-        lemmatize (bool): Сравниваются ли леммы; без них словоформы не нужны
-
-    Вывод:
-        tuple[str]: Словоформы текстов подряд (text_words без лемм) или пустой кортеж
-    """
-    if not lemmatize:
-        return ()
-    return tuple(chain.from_iterable(text_words(text, lemmatize=False) for text in texts))
+    return Analyzer()
 
 
-def one_word(
-    word: str, lemmatize: bool, forms: Sequence[str] = (), lemmas: Sequence[str] = ()
-) -> str:
+def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
     """
     Слово запроса в том виде, в каком сравниваются слова текста (text_words)
 
     Описание:
-        У слова запроса нет контекста, поэтому лемма берется из текста: самая
-        частая из лемм, которые эта словоформа получает в тексте, а если среди них
-        есть сама словоформа - она («село», а не «сесть»). Словоформа, которой
-        в тексте нет, получает лемму ruMorph без контекста
+        У слова запроса нет контекста. Если сама словоформа - лемма одного из ее
+        разборов и есть в словах текста words, берется она («село», а не «сесть»),
+        иначе - самая частая в тексте из лемм разборов («стали» в тексте «нож
+        из стали» - сталь), а без них - лемма первого разбора
 
     Аргументы:
         word (str): Слово, переданное инструменту
         lemmatize (bool): Заменить слово леммой ruMorph
-        forms (list[str]): Словоформы текста (text_words без лемм)
-        lemmas (list[str]): Их леммы (text_words с леммами)
+        words (list[str]): Слова текста (text_words)
 
     Вывод:
         str: Слово в нижнем регистре или его лемма
@@ -159,19 +150,24 @@ def one_word(
         ToolError: Если в строке не одно слово
 
     Пример использования:
-        >>> one_word("стали", True), one_word("стали", True, ["из", "стали"], ["из", "сталь"])
+        >>> one_word("стали", lemmatize=True), one_word("стали", True, ["нож", "из", "сталь"])
         ('стать', 'сталь')
     """
     found = text_words(word, lemmatize)
     if len(found) != 1:
         raise ToolError(f"Нужно одно слово, получено {word!r}")
-    if not lemmatize:
+    if not lemmatize or not words:
         return found[0]
+    counts = Counter(words)
     (form,) = text_words(word, lemmatize=False)
-    counts = Counter(lemma for other, lemma in zip(forms, lemmas, strict=True) if other == form)
-    if form in counts:
+    known = [
+        lemma
+        for analysis in morph().analyze(form)
+        if counts[lemma := analysis.lemma.lower().replace("ё", "е")]
+    ]
+    if form in known:
         return form
-    return max(counts, key=counts.__getitem__) if counts else found[0]
+    return max(known, key=counts.__getitem__) if known else found[0]
 
 
 def kwic(
@@ -284,8 +280,7 @@ def collocations(
         words = tuple(chain.from_iterable(by_text))
         node_word = None
         if node is not None:
-            forms = query_forms([source.text for source in sources], lemmatize)
-            node_word = one_word(node, lemmatize, forms, words)
+            node_word = one_word(node, lemmatize, words)
         found = ruts_collocations(
             by_text,
             window=window,
@@ -377,8 +372,7 @@ def dispersion(
         table = ruts_dispersion(sequence, parts=sizes)
         if words:
             by_word = {item.word: item for item in table}
-            forms = query_forms([source.text for source in sources], lemmatize)
-            targets = dict.fromkeys(one_word(word, lemmatize, forms, sequence) for word in words)
+            targets = dict.fromkeys(one_word(word, lemmatize, sequence) for word in words)
             found = [
                 by_word.get(target) or ruts_dispersion(sequence, parts=sizes, word=target)[0]
                 for target in targets

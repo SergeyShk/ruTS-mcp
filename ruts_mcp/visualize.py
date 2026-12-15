@@ -10,7 +10,7 @@ from fastmcp.utilities.types import Image
 from pydantic import Field
 
 from .analysis import clean, plural
-from .corpus import dispersion_warnings, one_word, query_forms, text_words
+from .corpus import dispersion_warnings, one_word, text_words
 from .data import STRESS_DICT_TITLE, missing_warning, stress_dict
 from .errors import ruts_errors
 from .groups.diversity import DIVERSITY_STATS, length_warnings
@@ -103,8 +103,7 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
     if not words:
         raise ToolError("Для chart=dispersion задайте слова в words")
     sequence = text_words(text, lemmatize=True)
-    forms = query_forms([text], lemmatize=True)
-    targets = list(dict.fromkeys(one_word(word, True, forms, sequence) for word in words))
+    targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
     found = [dispersion(sequence, parts=DISPERSION_PARTS, word=target)[0] for target in targets]
     lines = [
         f"{item.word}: {plural(item.freq, OCCURRENCE_FORMS)}, DP {clean(item.dp)}"

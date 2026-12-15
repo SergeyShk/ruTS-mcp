@@ -452,6 +452,12 @@ def test_keyness_reference_errors(text, reference, message):
         keyness(text, reference=reference)
 
 
+def test_keyness_short_ngrams():
+    """Ошибка ruTS о N-граммах с эталоном не подменяется сообщением о словаре"""
+    with pytest.raises(ToolError, match=r"^В источнике данных нет N-грамм"):
+        keyness("Привет.", reference=CAT, n=2)
+
+
 def test_keyness_paths(tmp_path):
     text, reference = tmp_path / "text.txt", tmp_path / "reference.txt"
     text.write_text(REFERENCE, encoding="utf-8")
