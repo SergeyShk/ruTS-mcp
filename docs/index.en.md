@@ -114,7 +114,7 @@ Asked "what reader is this text written for?", the agent calls `analyze_text` wi
       "readability": {
         "consensus_grade": {"value": 25.5, "interpretation": "аспирантура (старше 22 лет)"},
         "flesch_kincaid_grade": {"value": 28.06, "interpretation": "аспирантура (старше 22 лет)"},
-        "flesch_reading_easy": {"value": -39.95, "interpretation": "выпускник университета"},
+        "flesch_reading_ease": {"value": -39.95, "interpretation": "выпускник университета"},
         "coleman_liau_index": {"value": 22.87, "interpretation": "аспирантура (старше 22 лет)"},
         "smog_index": {"value": 26.57, "interpretation": "аспирантура (старше 22 лет)"},
         "automated_readability_index": {"value": 26.31, "interpretation": "аспирантура (старше 22 лет)"},

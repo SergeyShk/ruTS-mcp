@@ -1,7 +1,9 @@
 from pathlib import Path
 from typing import get_args
 
+import pandas as pd
 import pytest
+import ruts.corpus
 from anyts.constants import G2_CRITICAL_VALUES, KEYNESS_MEASURES as CORE_KEYNESS_MEASURES
 from fastmcp.exceptions import ToolError
 from ruts.corpus import compare_corpora, keyness as ruts_keyness, text_features
@@ -36,7 +38,7 @@ def rows(keywords):
 def test_keyness_dictionary(dicts):
     """Эталон по умолчанию - частотный словарь: словоформы приводятся к его леммам"""
     result = keyness(CAT, min_freq=1)
-    expected = ruts_keyness(text_words(CAT, lemmatize=False), FreqDict(dicts), top_n=20)
+    expected = ruts_keyness(CAT, FreqDict(data_dir=dicts), top_n=20)
     assert result["n_words"] == 8
     assert result["reference"] == "частотный словарь Ляшевской и Шарова (НКРЯ, 92 млн слов)"
     assert result["keywords"] == rows(expected)
@@ -177,10 +179,32 @@ def test_compare_texts_ties(chekhov):
     ]
     assert relative == sorted(relative, reverse=True)
     assert result["warnings"][-1].startswith(
-        "Еще 111 признаков с тем же модулем дельты Клиффа 1.0 - за пределами top_n"
+        "Еще 108 признаков с тем же модулем дельты Клиффа 1.0 - за пределами top_n"
     )
     everything = compare_texts([chekhov], [PUSHKIN * 12], window=100, top_n=200)
     assert not any(item.startswith("Еще ") for item in everything["warnings"])
+
+
+def test_compare_texts_significant_first(chekhov, monkeypatch):
+    """Значимые признаки идут первыми, как у ruTS: редкий признак со случайно большой дельтой
+    не обгоняет их, а признак без статистик - в конце"""
+    table = pd.DataFrame(
+        {
+            "n_texts_A": 2,
+            "n_texts_B": 2,
+            "mean_A": [1.0, 1.0, 1.0, 1.0],
+            "mean_B": [2.0, 2.0, 2.0, 2.0],
+            "median_diff": [-1.0, -1.0, -1.0, float("nan")],
+            "ci_low": float("nan"),
+            "ci_high": float("nan"),
+            "cliff_delta": [-1.0, 0.5, -0.8, float("nan")],
+            "p_holm": [1.0, 0.02, 0.01, float("nan")],
+        },
+        index=["rare", "weak", "strong", "empty"],
+    )
+    monkeypatch.setattr(ruts.corpus, "compare_corpora", lambda *args, **kwargs: table)
+    result = compare_texts([chekhov] * 2, [chekhov] * 2, window=100)
+    assert [item["feature"] for item in result["features"]] == ["strong", "weak", "rare", "empty"]
 
 
 def test_compare_texts_single_texts(chekhov):
@@ -361,11 +385,11 @@ def test_keyness_unreachable_entries(pronouns):
 
 def test_keyness_reachable_entries(pronouns):
     """Статья остается, если к ней приводится другая форма: «род» - «родиться», но «рода» - «род»;
-    «его» и «ее» - леммы притяжательных, «значит» и «трудно» - леммы не первого разбора,
-    а «во» и «со» не дает ни одна форма"""
+    «его» и «ее» - леммы притяжательных, а «во», «со» и леммы не первого разбора («значит»,
+    «трудно») не дает ни одна форма"""
     words = [item["word"] for item in keyness("Кот спал.", positive=False, min_freq=1)["keywords"]]
-    assert {"род", "черт", "черта", "она", "его", "ее", "значит", "трудно"} <= set(words)
-    assert not {"во", "со"} & set(words)
+    assert {"род", "черт", "черта", "она", "его", "ее"} <= set(words)
+    assert not {"во", "со", "значит", "трудно"} & set(words)
 
 
 def test_keyness_abbreviations(pronouns):

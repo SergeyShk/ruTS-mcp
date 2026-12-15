@@ -24,14 +24,14 @@ def freq_dict() -> "FreqDict":
     """Частотный словарь ruTS из каталога словарей сервера"""
     from ruts.datasets import FreqDict
 
-    return FreqDict(dicts_dir())
+    return FreqDict(data_dir=dicts_dir())
 
 
 def stress_dict() -> "StressDict":
     """Словарь ударений ruTS из каталога словарей сервера"""
     from ruts.datasets import StressDict
 
-    return StressDict(dicts_dir())
+    return StressDict(data_dir=dicts_dir())
 
 
 def missing_warning(title: str, consequence: str) -> str:

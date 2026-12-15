@@ -181,7 +181,7 @@ def test_dispersion(chekhov):
     sequence = text_words(chekhov, lemmatize=True)
     assert result["n_words"] == len(sequence)
     assert [item["word"] for item in result["words"]] == ["тонкий", "жена", "слон"]
-    expected = ruts_dispersion(sequence, 5, word="тонкий")[0]
+    expected = ruts_dispersion(sequence, parts=5, word="тонкий")[0]
     assert result["words"][0] == {"word": "тонкий", "freq": expected.freq} | {
         field: clean(getattr(expected, field)) for field in DISPERSION_FIELDS
     }

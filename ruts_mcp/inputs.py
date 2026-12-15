@@ -53,6 +53,8 @@ RUTS_MODULES = (
 # Графикам нужен matplotlib: он грузится только при первом вызове visualize; подмодули
 # ruts.visualizers загружаются при первом обращении, поэтому перечислены все нужные
 VISUALIZER_MODULES = (
+    "anyts.visualizers.fingerprinting",
+    "anyts.visualizers.sentences",
     "matplotlib.backends.backend_agg",
     "matplotlib.figure",
     "matplotlib.pyplot",

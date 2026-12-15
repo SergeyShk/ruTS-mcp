@@ -1,6 +1,6 @@
 from collections import Counter
-from collections.abc import Collection, Sequence
-from itertools import chain
+from collections.abc import Sequence
+from itertools import chain, islice
 from math import log2
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
@@ -9,7 +9,7 @@ from pydantic import Field
 
 from .analysis import clean
 from .errors import ruts_errors
-from .inputs import PATH, TEXT, load_ruts, read_source, read_sources
+from .inputs import PATH, TEXT, load_ruts, read_sources
 from .language import language_warnings
 
 if TYPE_CHECKING:
@@ -63,10 +63,9 @@ def text_words(text: str, lemmatize: bool) -> tuple[str, ...]:
         ('кот', 'еще', 'спать', 'на', 'окно')
     """
     from ruts import WordsExtractor
-    from ruts.utils import normalize_yo
 
     words = WordsExtractor(use_lexemes=lemmatize, lowercase=True).extract(text)
-    return tuple(normalize_yo(word) for word in words)
+    return tuple(word.replace("ё", "е") for word in words)
 
 
 def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
@@ -78,59 +77,19 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
         lemmatize (bool): Заменить слова леммами ruMorph в контексте предложения
 
     Вывод:
-        list[tuple[str]]: Слова каждого предложения по порядку
+        list[tuple[str]]: Слова каждого предложения со словами по порядку
 
     Пример использования:
         >>> sentence_words("Коты спят. Тов. Иванов ушёл.", lemmatize=True)
         [('кот', 'спать'), ('товарищ', 'иванов', 'уйти')]
     """
-    from ruts.utils import analyze_sents, iter_text_sents, normalize_yo, strip_marks
+    from ruts import SentsExtractor, WordsExtractor
 
-    # Предложения размечаются один раз: заново разделенное предложение дает другой контекст
-    sents = [sent for _, _, sent in iter_text_sents(strip_marks(text))]
-    return [
-        tuple(
-            normalize_yo((analysis.lemma if lemmatize else word).lower())
-            for word, analysis in sent
-        )
-        for sent in analyze_sents(sents)
-    ]
-
-
-def dictionary_words(text: str, entries: Collection[str]) -> tuple[str, ...]:
-    """
-    Слова текста для сравнения с частотным словарем
-
-    Описание:
-        Леммы ruMorph в контексте предложения в нижнем регистре. Сокращение
-        (первый разбор словоформы с Abbr=Yes) остается словоформой, если у него
-        есть своя статья (млн) или ruMorph его не раскрывает (ссср), а иначе
-        отбрасывается (тов. - товарищ), как у keyness ruTS по словоформам
-
-    Аргументы:
-        text (str): Текст
-        entries (Collection[str]): Статьи частотного словаря
-
-    Вывод:
-        tuple[str]: Слова по порядку
-
-    Пример использования:
-        >>> dictionary_words("Тов. Иванов получил 5 млн руб. в СССР", {"млн"})
-        ('иванов', 'получить', '5', 'млн', 'в', 'ссср')
-    """
-    from ruts import WordsExtractor
-    from ruts.utils import normalize_yo, parse_word
-
-    forms = WordsExtractor(lowercase=True).extract(text)
-    lemmas = WordsExtractor(lowercase=True, use_lexemes=True).extract(text)
-    words = []
-    for form, lemma in zip(forms, lemmas, strict=True):
-        analysis = parse_word(form)
-        if analysis.feats.get("Abbr") != "Yes":
-            words.append(lemma)
-        elif normalize_yo(form) in entries or normalize_yo(analysis.lemma) == normalize_yo(form):
-            words.append(form)
-    return tuple(words)
+    # Леммы - по всему тексту: предложение, разделенное заново, бывает разделено иначе
+    words = iter(text_words(text, lemmatize))
+    forms = WordsExtractor()
+    sizes = [len(forms.extract(sent)) for sent in SentsExtractor().extract(text)]
+    return [tuple(islice(words, size)) for size in sizes if size]
 
 
 def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = "") -> list[str]:
@@ -159,20 +118,39 @@ def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = ""
     return warnings
 
 
-def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
+def query_forms(texts: Sequence[str], lemmatize: bool) -> tuple[str, ...]:
+    """
+    Словоформы текстов для one_word: лемму слова запроса нужно искать по ним
+
+    Аргументы:
+        texts (list[str]): Тексты
+        lemmatize (bool): Сравниваются ли леммы; без них словоформы не нужны
+
+    Вывод:
+        tuple[str]: Словоформы текстов подряд (text_words без лемм) или пустой кортеж
+    """
+    if not lemmatize:
+        return ()
+    return tuple(chain.from_iterable(text_words(text, lemmatize=False) for text in texts))
+
+
+def one_word(
+    word: str, lemmatize: bool, forms: Sequence[str] = (), lemmas: Sequence[str] = ()
+) -> str:
     """
     Слово запроса в том виде, в каком сравниваются слова текста (text_words)
 
     Описание:
-        У слова запроса нет контекста. Если сама словоформа - лемма одного из ее
-        разборов и есть в словах текста words, берется она («село», а не «сесть»),
-        иначе - самая частая в тексте из лемм разборов («стали» в тексте «нож
-        из стали» - сталь), а без них - лемма первого разбора
+        У слова запроса нет контекста, поэтому лемма берется из текста: самая
+        частая из лемм, которые эта словоформа получает в тексте, а если среди них
+        есть сама словоформа - она («село», а не «сесть»). Словоформа, которой
+        в тексте нет, получает лемму ruMorph без контекста
 
     Аргументы:
         word (str): Слово, переданное инструменту
         lemmatize (bool): Заменить слово леммой ruMorph
-        words (list[str]): Слова текста (text_words)
+        forms (list[str]): Словоформы текста (text_words без лемм)
+        lemmas (list[str]): Их леммы (text_words с леммами)
 
     Вывод:
         str: Слово в нижнем регистре или его лемма
@@ -181,26 +159,19 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
         ToolError: Если в строке не одно слово
 
     Пример использования:
-        >>> one_word("стали", lemmatize=True), one_word("стали", True, ["нож", "из", "сталь"])
+        >>> one_word("стали", True), one_word("стали", True, ["из", "стали"], ["из", "сталь"])
         ('стать', 'сталь')
     """
-    from ruts.utils import normalize_yo, parse_all
-
     found = text_words(word, lemmatize)
     if len(found) != 1:
         raise ToolError(f"Нужно одно слово, получено {word!r}")
-    if not lemmatize or not words:
+    if not lemmatize:
         return found[0]
-    counts = Counter(words)
     (form,) = text_words(word, lemmatize=False)
-    known = [
-        lemma
-        for analysis in parse_all(form)
-        if counts[lemma := normalize_yo(analysis.lemma.lower())]
-    ]
-    if form in known:
+    counts = Counter(lemma for other, lemma in zip(forms, lemmas, strict=True) if other == form)
+    if form in counts:
         return form
-    return max(known, key=counts.__getitem__) if known else found[0]
+    return max(counts, key=counts.__getitem__) if counts else found[0]
 
 
 def kwic(
@@ -232,7 +203,7 @@ def kwic(
         lines = [
             (source, line)
             for source in sources
-            for line in ruts_kwic(source.text, keyword, window, by_lemma)
+            for line in ruts_kwic(source.text, keyword, window=window, by_lemma=by_lemma)
         ]
     matches: list[dict[str, str]] = []
     size = 0
@@ -299,19 +270,31 @@ def collocations(
 ) -> dict[str, Any]:
     """Найти коллокации текста - пары слов, которые встречаются вместе чаще, чем случайно.
 
-    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node; side - только слова перед ним или после него). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы ruMorph берутся в контексте предложения. Тексты ссылки-запроса ruts://datasets/...?<фильтры> идут подряд, и на стыке двух текстов пары составляются из слов обоих: сочетаемость внутри одного текста точнее по ссылке на него.
+    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node; side - только слова перед ним или после него). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы ruMorph берутся в контексте предложения. Тексты ссылки-запроса ruts://datasets/...?<фильтры> просматриваются по отдельности: пара не составляется из слов двух текстов.
 
     В результате "n_words" - число слов текста, "measure" - мера и как ее читать, "collocations" - пары по убыванию меры: левое слово "left", правое "right", их частоты "freq_left" и "freq_right", частота пары "freq_pair" и значение меры "score". freq_pair - число пар позиций, где правое слово стоит в окне после левого: слово, повторенное в окне, дает несколько пар, поэтому freq_pair бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Ключ "warnings" - предупреждения: текст не на русском языке, слова node нет в тексте, пар с такой частотой нет.
     """
     load_ruts()
     from ruts.corpus import collocations as ruts_collocations
 
-    text = read_source(text, path)
-    warnings = language_warnings(text)
+    sources = read_sources(text, path)
+    warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ruts_errors():
-        words = text_words(text, lemmatize)
-        node_word = None if node is None else one_word(node, lemmatize, words)
-        found = ruts_collocations(words, window, measure, min_freq, node_word, top_n, side)
+        by_text = [text_words(source.text, lemmatize) for source in sources]
+        words = tuple(chain.from_iterable(by_text))
+        node_word = None
+        if node is not None:
+            forms = query_forms([source.text for source in sources], lemmatize)
+            node_word = one_word(node, lemmatize, forms, words)
+        found = ruts_collocations(
+            by_text,
+            window=window,
+            measure=measure,
+            min_freq=min_freq,
+            node=node_word,
+            top_n=top_n,
+            side=side,
+        )
     if node is not None and node_word not in words:
         shown = node_word if node_word == node.strip().lower() else f"{node} ({node_word})"
         warnings.append(f"Слова нет в тексте: {shown}")
@@ -391,12 +374,13 @@ def dispersion(
         sizes: int | list[int] = parts
         if len(sources) > 1:
             sizes = [len(items) for items in by_text if items]
-        table = ruts_dispersion(sequence, sizes)
+        table = ruts_dispersion(sequence, parts=sizes)
         if words:
             by_word = {item.word: item for item in table}
-            targets = dict.fromkeys(one_word(word, lemmatize, sequence) for word in words)
+            forms = query_forms([source.text for source in sources], lemmatize)
+            targets = dict.fromkeys(one_word(word, lemmatize, forms, sequence) for word in words)
             found = [
-                by_word.get(target) or ruts_dispersion(sequence, sizes, word=target)[0]
+                by_word.get(target) or ruts_dispersion(sequence, parts=sizes, word=target)[0]
                 for target in targets
             ]
         else:

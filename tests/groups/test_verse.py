@@ -20,7 +20,7 @@ METER_STATS = "meter, n_feet, p_deviations, p_pyrrhics"
 
 def test_verse_group(dicts):
     stats, warnings = verse_group(Analysis(PUSHKIN))
-    vs = VerseStats(PUSHKIN, stress_dict=StressDict(dicts))
+    vs = VerseStats(PUSHKIN, stress_dict=StressDict(data_dir=dicts))
     assert set(VERSE_NOTES) == set(VERSE_STATS_DESC)
     assert {name: item["value"] for name, item in stats.items()} == {
         name: clean(value) for name, value in vs.get_stats().items()
@@ -38,7 +38,7 @@ def test_verse_stress_marks(dicts):
     """Знак ударения в тексте важнее словаря: «прави́л» - мужское окончание строки"""
     marked = PUSHKIN.replace("правил", "прави\u0301л")
     stats, _ = verse_group(Analysis(prepare_text(marked)))
-    vs = VerseStats(marked, stress_dict=StressDict(dicts))
+    vs = VerseStats(marked, stress_dict=StressDict(data_dir=dicts))
     assert stats["p_masculine"]["value"] == clean(vs.p_masculine) == 0.75
     assert stats["rhyme_schemes"]["value"] == {"-A-A": 1}
 

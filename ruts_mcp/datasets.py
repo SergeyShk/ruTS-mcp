@@ -1,4 +1,3 @@
-import importlib
 import inspect
 import os
 from collections import Counter
@@ -38,7 +37,7 @@ DATASETS = {
     ),
     "poetry_corpus": (
         "PoetryCorpus",
-        "16 694 стихотворения 195 авторов XVIII-XX веков (Apache-2.0): автор, название, годы, "
+        "16 405 стихотворений 194 авторов XVIII-XX веков (Apache-2.0): автор, название, годы, "
         "темы; стиховедение и сравнение поэтов. Строфы в текстах не размечены: n_stanzas "
         "и схемы рифмовки по строфам группы verse по ним не читаются",
     ),
@@ -66,9 +65,7 @@ FILTERS = (
 INT_FILTERS = ("grade", "volume", "year", "year_from", "year_to", "min_len", "max_len")
 # Знаки, которые разбирает parse_qsl; кириллица и пробелы остаются как есть, чтобы ссылку читал агент
 QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "+": "%2B"})
-HIDDEN_FIELDS = ("text", "file")
-# Фильтр сервера, а не ruTS: подстрока названия есть не у всех наборов ruTS
-TITLE_FIELDS = ("title", "subject")
+HIDDEN_FIELDS = ("text", "file", "id")
 STANZA_WARNING = (
     "В текстах poetry_corpus строфы не размечены: n_stanzas и rhyme_schemes группы verse видят "
     "стихотворение одной строфой, а не его строфы"
@@ -92,13 +89,13 @@ def open_dataset(name: str) -> "Dataset":
     """
     from ruts import datasets
 
-    dataset: Dataset = getattr(datasets, DATASETS[name][0])(texts_dir())
+    dataset: Dataset = getattr(datasets, DATASETS[name][0])(data_dir=texts_dir())
     return dataset
 
 
 def dataset_filters(name: str) -> list[str]:
     """
-    Фильтры find_texts, которые есть у набора: фильтры ruTS и title сервера
+    Фильтры find_texts, которые есть у набора ruTS
 
     Аргументы:
         name (str): Набор данных
@@ -107,21 +104,21 @@ def dataset_filters(name: str) -> list[str]:
         list[str]: Фильтры в порядке параметров find_texts
     """
     parameters = inspect.signature(open_dataset(name).get_records).parameters
-    return [key for key in FILTERS if key in parameters or key == "title"]
+    return [key for key in FILTERS if key in parameters]
 
 
 def text_types(name: str) -> list[str]:
     """
-    Допустимые типы текстов набора (TEXT_TYPES ruTS)
+    Типы текстов набора - значения поля type его записей
 
     Аргументы:
         name (str): Набор данных
 
     Вывод:
-        list[str]: Типы текстов; пусто, если фильтра text_type у набора нет
+        list[str]: Типы по убыванию числа текстов; пусто, если типов у набора нет
     """
-    module = importlib.import_module(f"ruts.datasets.{name}")
-    return list(getattr(module, "TEXT_TYPES", ()))
+    types = Counter(record["type"] for record in dataset_records(name) if record.get("type"))
+    return [value for value, _ in types.most_common()]
 
 
 def is_downloaded(name: str) -> bool:
@@ -193,28 +190,9 @@ def _records(name: str, directory: Path) -> tuple[dict[str, Any], ...]:
     return tuple(open_dataset(name).get_records())
 
 
-def record_key(record: dict[str, Any]) -> Any:
-    """
-    Ключ записи, по которому запись фильтра ruTS находится среди всех записей набора
-
-    Аргументы:
-        record (dict[str, Any]): Запись ruTS
-
-    Вывод:
-        Any: Файл записи, а у корпуса поэзии без файлов - автор, название и текст
-    """
-    return record.get("file") or (record.get("author"), record.get("title"), record["text"])
-
-
-def record_title(record: dict[str, Any]) -> str:
-    """Название записи: title у поэзии и литературы, subject у остальных наборов"""
-    return str(next((record[field] for field in TITLE_FIELDS if record.get(field)), ""))
-
-
 def fold(value: str) -> str:
     """
-    Строка для сравнения подстрок: нижний регистр, е вместо ё, обычный дефис вместо
-    неразрывного, как в названиях StalinWorks
+    Строка для сравнения подстрок: нижний регистр и е вместо ё
 
     Аргументы:
         value (str): Строка
@@ -223,20 +201,15 @@ def fold(value: str) -> str:
         str: Строка для сравнения
 
     Пример использования:
-        >>> fold("Социал‑Демократия Ёлки")
-        'социал-демократия елки'
+        >>> fold("Ёлкин")
+        'елкин'
     """
-    return value.lower().replace("ё", "е").replace("\u2011", "-")
+    return value.lower().replace("ё", "е")
 
 
 def find_records(name: str, filters: dict[str, Any]) -> list[int]:
     """
-    Номера записей набора, которые проходят фильтры
-
-    Описание:
-        Фильтры, кроме title, применяет get_records ruTS; title - подстрока названия
-        записи. Запись, текст которой без учета пробелов, переводов строк и регистра
-        повторяет текст уже взятой записи (в корпусе поэзии их 288), пропускается
+    Номера записей набора, которые проходят фильтры get_records ruTS
 
     Аргументы:
         name (str): Набор данных
@@ -260,23 +233,9 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
             f"У набора {name} нет типа текстов {filters['text_type']!r}; есть: "
             f"{', '.join(text_types(name))}"
         )
-    records = dataset_records(name)
-    index = {record_key(record): number for number, record in enumerate(records)}
-    ruts_filters = {key: value for key, value in filters.items() if key != "title"}
+    index = {record["id"]: number for number, record in enumerate(dataset_records(name))}
     with ruts_errors():
-        found = [
-            index[record_key(record)] for record in open_dataset(name).get_records(**ruts_filters)
-        ]
-    title = fold(filters.get("title", ""))
-    seen: set[str] = set()
-    numbers = []
-    for number in found:
-        # Повтор бывает с другими переносами строк и регистром: «Синий май» Есенина
-        text = " ".join(str(records[number]["text"]).lower().split())
-        if title in fold(record_title(records[number])) and text not in seen:
-            seen.add(text)
-            numbers.append(number)
-    return numbers
+        return [index[record["id"]] for record in open_dataset(name).get_records(**filters)]
 
 
 def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
@@ -440,7 +399,7 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
             )
         if part is not None and not 1 <= part <= len(pieces):
             raise ToolError(f"{label}: у текста {uri} частей {len(pieces)}, а не {part}")
-        title = record_title(record)
+        title = str(record["title"])
         if part is None:
             return [Source(text, uri, title)]
         return [Source(pieces[part - 1], uri, f"{title}, часть {part} из {len(pieces)}")]
@@ -459,7 +418,7 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
         )
     check_length(length, label)
     return [
-        Source(str(records[n]["text"]), record_link(name, n), record_title(records[n]))
+        Source(str(records[n]["text"]), record_link(name, n), str(records[n]["title"]))
         for n in found
     ]
 
@@ -535,7 +494,7 @@ def find_texts(
 ) -> dict[str, Any]:
     """Найти тексты в наборах данных ruTS и получить ссылки на них для других инструментов.
 
-    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты: analyze_text и collocations считают их одним текстом (analyze_text с per_text - таблицу статистик по каждому тексту), kwic, dispersion и keyness тексты различают, в a_paths и b_paths compare_texts это отдельные тексты корпуса. Текст длиннее лимита сервера берется по частям: "path" с ?part=<k>, k от 1 до "parts". Текст, который повторяет уже найденный, пропускается. Тип текста text_type - точное значение из списка набора, ошибка его называет. Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 694 стихотворения 195 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
+    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты: analyze_text считает их одним текстом (с per_text - таблицу статистик по каждому тексту), kwic, collocations, dispersion и keyness тексты различают, в a_paths и b_paths compare_texts это отдельные тексты корпуса. Текст длиннее лимита сервера берется по частям: "path" с ?part=<k>, k от 1 до "parts". Тип текста text_type - точное значение из списка набора, ошибка его называет. Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 405 стихотворений 194 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
 
     В результате "dataset" - набор, "n_found" - сколько текстов нашлось, "query" - ссылка на все найденные тексты, "query_chars" - их длина вместе в символах, "max_text_length" - лимит сервера на текст, "texts" - limit текстов после первых offset: ссылка "path", поля записи набора (автор, название, годы, жанр, класс), длина "n_chars" в символах, а у текста длиннее лимита - число частей "parts". Ключ "warnings" - подсказки, если ничего не нашлось (темы и разделы набора, авторы с той же фамилией), и сколько текстов осталось за страницей.
     """

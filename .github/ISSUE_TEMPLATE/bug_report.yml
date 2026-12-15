@@ -21,7 +21,7 @@ body:
     attributes:
       label: Версии ruTS-mcp и ruTS
       description: "`ruts-mcp --version` (или `uvx ruts-mcp --version`)"
-      placeholder: "ruts-mcp 0.1.0, ruts 0.15.0"
+      placeholder: "ruts-mcp X.Y.Z, ruts X.Y.Z"
     validations:
       required: true
   - type: input

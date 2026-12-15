@@ -65,7 +65,7 @@ def test_dispersion(chekhov):
     assert lines[:2] == ["тонкий: 6 вхождений, DP 0.5", "вокзал: 2 вхождения, DP 0.9"]
     assert lines[3:] == dispersion_warnings(
         [
-            ruts_dispersion(text_words(chekhov, True), 10, word=word)[0]
+            ruts_dispersion(text_words(chekhov, True), parts=10, word=word)[0]
             for word in ("тонкий", "вокзал", "слон")
         ],
         10,

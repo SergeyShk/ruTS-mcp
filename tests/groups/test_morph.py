@@ -1,9 +1,9 @@
 import pytest
 from ruts import MorphStats
-from ruts.constants import MORPHOLOGY_MARKERS_DESC, MORPHOLOGY_STATS_DESC
+from ruts.constants import MORPHOLOGY_MARKERS_BASE, MORPHOLOGY_MARKERS_DESC, MORPHOLOGY_STATS_DESC
 
 from ruts_mcp.analysis import Analysis, clean
-from ruts_mcp.groups.morph import morph_group
+from ruts_mcp.groups.morph import MARKER_BASES, morph_group
 
 
 def test_morph_group(chekhov):
@@ -48,6 +48,13 @@ def test_morph_undefined_by_base(text, bases):
         f"в тексте нет {base}, от которых считается доля" for base in bases
     ]
     assert (stats["p_infinitive"]["value"] is None) == ("форм глагола" in bases)
+
+
+def test_marker_bases():
+    """У каждой базы долей форм глагола ruTS есть название для предупреждения"""
+    assert set(MARKER_BASES) == set(MORPHOLOGY_MARKERS_BASE.values())
+    for name, base in MORPHOLOGY_MARKERS_BASE.items():
+        assert MORPHOLOGY_MARKERS_DESC[name].endswith(f"среди {MARKER_BASES[base]}")
 
 
 def test_morph_without_verbs():
