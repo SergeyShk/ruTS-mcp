@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Dataset texts - ruTS-mcp" />
+<meta property="og:description" content="MCP server for ruTS: statistics of Russian texts as tools for LLM agents" />
+<meta property="og:image" content="https://sergeyshk.github.io/ruTS-mcp/assets/images/social/en/tools/find_texts.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/ruTS-mcp/en/tools/find_texts/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Dataset texts - ruTS-mcp" />
+<meta property="twitter:description" content="MCP server for ruTS: statistics of Russian texts as tools for LLM agents" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/ruTS-mcp/assets/images/social/en/tools/find_texts.png" />
+</head>
   
   
     
@@ -979,7 +992,7 @@
 <h1 id="dataset-texts">Dataset texts<a class="headerlink" href="#dataset-texts" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">text_type</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">volume</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
-<p>A search for texts in the ruTS datasets: a reference for <a href="../keyness/"><code>keyness</code></a> and <a href="../compare_texts/"><code>compare_texts</code></a> or a sample for <a href="../analyze_text/"><code>analyze_text</code></a> without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to <code>path</code>, <code>reference_path</code>, <code>a_paths</code> and <code>b_paths</code> of any tool instead of a file path. The link <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;</code> is one text. The query link <code>ruts://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> is all the texts found. <a href="../analyze_text/"><code>analyze_text</code></a> and <a href="../collocations/"><code>collocations</code></a> take them as one text, and <code>analyze_text</code> with <code>per_text</code> gives a table of statistics for every text with a summary over the corpus. <a href="../kwic/"><code>kwic</code></a>, <a href="../dispersion/"><code>dispersion</code></a> and <a href="../keyness/"><code>keyness</code></a> tell the texts apart: a concordance line names its text, the texts are the parts of the dispersion, phrases do not run from one text into another. In <code>a_paths</code> and <code>b_paths</code> of <a href="../compare_texts/"><code>compare_texts</code></a> they are separate texts of the corpus. The length of the texts together - <code>query_chars</code> in the response - is limited by the server limit on a text <code>max_text_length</code>. A text longer than the limit (a novel of <code>russian_literature</code>) is taken in parts: the response gives its number of parts <code>parts</code>, and the link to a part is <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;?part=&lt;k&gt;</code>.</p>
+<p>A search for texts in the ruTS datasets: a reference for <a href="../keyness/"><code>keyness</code></a> and <a href="../compare_texts/"><code>compare_texts</code></a> or a sample for <a href="../analyze_text/"><code>analyze_text</code></a> without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to <code>path</code>, <code>reference_path</code>, <code>a_paths</code> and <code>b_paths</code> of any tool instead of a file path. The link <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;</code> is one text. The query link <code>ruts://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> is all the texts found. <a href="../analyze_text/"><code>analyze_text</code></a> takes them as one text, and with <code>per_text</code> gives a table of statistics for every text with a summary over the corpus. <a href="../kwic/"><code>kwic</code></a>, <a href="../collocations/"><code>collocations</code></a>, <a href="../dispersion/"><code>dispersion</code></a> and <a href="../keyness/"><code>keyness</code></a> tell the texts apart: a concordance line names its text, pairs and phrases do not run from one text into another, the texts are the parts of the dispersion. In <code>a_paths</code> and <code>b_paths</code> of <a href="../compare_texts/"><code>compare_texts</code></a> they are separate texts of the corpus. The length of the texts together - <code>query_chars</code> in the response - is limited by the server limit on a text <code>max_text_length</code>. A text longer than the limit (a novel of <code>russian_literature</code>) is taken in parts: the response gives its number of parts <code>parts</code>, and the link to a part is <code>ruts://datasets/&lt;dataset&gt;/&lt;number&gt;?part=&lt;k&gt;</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1010,7 +1023,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>poetry_corpus</code></td>
-<td style="text-align: left;">16,694 poems by 195 poets of the 18th-20th centuries</td>
+<td style="text-align: left;">16,405 poems by 194 poets of the 18th-20th centuries</td>
 <td style="text-align: left;"><code>author</code>, <code>theme</code>, <code>year_from</code>, <code>year_to</code></td>
 <td style="text-align: left;">26 MB</td>
 </tr>
@@ -1022,7 +1035,7 @@
 </tr>
 </tbody>
 </table>
-<p>All datasets have the title filter <code>title</code> - a part of the title ignoring case and ё - and the length filters <code>min_len</code> and <code>max_len</code>. A filter the dataset does not have gives an error listing the available ones. <code>text_type</code> is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. A text that repeats one already found (there are 288 of them in <code>poetry_corpus</code>) is left out of the response. If nothing is found, <code>warnings</code> names the themes or sections of the dataset and the authors with the same surname; <code>offset</code> gives the next page of the response. The stanzas are not marked in the texts of <code>poetry_corpus</code>, and the <code>verse</code> group sees a poem as one stanza: the <code>analyze_text</code> response warns about it. The descriptions of the datasets and their licenses are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/">Datasets</a>.</p>
+<p>All datasets have the title filter <code>title</code> - a part of the title ignoring case and ё - and the length filters <code>min_len</code> and <code>max_len</code>. A filter the dataset does not have gives an error listing the available ones. <code>text_type</code> is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. If nothing is found, <code>warnings</code> names the themes or sections of the dataset and the authors with the same surname; <code>offset</code> gives the next page of the response. The stanzas are not marked in the texts of <code>poetry_corpus</code>, and the <code>verse</code> group sees a poem as one stanza: the <code>analyze_text</code> response warns about it. The descriptions of the datasets and their licenses are on the ruTS page <a href="https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/">Datasets</a>.</p>
 <p>The datasets are not part of the package or of the Docker image. A dataset is downloaded by <code>ruts-mcp download &lt;dataset&gt;</code> (several datasets separated by spaces), and the <a href="../../resources/#resources"><code>ruts://datasets</code></a> resource shows what is downloaded. How to mount datasets into the image is described in <a href="../../installation/#http">Server over HTTP</a>.</p>
 <p>Errors are the <a href="../#errors">ones common to the tools</a>, a dataset not downloaded, a filter the dataset does not have and a wrong filter value.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
@@ -1244,7 +1257,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

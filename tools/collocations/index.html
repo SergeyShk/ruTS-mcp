@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Коллокации - ruTS-mcp" />
+<meta property="og:description" content="MCP-сервер для ruTS: статистики русского текста как инструменты для LLM-агентов" />
+<meta property="og:image" content="https://sergeyshk.github.io/ruTS-mcp/assets/images/social/tools/collocations.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/ruTS-mcp/tools/collocations/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Коллокации - ruTS-mcp" />
+<meta property="twitter:description" content="MCP-сервер для ruTS: статистики русского текста как инструменты для LLM-агентов" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/ruTS-mcp/assets/images/social/tools/collocations.png" />
+</head>
   
   
     
@@ -980,7 +993,7 @@
 <div class="signature highlight"><pre><span></span><code><span class="n">collocations</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"logdice"</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
 <p>Коллокации - пары слов, которые встречаются вместе чаще, чем случайно: устойчивые сочетания, термины, сочетаемость слова (<code>node</code>). Пара упорядочена: правое слово стоит не дальше <code>window</code> слов после левого. С <code>lemmatize</code> сравниваются леммы в контексте предложения: «точка зрения» и «точки зрения» - одна пара, а у слова <code>node</code> берется та из его лемм, что встречается в тексте («стали» в «нож из стали» - сталь). Определения и формулы мер - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/corpus/collocations/">Коллокации</a>.</p>
-<p>Частота пары <code>freq_pair</code> - число пар позиций, где правое слово стоит в окне после левого. Слово, повторенное в окне, дает несколько пар, поэтому <code>freq_pair</code> бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Тексты <a href="../find_texts/">ссылки-запроса</a> идут подряд, и на стыке двух текстов пары составляются из слов обоих: сочетаемость внутри одного текста точнее по ссылке на него.</p>
+<p>Частота пары <code>freq_pair</code> - число пар позиций, где правое слово стоит в окне после левого. Слово, повторенное в окне, дает несколько пар, поэтому <code>freq_pair</code> бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Тексты <a href="../find_texts/">ссылки-запроса</a> просматриваются по отдельности: пара не составляется из слов двух текстов.</p>
 <p>Ошибки - <a href="../#errors">общие для инструментов</a>, текст без слов, <code>node</code> не из одного слова и <code>side</code> без <code>node</code>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
@@ -1185,7 +1198,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   
