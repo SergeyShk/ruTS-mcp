@@ -1,6 +1,6 @@
 [project]
 name = "ruts-mcp"
-version = "0.2.0"
+version = "0.3.0.dev1"
 description = "MCP server for ruTS: statistics of Russian texts as tools for LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,7 +42,8 @@ classifiers = [
 dependencies = [
     "fastmcp>=4,<5",
     "platformdirs>=4",
-    "ruts>=0.23,<0.24",
+    "ruts[viz]>=1.0,<1.1",
+    "rumorph>=0.8,<0.9",
 ]
 
 [project.scripts]
@@ -73,7 +74,7 @@ test = [
 lint = ["mypy>=1.14", "pre-commit>=4.0", "ruff>=0.9"]
 docs = [
     "mkdocs>=1.6",
-    "mkdocs-material>=9.5",
+    "mkdocs-material[imaging]>=9.5",
     "mkdocs-static-i18n>=1.2",
     "pymdown-extensions>=10.0",
 ]

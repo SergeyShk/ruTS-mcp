@@ -115,7 +115,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `window` | `integer` | Window size; `null` - whole texts |
 | `n_windows` | `object` | Number of windows in A and B |
 | `n_texts` | `object` | Number of texts in A and B |
-| `features` | `array[object]` | Features by descending absolute Cliff's delta, with equal deltas by the relative difference of medians, with the fields below |
+| `features` | `array[object]` | Features by descending absolute Cliff's delta, the significant ones (`p_holm` < 0.05) first, with equal deltas by the relative difference of medians, with the fields below |
 | `warnings` | `array[string]` | A corpus is not in Russian, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
 
 | Feature field | Description |

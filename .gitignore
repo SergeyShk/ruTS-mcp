@@ -18,6 +18,7 @@ coverage.xml
 .ruff_cache
 
 # Documentation
+.cache
 site/
 
 # Editors and OS

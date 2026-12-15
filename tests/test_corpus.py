@@ -181,7 +181,7 @@ def test_dispersion(chekhov):
     sequence = text_words(chekhov, lemmatize=True)
     assert result["n_words"] == len(sequence)
     assert [item["word"] for item in result["words"]] == ["тонкий", "жена", "слон"]
-    expected = ruts_dispersion(sequence, 5, word="тонкий")[0]
+    expected = ruts_dispersion(sequence, parts=5, word="тонкий")[0]
     assert result["words"][0] == {"word": "тонкий", "freq": expected.freq} | {
         field: clean(getattr(expected, field)) for field in DISPERSION_FIELDS
     }
@@ -218,6 +218,9 @@ def test_query_lemma_in_text():
     assert collocations(text, node="стали", min_freq=1)["warnings"] == []
     found = dispersion(text, words=["стали"], parts=2)["words"][0]
     assert (found["word"], found["freq"]) == ("сталь", 2)
+    # Словоформы запроса в тексте нет: лемма - из ее разборов
+    other = "Сталь крепкая. Сталью режут металл. Сталь дорогая."
+    assert collocations(other, node="стали", min_freq=1)["warnings"] == []
     # Словоформа запроса - сама лемма и есть в тексте: она важнее более частой леммы
     village = "Село стояло у реки. Дед сел на лавку, бабка села рядом, внуки сели у печи."
     assert dispersion(village, words=["село"], parts=2)["words"][0]["word"] == "село"

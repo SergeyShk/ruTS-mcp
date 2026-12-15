@@ -105,7 +105,7 @@ def diversity_group(analysis: Analysis) -> GroupResult:
     ds = DiversityStats(analysis.text)
     values = ds.get_stats()
     params = {
-        "window": ds.window_len,
+        "window": ds.mattr_window_len,
         "threshold": str(ds.mtld_threshold).replace(".", ","),
         "sample": ds.hdd_sample_size,
         "burst_freq": BURSTINESS_MIN_FREQ,

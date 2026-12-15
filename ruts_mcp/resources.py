@@ -109,9 +109,9 @@ def readability_scales() -> str:
         "понимания текста; у простых текстов оно бывает ниже нуля. Число округляется "
         "арифметически (6,5 - до 7) и читается по таблице:",
         "\n".join(grades),
-        f"## {READABILITY_STATS_DESC['flesch_reading_easy']}",
+        f"## {READABILITY_STATS_DESC['flesch_reading_ease']}",
         "Номинально от 0 до 100, чем выше, тем легче текст:",
-        scale_table("Уровень", ReadabilityStats.level_scales["flesch_reading_easy"]),
+        scale_table("Уровень", ReadabilityStats.level_scales["flesch_reading_ease"]),
         f"## {READABILITY_STATS_DESC['lix']}",
         scale_table("Тексты", ReadabilityStats.level_scales["lix"]),
         f"## {READABILITY_STATS_DESC['rix']}",

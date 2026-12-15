@@ -22,8 +22,8 @@ def test_diversity_parameters(chekhov):
     """Описания называют параметры мер, с которыми посчитаны значения"""
     stats, _ = diversity_group(Analysis(chekhov))
     ds = DiversityStats(chekhov)
-    assert f"окне из {ds.window_len} слов" in stats["mattr"]["description"]
-    assert f"отрезкам из {ds.window_len} слов" in stats["msttr"]["description"]
+    assert f"окне из {ds.mattr_window_len} слов" in stats["mattr"]["description"]
+    assert f"отрезкам из {ds.mattr_window_len} слов" in stats["msttr"]["description"]
     assert "падает до 0,72 (MTLD)" in stats["mtld"]["description"]
     assert f"выборки из {ds.hdd_sample_size} слов" in stats["hdd"]["description"]
     assert f"встреченных от {BURSTINESS_MIN_FREQ} раз" in stats["burstiness"]["description"]

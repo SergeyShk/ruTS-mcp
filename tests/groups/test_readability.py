@@ -1,5 +1,5 @@
 from ruts import BasicStats, ReadabilityStats
-from ruts.constants import LEVEL_NORMS_DESC, READABILITY_STATS_DESC
+from ruts.constants import READABILITY_STATS_DESC
 from ruts.readability_stats import describe_level_norm, level_features
 
 from ruts_mcp.analysis import NO_WORDS_WARNING, Analysis, Options, clean
@@ -29,7 +29,7 @@ def test_readability_group():
         assert item.get("interpretation") == rs.describe(name)
     assert stats["consensus_grade"]["interpretation"] == "1-3-й класс (6-8 лет)"
     # Индекс Флеша 87.17 - 6-й класс, RIX 2.0 - 6-й класс, LIX 28.33 - ниже 30
-    assert stats["flesch_reading_easy"]["interpretation"] == "6-й класс"
+    assert stats["flesch_reading_ease"]["interpretation"] == "6-й класс"
     assert stats["rix"]["interpretation"] == "6-й класс"
     assert stats["lix"]["interpretation"] == "очень простые тексты, детские книги"
     assert "interpretation" not in stats["matskovsky_index"]
@@ -71,12 +71,14 @@ def test_readability_warnings(chekhov):
 
 
 def test_level_norms(chekhov):
-    """Признаки ruTS читаются по нормам ступени сводного класса художественных текстов"""
+    """Признаки ruTS читаются по нормам ступени сводного класса художественных текстов,
+    а сам сводный класс без класса читателя с ними не сравнивается"""
     stats, _ = readability_group(Analysis(chekhov))
     grade = stats["consensus_grade"]["value"]
     features = level_features(chekhov)
+    del features["consensus_grade"]
     assert [name for name in stats if name.startswith("level_")] == [
-        f"level_{name}" for name in LEVEL_NORMS_DESC
+        f"level_{name}" for name in features
     ]
     for name, value in features.items():
         item = stats[f"level_{name}"]
@@ -97,6 +99,10 @@ def test_level_norms_reader(chekhov):
     assert (
         "ступени класса читателя (4-6-й класс (9-11 лет), учебные тексты)"
         in (stats["level_mtld"]["description"])
+    )
+    assert stats["level_consensus_grade"]["value"] == stats["consensus_grade"]["value"]
+    assert stats["level_consensus_grade"]["interpretation"] == describe_level_norm(
+        "consensus_grade", stats["consensus_grade"]["value"], 5, genre="textbook"
     )
     assert warnings == []
     stats, warnings = readability_group(Analysis(chekhov, Options(reader_grade=8)))

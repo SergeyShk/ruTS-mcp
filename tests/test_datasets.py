@@ -3,6 +3,7 @@ import sys
 import pytest
 from fastmcp.exceptions import ToolError
 
+from ruts_mcp import datasets
 from ruts_mcp.compare import compare_texts, keyness
 from ruts_mcp.datasets import (
     DATASETS,
@@ -30,11 +31,11 @@ def test_find_texts(texts_by_grade):
     assert result["query"] == "ruts://datasets/texts_by_grade?grade=1&min_len=100"
     first, second = result["texts"]
     assert first["path"].startswith("ruts://datasets/texts_by_grade/")
-    assert first["subject"] == "Текст 1-3"
-    assert "text" not in first and "file" not in first
+    assert first["title"] == "Текст 1-3"
+    assert not {"text", "file", "id"} & set(first)
     assert first["n_chars"] == len(read_file(first["path"]))
     assert result["query_chars"] == len(read_file(result["query"])) - 2 * (result["n_found"] - 1)
-    assert second["subject"] == "Текст 1-4"
+    assert second["title"] == "Текст 1-4"
 
 
 def test_query_text(texts_by_grade):
@@ -135,7 +136,7 @@ def test_text_type(monkeypatch, texts_by_grade):
 def test_query_limit(texts_by_grade, monkeypatch):
     """Лимит длины проверяется до склейки, и ошибка советует сузить запрос"""
     monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", "100")
-    with pytest.raises(ToolError, match=r"текстов: 15, символов: \d+ при лимите 100; сузьте"):
+    with pytest.raises(ToolError, match=r"текстов: 68, символов: \d+ при лимите 100; сузьте"):
         read_file("ruts://datasets/texts_by_grade")
 
 
@@ -150,10 +151,12 @@ def test_compare_query_texts(texts_by_grade):
     assert result["n_texts"] == {"a": 15, "b": 15}
 
 
-def test_text_types():
-    """Типы текстов - TEXT_TYPES ruTS у наборов с фильтром text_type"""
-    assert "Доклад" in text_types("stalin_works")
-    assert "Рассказ" in text_types("sov_chrest_lit")
+def test_text_types(monkeypatch):
+    """Типы текстов - значения поля type записей по убыванию числа текстов"""
+    records = ({"type": "Сказка"}, {"type": "Рассказ"}, {"type": "Рассказ"}, {"title": "Парус"})
+    monkeypatch.setattr(datasets, "dataset_records", lambda name: records)
+    assert text_types("sov_chrest_lit") == ["Рассказ", "Сказка"]
+    monkeypatch.setattr(datasets, "dataset_records", lambda name: records[3:])
     assert text_types("poetry_corpus") == []
 
 
@@ -168,18 +171,20 @@ def test_title_filter(poetry_corpus, texts_by_grade):
     assert find_texts("texts_by_grade", title="текст 11-1")["n_found"] == 7
 
 
-def test_duplicate_texts(poetry_corpus, texts_by_grade):
-    """Текст, который повторяет уже найденный под другим названием, пропускается, в том числе
-    с другими пробелами, переводами строк и регистром"""
-    assert find_texts("poetry_corpus", author="Пушкин")["n_found"] == 2
-    assert find_texts("poetry_corpus", title="Мороз")["texts"][0]["path"].endswith("/3")
-    assert find_texts("texts_by_grade")["n_found"] == 15
+def test_merged_repeats(poetry_corpus):
+    """Повтор текста ruTS сливает с первой записью, и номера ссылок идут по записям ruTS"""
+    result = find_texts("poetry_corpus", author="Пушкин")
+    assert [item["path"] for item in result["texts"]] == [
+        "ruts://datasets/poetry_corpus/0",
+        "ruts://datasets/poetry_corpus/2",
+    ]
+    assert find_texts("poetry_corpus", title="Мороз")["n_found"] == 0
 
 
 def test_offset(texts_by_grade):
     """offset листает найденное, предупреждение говорит, сколько осталось"""
     result = find_texts("texts_by_grade", grade=11, limit=4, offset=4)
-    assert [item["subject"] for item in result["texts"]] == [f"Текст 11-{n}" for n in range(5, 9)]
+    assert [item["title"] for item in result["texts"]] == [f"Текст 11-{n}" for n in range(5, 9)]
     assert result["warnings"] == ["Найдено текстов: 15, показаны 5-8; следующие дает offset=8"]
     assert find_texts("texts_by_grade", grade=11, offset=12)["warnings"] == []
     result = find_texts("texts_by_grade", grade=11, offset=20)

@@ -92,7 +92,7 @@ def sentence_lengths_plot(text: str, words: Sequence[str]) -> Plot:
     # Скользящее среднее ruTS рисует, только если предложений не меньше окна
     if len(lengths) >= window:
         summary += f"; линия - скользящее среднее по {window} предложениям"
-    return lambda ax: sentence_lengths_plot(lengths, window, ax=ax), [summary]
+    return lambda ax: sentence_lengths_plot(lengths, window=window, ax=ax), [summary]
 
 
 def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
@@ -104,7 +104,7 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
         raise ToolError("Для chart=dispersion задайте слова в words")
     sequence = text_words(text, lemmatize=True)
     targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
-    found = [dispersion(sequence, DISPERSION_PARTS, word=target)[0] for target in targets]
+    found = [dispersion(sequence, parts=DISPERSION_PARTS, word=target)[0] for target in targets]
     lines = [
         f"{item.word}: {plural(item.freq, OCCURRENCE_FORMS)}, DP {clean(item.dp)}"
         for item in found
@@ -124,7 +124,7 @@ def fingerprinting_plot(text: str, words: Sequence[str]) -> Plot:
     from ruts.visualizers import fingerprinting
 
     ds = DiversityStats(text)
-    segment = ds.window_len
+    segment = ds.mattr_window_len
 
     def draw(ax: "Axes") -> None:
         fingerprinting([list(ds.words)], segment_len=segment, ax=ax)

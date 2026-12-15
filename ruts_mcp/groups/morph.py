@@ -3,6 +3,13 @@ from typing import Any
 
 from ..analysis import Analysis, GroupResult, clean, stat, undefined_warnings
 
+# Формы, среди которых считаются доли форм глагола (MORPHOLOGY_MARKERS_BASE ruTS)
+MARKER_BASES = {
+    "finite_forms": "личных форм",
+    "verb_forms": "форм глагола",
+    "aspect_forms": "форм глагола с видом",
+}
+
 
 def morph_group(analysis: Analysis) -> GroupResult:
     """
@@ -14,8 +21,8 @@ def morph_group(analysis: Analysis) -> GroupResult:
         значением по убыванию, с подписями значений из ruTS, доля - от всех
         слов; слова, у которых признак не определен, не считаются. Доли форм
         глагола - get_markers; доля без форм, от которых она считается (база
-        из описания ruTS: личные формы, формы глагола, формы с видом),
-        отдается как None и перечисляется в предупреждении
+        ruTS: личные формы, формы глагола, формы с видом), отдается как None
+        и перечисляется в предупреждении
 
     Аргументы:
         analysis (Analysis): Текст и настройки
@@ -35,7 +42,11 @@ def morph_group(analysis: Analysis) -> GroupResult:
         (None, 3)
     """
     from ruts import MorphStats
-    from ruts.constants import MORPHOLOGY_MARKERS_DESC, MORPHOLOGY_STATS_DESC
+    from ruts.constants import (
+        MORPHOLOGY_MARKERS_BASE,
+        MORPHOLOGY_MARKERS_DESC,
+        MORPHOLOGY_STATS_DESC,
+    )
 
     ms = MorphStats(analysis.text)
     n_words = len(ms.words)
@@ -56,7 +67,7 @@ def morph_group(analysis: Analysis) -> GroupResult:
     for name, share in ms.get_markers().items():
         description = MORPHOLOGY_MARKERS_DESC[name]
         result[name] = stat(share, f"{description}, доля от 0 до 1")
-        by_base[description.split(" среди ")[-1]][name] = result[name]
+        by_base[MARKER_BASES[MORPHOLOGY_MARKERS_BASE[name]]][name] = result[name]
     warnings = [
         warning
         for base, markers in by_base.items()

@@ -149,7 +149,7 @@ def test_per_text_links(texts_by_grade):
         len(
             analyze_text(path="ruts://datasets/texts_by_grade", per_text=names)["per_text"]["rows"]
         )
-        == 15
+        == 68
     )
     (row,) = analyze_text(path="ruts://datasets/texts_by_grade/0", per_text=names)["per_text"][
         "rows"
