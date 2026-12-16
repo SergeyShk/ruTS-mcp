@@ -260,10 +260,13 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
             names = ", ".join(f"«{value}»" for value, _ in values.most_common() if value)
             hints.append(f"Значения {key} в наборе {name} (подстрока любого подходит): {names}")
     if "author" in filters:
-        # Фамилия - самое длинное слово запроса, с которым в наборе есть авторы: «Алексей Толстой»
         words = str(filters["author"]).replace(".", " ").split()
+        authors_words = [str(r.get("author", "")).replace(".", " ").split() for r in records]
+        last = {fold(author[-1]) for author in authors_words if author}
+        # Фамилия - слово запроса, которым кончается имя автора набора, иначе самое длинное
         for surname in sorted(
-            (fold(word) for word in words if len(word) > 2), key=len, reverse=True
+            (fold(word) for word in words if len(word) > 2),
+            key=lambda word: (word not in last, -len(word)),
         ):
             authors = sorted(
                 {str(r["author"]) for r in records if surname in fold(str(r.get("author", "")))}
