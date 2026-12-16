@@ -10,9 +10,9 @@ A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md)
 | :------ | :--------------- | :------ | :------ |
 | `texts_by_grade` | 68 texts labelled with a school grade or university year (Plain Russian Language) | `grade` | 1 MB |
 | `sov_chrest_lit` | 179 texts of the «Родная речь» reader for grade 1 | `author`, `category`, `text_type`, `grade`, `year` | 1 MB |
-| `stalin_works` | 1243 texts of the complete works of J.V. Stalin | `text_type`, `volume`, `year` | 19 MB |
+| `stalin_works` | 1243 texts of the complete works of J.V. Stalin | `text_type`, `volume`, `year` | 15 MB |
 | `poetry_corpus` | 16,405 poems by 194 poets of the 18th-20th centuries | `author`, `theme`, `year_from`, `year_to` | 26 MB |
-| `russian_literature` | 373 works by 12 classics of the 19th - early 20th century | `author`, `genre`, `year_from`, `year_to` | 90 MB |
+| `russian_literature` | 373 works by 12 classics of the 19th - early 20th century | `author`, `genre`, `year_from`, `year_to` | 67 MB |
 
 All datasets have the title filter `title` - a part of the title ignoring case and ё - and the length filters `min_len` and `max_len`. A filter the dataset does not have gives an error listing the available ones. `text_type` is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. If nothing is found, `warnings` names the themes or sections of the dataset and the authors with the same surname; `offset` gives the next page of the response. The stanzas are not marked in the texts of `poetry_corpus`, and the `verse` group sees a poem as one stanza: the `analyze_text` response warns about it. The descriptions of the datasets and their licenses are on the ruTS page [Datasets](https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/).
 
@@ -25,7 +25,7 @@ Errors are the [ones common to the tools](index.md#errors), a dataset not downlo
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `dataset` | `string` | - | Dataset: `texts_by_grade`, `sov_chrest_lit`, `stalin_works`, `poetry_corpus`, `russian_literature` |
-| `author` | `string` | `null` | Author, a part of the name ignoring case and ё |
+| `author` | `string` | `null` | Author, whole words of the name in any order, an initial standing for a word, ignoring case and ё: «Л. Толстой» finds Лев Толстой, «Толст» finds nobody |
 | `genre` | `string` | `null` | Genre of `russian_literature`: `prose`, `poems`, `publicism`, `drama` |
 | `theme` | `string` | `null` | Theme of `poetry_corpus`: «О любви», «Военные», «О природе» |
 | `category` | `string` | `null` | Section of `sov_chrest_lit`: «Весна», «Зима» |

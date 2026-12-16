@@ -202,6 +202,11 @@ def test_empty_hints(poetry_corpus):
     ]
     assert find_texts("poetry_corpus", theme="природа")["warnings"] == result["warnings"][:1]
     assert find_texts("poetry_corpus", author="Шекспир")["warnings"] == []
+    # Слова одной длины: фамилия - то, которым кончается имя автора набора, а не имя Михаил
+    assert (
+        find_texts("poetry_corpus", author="Михаил Пушкин")["warnings"] == result["warnings"][1:]
+    )
+    assert find_texts("poetry_corpus", author="А. Шекспир")["warnings"] == []
 
 
 def test_text_parts(texts_by_grade, monkeypatch):

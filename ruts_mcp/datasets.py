@@ -260,18 +260,20 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
             names = ", ".join(f"«{value}»" for value, _ in values.most_common() if value)
             hints.append(f"Значения {key} в наборе {name} (подстрока любого подходит): {names}")
     if "author" in filters:
-        # Фамилия - самое длинное слово запроса: «А. С. Пушкин», «Пушкин А.С.», «Лев Толстой»
         words = str(filters["author"]).replace(".", " ").split()
-        surname = fold(max(words, key=len, default=""))
-        authors = sorted(
-            {
-                str(r["author"])
-                for r in records
-                if surname and surname in fold(str(r.get("author", "")))
-            }
-        )
-        if authors:
-            hints.append(f"Авторы набора {name} с «{surname}»: {', '.join(authors)}")
+        authors_words = [str(r.get("author", "")).replace(".", " ").split() for r in records]
+        last = {fold(author[-1]) for author in authors_words if author}
+        # Фамилия - слово запроса, которым кончается имя автора набора, иначе самое длинное
+        for surname in sorted(
+            (fold(word) for word in words if len(word) > 2),
+            key=lambda word: (word not in last, -len(word)),
+        ):
+            authors = sorted(
+                {str(r["author"]) for r in records if surname in fold(str(r.get("author", "")))}
+            )
+            if authors:
+                hints.append(f"Авторы набора {name} с «{surname}»: {', '.join(authors)}")
+                break
     return hints
 
 
@@ -454,7 +456,11 @@ def dataset_text(uri: str, label: str) -> str:
 def find_texts(
     dataset: Annotated[DatasetName, Field(description="Набор данных ruTS")],
     author: Annotated[
-        str | None, Field(description="Автор, часть имени без учета регистра и ё")
+        str | None,
+        Field(
+            description="Автор, целые слова имени в любом порядке, инициал вместо слова, без "
+            "учета регистра и ё"
+        ),
     ] = None,
     genre: Annotated[
         str | None,

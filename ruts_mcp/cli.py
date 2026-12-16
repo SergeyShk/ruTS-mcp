@@ -127,8 +127,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         "данных пользователя) словари и наборы текстов ruTS. Без аргументов - оба словаря: "
         "частотный словарь Ляшевской и Шарова freq2011 (0,5 МБ) для группы lexical и "
         "инструмента keyness и словарь ударений Козиева stress_dict (11 МБ) для группы verse "
-        "и графика rhythm инструмента visualize, на диске около 85 МБ. Наборы данных для "
-        "find_texts скачиваются по имени, на диске набор занимает от 1 МБ до 90 МБ "
+        "и графика rhythm инструмента visualize, на диске около 75 МБ. Наборы данных для "
+        "find_texts скачиваются по имени, на диске набор занимает от 1 МБ до 67 МБ "
         "(russian_literature): " + ", ".join(DATASETS),
     )
     download_parser.add_argument(
@@ -180,8 +180,8 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
     Скачивание словарей для групп lexical и verse и наборов данных для find_texts
 
     Описание:
-        Без имен скачиваются оба словаря. Уже скачанное пропускается, если не
-        задан force. Загрузки независимы: ошибка печатается с причиной,
+        Без имен скачиваются оба словаря. Уже скачанное не загружается заново, если
+        не задан force, а архивы прежних версий рядом с ним удаляются. Загрузки независимы: ошибка печатается с причиной,
         и команда завершается с кодом 1 после попытки скачать все. Модель spaCy,
         которую скачивали версии сервера до 0.2.0, удаляется
 
@@ -207,11 +207,10 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
             done = bool(item.filepath)
         else:
             title, item, done = f"Набор данных {name}", open_dataset(name), is_downloaded(name)
-        if done and not force:
-            print(f"{title}: уже скачан")
-            continue
-        print(f"{title}: скачивается...", flush=True)
+        if not done or force:
+            print(f"{title}: скачивается...", flush=True)
         try:
+            # Скачанное download() ruTS не загружает, а удаляет архив, оставленный версиями до 1.0
             item.download(force=force)
         except (RutsError, OSError) as error:
             # Сообщение загрузки ruTS часто уже содержит причину: второй раз ее не печатаем
@@ -220,6 +219,6 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
             print(f"{title}: не удалось скачать - {error}{cause}", file=sys.stderr)
             failed = True
         else:
-            print(f"{title}: скачан")
+            print(f"{title}: {'уже скачан' if done and not force else 'скачан'}")
     if failed:
         sys.exit(1)
