@@ -454,7 +454,11 @@ def dataset_text(uri: str, label: str) -> str:
 def find_texts(
     dataset: Annotated[DatasetName, Field(description="Набор данных ruTS")],
     author: Annotated[
-        str | None, Field(description="Автор, часть имени без учета регистра и ё")
+        str | None,
+        Field(
+            description="Автор, целые слова имени в любом порядке, инициал вместо слова, без "
+            "учета регистра и ё"
+        ),
     ] = None,
     genre: Annotated[
         str | None,

@@ -51,7 +51,7 @@ claude mcp add ruts -- uvx ruts-mcp
 uvx ruts-mcp download
 ```
 
-Наборы текстов ruTS для `find_texts` - стихи, проза классиков, тексты для классов школы - скачиваются той же командой по имени, например `uvx ruts-mcp download poetry_corpus` (от 1 до 90 МБ на диске).
+Наборы текстов ruTS для `find_texts` - стихи, проза классиков, тексты для классов школы - скачиваются той же командой по имени, например `uvx ruts-mcp download poetry_corpus` (от 1 до 67 МБ на диске).
 
 Сервер вместе со [скиллом](https://sergeyshk.github.io/ruTS-mcp/installation/#skill), который подсказывает агенту, как им пользоваться, ставит плагин Claude Code:
 

@@ -51,7 +51,7 @@ The `lexical` and `verse` groups need dictionaries; one command downloads them:
 uvx ruts-mcp download
 ```
 
-The ruTS text datasets for `find_texts` - poems, prose of the classics, texts for school grades - are downloaded by the same command by name, for example `uvx ruts-mcp download poetry_corpus` (from 1 to 90 MB on disk).
+The ruTS text datasets for `find_texts` - poems, prose of the classics, texts for school grades - are downloaded by the same command by name, for example `uvx ruts-mcp download poetry_corpus` (from 1 to 67 MB on disk).
 
 The Claude Code plugin installs the server together with a [skill](https://sergeyshk.github.io/ruTS-mcp/en/installation/#skill) that tells the agent how to use it:
 

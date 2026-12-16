@@ -10,9 +10,9 @@ find_texts(dataset, author=null, genre=null, theme=null, category=null, text_typ
 | :---- | :-------- | :------ | :------- |
 | `texts_by_grade` | 68 текстов с меткой класса школы или курса вуза (Plain Russian Language) | `grade` | 1 МБ |
 | `sov_chrest_lit` | 179 текстов хрестоматии «Родная речь» для 1-го класса | `author`, `category`, `text_type`, `grade`, `year` | 1 МБ |
-| `stalin_works` | 1243 текста полного собрания сочинений И.В. Сталина | `text_type`, `volume`, `year` | 19 МБ |
+| `stalin_works` | 1243 текста полного собрания сочинений И.В. Сталина | `text_type`, `volume`, `year` | 15 МБ |
 | `poetry_corpus` | 16 405 стихотворений 194 поэтов XVIII-XX веков | `author`, `theme`, `year_from`, `year_to` | 26 МБ |
-| `russian_literature` | 373 произведения 12 классиков XIX - начала XX века | `author`, `genre`, `year_from`, `year_to` | 90 МБ |
+| `russian_literature` | 373 произведения 12 классиков XIX - начала XX века | `author`, `genre`, `year_from`, `year_to` | 67 МБ |
 
 У всех наборов есть фильтр названия `title` - часть названия без учета регистра и ё - и фильтры длины `min_len` и `max_len`. Фильтр, которого у набора нет, дает ошибку со списком доступных. `text_type` - точное значение из списка набора («Рассказ», «Доклад»), неверное значение дает ошибку с этим списком. Если ничего не нашлось, `warnings` называет темы или разделы набора и авторов с той же фамилией; следующую страницу ответа дает `offset`. В текстах `poetry_corpus` строфы не размечены, и группа `verse` видит стихотворение одной строфой: ответ `analyze_text` об этом предупреждает. Описания наборов и их лицензии - на странице ruTS [Наборы данных](https://sergeyshk.github.io/ruTS/datasets/sovchlit/).
 
@@ -25,7 +25,7 @@ find_texts(dataset, author=null, genre=null, theme=null, category=null, text_typ
 | Параметр | Тип | По умолчанию | Описание |
 | :------- | :-- | :----------- | :------- |
 | `dataset` | `string` | - | Набор данных: `texts_by_grade`, `sov_chrest_lit`, `stalin_works`, `poetry_corpus`, `russian_literature` |
-| `author` | `string` | `null` | Автор, часть имени без учета регистра и ё |
+| `author` | `string` | `null` | Автор, целые слова имени в любом порядке, инициал вместо слова, без учета регистра и ё: «Л. Толстой» находит Льва Толстого, «Толст» - никого |
 | `genre` | `string` | `null` | Жанр `russian_literature`: `prose`, `poems`, `publicism`, `drama` |
 | `theme` | `string` | `null` | Тема `poetry_corpus`: «О любви», «Военные», «О природе» |
 | `category` | `string` | `null` | Раздел `sov_chrest_lit`: «Весна», «Зима» |
