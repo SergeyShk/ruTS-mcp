@@ -104,7 +104,10 @@ def test_download(downloads, runs, capsys, data_dir):
         "Словарь ударений Козиева: уже скачан",
     ]
     main(["download", "--force"])
+    # Скачанное тоже идет в download(): ruTS удаляет там архивы прежних версий
     assert downloads == [
+        ("FreqDict", False),
+        ("StressDict", False),
         ("FreqDict", False),
         ("StressDict", False),
         ("FreqDict", True),
