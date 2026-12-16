@@ -1135,14 +1135,14 @@
 <td style="text-align: left;">Stress dictionary of Koziev</td>
 <td style="text-align: left;">the <code>verse</code> group, the <code>rhythm</code> chart of <code>visualize</code></td>
 <td style="text-align: left;">11 MB</td>
-<td style="text-align: left;">84 MB</td>
+<td style="text-align: left;">73 MB</td>
 </tr>
 </tbody>
 </table>
 <p>One command downloads both:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ruts-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The text datasets for <a href="../tools/find_texts/"><code>find_texts</code></a> are downloaded by the same command by name, for example <code>uvx ruts-mcp download poetry_corpus</code>; a dataset takes from 1 MB to 90 MB (<code>russian_literature</code>) on disk, the sizes are in the <a href="../tools/find_texts/">table of datasets</a>. The command removes the spaCy model that server versions before 0.2.0 downloaded: syntax no longer needs it. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
+<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The text datasets for <a href="../tools/find_texts/"><code>find_texts</code></a> are downloaded by the same command by name, for example <code>uvx ruts-mcp download poetry_corpus</code>; a dataset takes from 1 MB to 67 MB (<code>russian_literature</code>) on disk, the sizes are in the <a href="../tools/find_texts/">table of datasets</a>. The command removes the spaCy model that server versions before 0.2.0 downloaded (syntax no longer needs it) and the archives that versions before 0.3.0 left next to the data. Without the data a group does not fail: the metrics that need it are not computed, and a warning in the result names this command. Without the dictionary the <code>lexical</code> group still computes the shares of frequency bands, lexical density and the shares of proper nouns and abbreviations. The <a href="../resources/#resources"><code>ruts://data</code></a> resource shows what is downloaded.</p>
 <p>The dictionaries are kept in the user data directory and survive server updates:</p>
 <table>
 <thead>
