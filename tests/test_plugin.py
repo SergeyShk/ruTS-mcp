@@ -1,4 +1,4 @@
-"""Плагин ruts и маркетплейс: манифесты и закрепленная версия сервера"""
+"""Плагин ruts и маркетплейс: манифесты, закрепленная версия сервера и команды установки"""
 
 import json
 import re
@@ -54,3 +54,16 @@ def test_pinned_server():
         assert tuple(map(int, pinned.split("."))) < tuple(map(int, current.groups()))
     else:
         assert pinned == PROJECT["version"]
+
+
+def test_install_commands():
+    marketplace = load(ROOT / ".claude-plugin" / "marketplace.json")
+    (entry,) = marketplace["plugins"]
+    repository = PROJECT["urls"]["Repository"].removeprefix("https://github.com/")
+    commands = (
+        f"```\n/plugin marketplace add {repository}\n"
+        f"/plugin install {entry['name']}@{marketplace['name']}\n```"
+    )
+    pages = ("README.md", "README.en.md", "docs/installation.md", "docs/installation.en.md")
+    for page in (*(ROOT / name for name in pages), PLUGIN / "README.md"):
+        assert commands in page.read_text(encoding="utf-8")

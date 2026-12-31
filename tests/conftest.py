@@ -1,3 +1,4 @@
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ PUSHKIN = """Мой дядя самых честных правил,
 Он уважать себя заставил
 И лучше выдумать не мог."""
 CAT = "Кот сидел на окне и смотрел на птиц"
+FREQ_HEADER = "Lemma\tPoS\tFreq(ipm)\tR\tD\tDoc"
 # Лемма, часть речи, ipm, диапазон R, коэффициент D, число текстов - как в словаре Ляшевской и Шарова
 FREQ_ROWS = (
     ("и", "conj", 35000.0, 100, 98, 30000),
@@ -52,19 +54,26 @@ def dicts(data_dir):
     """Маленькие частотный словарь и словарь ударений в каталоге данных теста"""
     path = data_dir / "dicts"
     path.mkdir(parents=True)
-    freq = ["Lemma\tPoS\tFreq(ipm)\tR\tD\tDoc"] + ["\t".join(map(str, row)) for row in FREQ_ROWS]
+    freq = [FREQ_HEADER] + ["\t".join(map(str, row)) for row in FREQ_ROWS]
     path.joinpath("freqrnc2011.csv").write_text("\n".join(freq) + "\n", encoding="utf-8")
     stress = ["\t".join(row) for row in sorted(STRESS_ROWS)]
     path.joinpath("all_accents.tsv").write_text("\n".join(stress) + "\n", encoding="utf-8")
     return path
 
 
-@pytest.fixture
-def damaged_dict(data_dir):
-    """Усеченный файл частотного словаря: строка без полей ipm, R, D и числа текстов"""
+@pytest.fixture(
+    params=[
+        "",
+        f"{FREQ_HEADER}\nкот\ts\t40.3\t98\t90\t15",
+        f"{FREQ_HEADER}\nкот\ts{chr(0) * 200_000}",
+    ],
+    ids=["empty", "cut row", "zero bytes"],
+)
+def damaged_dict(data_dir, request):
+    """Поврежденный файл частотного словаря"""
     path = data_dir / "dicts"
     path.mkdir(parents=True)
-    path.joinpath("freqrnc2011.csv").write_text("Lemma\tPoS\nкот\ts\n", encoding="utf-8")
+    path.joinpath("freqrnc2011.csv").write_text(request.param, encoding="utf-8")
     return path
 
 
@@ -110,7 +119,35 @@ def poetry_corpus(data_dir):
         for author, title, year, text, theme in items
     )
     path = data_dir / "texts" / FILENAME
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?><items>{xml}</items>', "utf-8")
     yield path
     _records.cache_clear()
+
+
+# Заголовки файлов записей
+RECORD_HEADERS = {
+    "sov_chrest_lit": "Grade: 1\nBook: Родная речь\nYear: 1963\nCategory: Весна\nType: Рассказ\n"
+    "Subject: Кот\nAuthor: -",
+    "stalin_works": "Volume: 1\nYear: 1901\nType: Статья\nTranslation: 0\nSource: -\nSubject: Кот\n"
+    "Topic: -",
+}
+
+
+@pytest.fixture
+def all_datasets(texts_by_grade, poetry_corpus, data_dir, monkeypatch):
+    """Все наборы find_texts: в трех остальных по одной записи в папке"""
+    root = data_dir / "texts"
+    for name, header in RECORD_HEADERS.items():
+        module = import_module(f"ruts.datasets.{name}")
+        folders = dict.fromkeys(module.FILE_COUNTS, 1)
+        monkeypatch.setattr(module, "FILE_COUNTS", folders)
+        for folder in folders:
+            path = root / f"{name}_v{module.VERSION}" / folder / "1"
+            path.parent.mkdir(parents=True)
+            path.write_text(f"{header}\n\n{CAT}.", encoding="utf-8")
+    monkeypatch.setattr("ruts.datasets.russian_literature.TEXT_COUNTS", {"poems/Lermontov": 1})
+    for folder in ("poems/Lermontov", "prose", "publicism"):
+        (root / "russian_literature" / folder).mkdir(parents=True)
+    path = root / "russian_literature" / "poems" / "Lermontov" / "Кот.txt"
+    path.write_text(f"{CAT}.", encoding="utf-8")

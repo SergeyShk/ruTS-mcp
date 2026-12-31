@@ -270,11 +270,17 @@ def test_compare_texts_equal(chekhov):
         "в A - 20, в B - 20. Текста достаточно, и различий между корпусами не найдено"
     )
     short = [PUSHKIN] * 150
-    few_words = compare_texts([chekhov * 9, *short], [chekhov * 17], window=100)
+    few_words = compare_texts([chekhov * 13, *short], [chekhov * 17], window=150)
     few_windows = compare_texts([chekhov * 17], [chekhov * 17], window=250)
-    for less, a in ((few_words, 21), (few_windows, 16)):
+    whole = compare_texts([PUSHKIN * 5] * 25, [PUSHKIN * 5] * 25, whole_texts=True)
+    for less, a, needed in (
+        (few_words, 20, "больше текста"),
+        (few_windows, 16, "больше текста или окно поменьше"),
+        (compare_texts([chekhov * 8], [chekhov * 8]), 2, "больше текста или окно поменьше"),
+        (whole, 25, "больше текстов"),
+    ):
         assert less["n_windows"]["a"] == a
-        expected = "Такой объем не доказывает, что корпуса схожи"
+        expected = f"Такой объем не доказывает, что корпуса схожи: нужно {needed}, а"
         assert any(expected in warning for warning in less["warnings"])
 
 

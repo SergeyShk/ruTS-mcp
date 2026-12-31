@@ -84,6 +84,8 @@ def test_syntax_no_punctuation(chekhov):
     joined = " ".join(re.findall(r"\w+", chekhov))
     stats, warnings = syntax_group(Analysis(joined))
     assert warnings[0].startswith("В предложении в среднем больше 100 слов")
-    names = {"mean_dependency_distance", "tree_depth", "clauses_per_sent", "mean_t_unit_len"}
+    names = {"mean_dependency_distance", "tree_depth", "mean_t_unit_len"}
+    names |= {"words_before_root", "p_complex_sents", "syntax_similarity"}
+    names |= {name for name in stats if name.endswith("_per_sent")}
     assert names < set(warnings[0].names) < set(stats)
     assert not {"p_passive", "noun_verb_ratio", "max_genitive_chain_len"} & set(warnings[0].names)

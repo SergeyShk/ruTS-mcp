@@ -8,7 +8,7 @@ Resources are reference data that a client can attach to a conversation. All of 
 | :-- | :------- |
 | `ruts://scales/readability` | School grade and reader age for the grade formulas, the bands of the Flesch index and LIX, the grades of RIX, the school stage norms for the `level_*` features |
 | `ruts://scales/style` | Norms of SEO services for nausea and water content |
-| `ruts://data` | The data directory and which dictionaries are downloaded |
+| `ruts://data` | The data directory, which dictionaries are downloaded and whether the frequency one is damaged |
 | `ruts://datasets` | The text datasets of ruTS: what they contain, the [`find_texts`](tools/find_texts.md) filters and whether they are downloaded |
 
 In Claude Code a resource is attached by a mention, for example `@ruts:ruts://scales/readability`.
@@ -33,7 +33,7 @@ The arguments of the prompts are optional: without them a prompt takes the text 
 
 The server from the [plugin](installation.md#skill) has another name, and the command is `/mcp__plugin_ruts_ruts__readability_review`.
 
-A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ruts://datasets/...`. The model then passes it to the tools in `path`, and the text does not go through the conversation:
+A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ruts://datasets/...`. The model then passes it to the tools in `path` and opens the file itself for the quotations:
 
 ```text
 /mcp__ruts__verse_review ruts://datasets/poetry_corpus/2

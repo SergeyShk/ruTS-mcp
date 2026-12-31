@@ -158,17 +158,24 @@ def test_quoted_source(quote):
 
 @pytest.mark.parametrize(
     "argument",
-    ["письмо.txt", "./письмо", "@письмо.txt", "письма\\письмо.md", "https://example.org/a"],
+    [
+        "письмо.txt",
+        "./письмо",
+        "@письма/письмо",
+        "письма\\письмо.md",
+        "https://example.org/a",
+        "ru.wikipedia.org/wiki/Кошка",
+    ],
 )
 def test_like_file(argument):
     """Имя файла - не обрезанный клиентом текст: модель ищет его путь"""
     note = LIKE_FILE.format(argument=argument)
-    assert readability_review(argument).endswith(note)
+    assert readability_review(argument).endswith(f"{note} {QUOTES}")
     message = compare_review(argument, "Текст второй.")
-    assert message.endswith(f"\n\nТекст A. {note}\n\nТекст B:\n\nТекст второй.")
+    assert message.endswith(f"\n\nТекст A. {note}\n\n{QUOTES}\n\nТекст B:\n\nТекст второй.")
 
 
-@pytest.mark.parametrize("argument", ["Уважаемый/ая", "г-н/г-жа", "и/или", "т.е."])
+@pytest.mark.parametrize("argument", ["Уважаемый/ая", "г-н/г-жа", "и/или", "т.е.", "@иван"])
 def test_not_file(argument):
     """Первое слово обрезанного письма - не имя файла"""
     assert "пришел неполным" in readability_review(argument)
@@ -179,7 +186,8 @@ def test_compare_like_file():
     note = LIKE_FILE.format(argument="письмо.txt")
     for texts, label, other in ((("письмо.txt", ""), "A", "B"), (("", "письмо.txt"), "B", "A")):
         conversation = COMPARE_ONE_FROM_CONVERSATION.format(label=other)
-        assert compare_review(*texts).endswith(f"Текст {label}. {note}\n\n{conversation}")
+        end = f"Текст {label}. {note}\n\n{conversation}\n\n{QUOTES}"
+        assert compare_review(*texts).endswith(end)
     message = compare_review("письмо.txt", "Мой")
     assert f"Текст A. {note}\n\nАргумент промпта пришел неполным (Мой)" in message
     both = compare_review("a.txt", "b.txt")

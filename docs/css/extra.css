@@ -20,6 +20,11 @@
     white-space: pre-wrap;
 }
 
+/* Имя в узком столбце таблицы не разрывается */
+.md-typeset td code {
+    word-break: normal;
+}
+
 .md-typeset .metric-card {
     border: 0.05rem solid var(--md-default-fg-color--lightest);
     border-radius: 0.2rem;

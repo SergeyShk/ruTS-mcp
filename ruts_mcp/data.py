@@ -1,3 +1,4 @@
+from os import SEEK_END
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -102,21 +103,16 @@ def damaged_warning(title: str, consequence: str) -> str:
 
 def freq_dict_damaged(dictionary: "FreqDict") -> bool:
     """
-    Проверка, что скачанный файл частотного словаря не читается
+    Проверка, что скачанный файл частотного словаря обрывается: целый кончается переводом строки
 
     Аргументы:
         dictionary (FreqDict): Частотный словарь
 
     Вывод:
-        bool: True - файл есть, но поврежден; False - файл читается или не скачан
+        bool: True - файл есть, но оборван; False - файл целый или не скачан
     """
-    from ruts.exceptions import DatasetNotFoundError
-
-    try:
-        _ = dictionary.min_ipm
-    except DatasetNotFoundError:
+    if dictionary.filepath is None:
         return False
-    # Усеченный файл: пустой, без полей в строке или с нечислом в частоте
-    except (ValueError, StopIteration):
-        return True
-    return False
+    with Path(dictionary.filepath).open("rb") as file:
+        file.seek(max(file.seek(0, SEEK_END) - 1, 0))
+        return file.read() != b"\n"

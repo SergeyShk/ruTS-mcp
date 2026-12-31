@@ -49,7 +49,8 @@ DATASETS = {
     "russian_literature": (
         "RussianLiterature",
         "373 произведения 12 классиков XIX - начала XX века (PDDL): проза, поэзия, публицистика, "
-        "драма; атрибуция авторства и сравнение жанров",
+        "драма; атрибуция авторства и сравнение жанров. У части прозы строки перенесены внутри "
+        "абзацев: статистики группы cohesion по абзацам там считаются по строкам",
     ),
 }
 FILTERS = (
@@ -80,6 +81,8 @@ HINT_STOPWORDS = ("без", "для", "или", "как", "над", "под", "�
 HINT_FIELDS = {"author": ("Авторы", "автора"), "title": ("Названия", "названия")}
 # Наименьшая близость слова с опечаткой (Пушкен)
 CLOSE_WORD = 0.8
+# Наименьшая близость имени из нескольких слов целиком
+CLOSE_NAME = 0.7
 WORD = re.compile(r"\w+")
 # Между текстами запроса, которые читаются одним текстом
 SEPARATOR = "\n\n"
@@ -339,8 +342,8 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
     Описание:
         Слова запроса от MIN_HINT_WORD букв, кроме предлогов и союзов (HINT_STOPWORDS),
         сравниваются со словами имен без учета регистра и ё, а если таких слов нет ни в
-        одном имени - с близкими к ним по написанию, когда они есть у каждого слова; имен
-        в подсказке не больше HINT_NAMES, по алфавиту
+        одном имени - с близкими к ним по написанию, когда они есть у каждого слова, или
+        имя сравнивается целиком; имен в подсказке не больше HINT_NAMES, по алфавиту
 
     Аргументы:
         name (str): Набор данных
@@ -372,9 +375,14 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
         close = [get_close_matches(word, known, 1, CLOSE_WORD) for word in words]
         hint = f"В наборе {name} нет {genitive} ни с одним словом «{query}»"
         # У произведения, которого нет в наборе, часто есть слово, близкое к чужому названию
-        if not close or not all(close):
-            return hint
-        return f"{hint}; с близкими по написанию: {matched(set(chain.from_iterable(close)))[1]}"
+        found = ""
+        if close and all(close):
+            found = matched(set(chain.from_iterable(close)))[1]
+        elif len(words) > 1:
+            folded = {fold(item): item for item in names}
+            whole = get_close_matches(fold(query), folded, cutoff=CLOSE_NAME)
+            found = ", ".join(folded[item] for item in whole)
+        return f"{hint}; с близкими по написанию: {found}" if found else hint
     if best == len(words):
         return f"{plural_name} набора {name} со словами «{query}»: {found}"
     return f"В наборе {name} нет {genitive} со всеми словами «{query}»; с частью из них: {found}"

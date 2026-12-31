@@ -40,8 +40,10 @@ LIKE_FILE = (
     "по абсолютному пути в path: найди путь, а если не получается, спроси его у пользователя; "
     "страницу передай ее текстом."
 )
-# письмо.txt, ./письмо, @письмо.txt, https://example.org/a
-FILE_NAME = re.compile(r"(?:@|\.{1,2}[/\\]|https?://)\S+|\S+\.[A-Za-z]\w{1,4}")
+# письмо.txt, ./письмо, @письма/письмо, https://example.org/a, example.org/a
+FILE_NAME = re.compile(
+    r"@\S*[/\\]\S*|(?:\.{1,2}[/\\]|https?://)\S+|(?:[\w-]+\.)+[A-Za-z]{2,}/\S*|\S+\.[A-Za-z]\w{1,4}"
+)
 
 
 def is_text(argument: str) -> bool:
@@ -113,7 +115,7 @@ def source(text: str) -> str:
     if not text.strip():
         return FROM_CONVERSATION
     if FILE_NAME.fullmatch(path):
-        return LIKE_FILE.format(argument=path)
+        return f"{LIKE_FILE.format(argument=path)} {QUOTES}"
     return TRUNCATED.format(arguments=text.strip(), from_conversation=FROM_CONVERSATION)
 
 
@@ -161,6 +163,7 @@ def verse_review(text: str = "") -> str:
 3. Назови метр и число стоп, оцени отклонения от метра и пропуски ударений; если метр не определен, предположи, что это за стих (дольник, акцентный стих, верлибр).
 4. Опиши рифмовку по схемам строф и окончания строк: мужские, женские, дактилические.
 5. Приведи строки, где звуки повторяются. Индексы аллитерации и ассонанса группы phon говорят только о том, собраны ли повторы местами, и только на тексте от 100 слов: что аллитерации в стихотворении нет, из них не следует.
+6. Если ритм стоит показать, вызови visualize с chart = rhythm.
 
 {source(text)}"""
 
@@ -213,7 +216,7 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
         if cut := ", ".join(filter(None, rest.values())):
             missing = TRUNCATED.format(arguments=cut, from_conversation=missing)
         notes.append(missing)
-    if any(map(is_source, given.values())):
+    if files or any(map(is_source, given.values())):
         notes.append(QUOTES)
     texts = "\n\n".join(
         notes
