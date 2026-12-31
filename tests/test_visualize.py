@@ -16,7 +16,8 @@ from ruts.visualizers import sentence_lengths
 from ruts_mcp.corpus import dispersion_warnings, text_words
 from ruts_mcp.data import stress_dict
 from ruts_mcp.groups.diversity import DIVERSITY_STATS, length_warnings
-from ruts_mcp.visualize import PLOTS, Chart, visualize
+from ruts_mcp.groups.verse import ladder_warnings
+from ruts_mcp.visualize import PLOTS, Chart, legend_below, visualize
 from tests.conftest import PUSHKIN
 
 
@@ -153,6 +154,7 @@ def test_rhythm_prose(dicts, chekhov):
     _, _, summary = unpack(visualize("rhythm", text))
     lines = summary.splitlines()
     assert lines[0] == "Строк: 2; метр (meter группы verse): не определен"
+    assert lines[1] == "Строка - ряд слогов, ударные выделены цветом"
     assert lines[2].startswith("Метр не определен: текст не силлабо-тонический")
     assert lines[2].endswith("; картинка показывает ряды слогов без метра")
     assert lines[3:] == [
@@ -160,6 +162,21 @@ def test_rhythm_prose(dicts, chekhov):
     ]
     right = max(map(len, VerseStats(text, stress_dict=stress_dict()).patterns)) + 0.5
     assert axes("rhythm", text).get_xlim()[1] == right
+
+
+def test_rhythm_ladder(dicts, monkeypatch):
+    """О метре, который может быть случайным, предупреждение то же, что у группы verse"""
+    monkeypatch.setattr("ruts_mcp.groups.verse.LADDER_PYRRHICS", 0.1)
+    (warning,) = ladder_warnings(VerseStats(PUSHKIN, stress_dict=stress_dict()))
+    assert unpack(visualize("rhythm", PUSHKIN))[2].splitlines()[2:] == [warning]
+
+
+def test_rhythm_paragraph(dicts):
+    """Метр, найденный в абзаце прозы, - случайный"""
+    text = "Когда не в шутку занемог и лучше выдумать не мог, " * 2
+    lines = unpack(visualize("rhythm", text))[2].splitlines()
+    assert lines[0].startswith("Строк: 1; метр (meter группы verse): ямб")
+    assert lines[-1].endswith("верлибра: 1 из 1; у прозы такой метр случаен")
 
 
 def test_rhythm_dedication(dicts):
@@ -182,24 +199,33 @@ def axes(chart, text, words=()):
     figure = Figure(figsize=(8, 5), dpi=100, layout="constrained")
     ax = figure.subplots()
     draw(ax)
+    legend_below(ax)
     figure.draw_without_rendering()
     return ax
 
 
 def test_zipf_picture(chekhov):
-    """Частоты всех слов по рангу с подгонкой; на небольшой картинке легенда их не закрывает"""
+    """Частоты всех слов по рангу с подгонкой"""
     ax = axes("zipf", chekhov)
     curve, fit = ax.get_lines()
     counts = sorted(Counter(DiversityStats(chekhov).words).values(), reverse=True)
     assert list(curve.get_ydata()) == counts
     assert fit.get_label().startswith("Ципф-Мандельброт")
+
+
+@pytest.mark.parametrize("chart", ["zipf", "heaps", "sentence_lengths", "rhythm"])
+def test_legend(dicts, chekhov, chart):
+    """На небольшой картинке легенда целиком стоит под графиком и осей не сжимает"""
+    ax = axes(chart, chekhov)
     ax.figure.set_size_inches(4, 3)
     ax.figure.draw_without_rendering()
     (legend,) = ax.figure.legends
     extent = legend.get_window_extent()
     assert ax.get_legend() is None
+    assert len(legend.get_texts()) == 2
     assert not extent.overlaps(ax.get_tightbbox())
     assert 0 <= extent.x0 < extent.x1 <= 400
+    assert ax.get_window_extent().width > 250
 
 
 def test_heaps_picture(chekhov):
