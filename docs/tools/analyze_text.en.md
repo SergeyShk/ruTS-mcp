@@ -141,7 +141,7 @@ Sentences, words, syllables, characters, letters, spaces and punctuation marks; 
 
 Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by `readability_preset`, the other formulas do not depend on it. Numbers are not counted as words. On a text shorter than 30 sentences the formulas are unstable, and on a text whose punctuation is lost they mean nothing: the response warns about both.
 
-The `level_*` features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with `reader_grade`, the consensus grade - are compared with the texts of a school stage in ruTS: `norm` holds their quartiles, `stage` and `genre` name the stage and the genre, and the reading is below, within or above the norm of the stage. The stage is that of `reader_grade`, or without it that of the consensus grade, which is too high for textbooks and too low for the texts of the senior grades: the response warns about it. There are no norms for the fiction of grades 7-9 and above grade 11; they do not fit a text shorter than 100 words.
+The `level_*` features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with `reader_grade`, the consensus grade - are compared with the texts of a school stage in ruTS: below, within or above the norm. Without `reader_grade` the stage is that of the consensus grade, which is too high for textbooks and too low for the fiction of the senior grades. The norms do not fit a text shorter than 100 words.
 
 </div>
 
@@ -268,6 +268,6 @@ With `per_text` the response has the keys `per_text` and `warnings`. In `per_tex
 | :---- | :--- | :---------- |
 | `stats` | `array[string]` | The requested statistics |
 | `rows` | `array[object]` | A row per text: the link `path`, the title `title` and the values by the keys «group.key», `null` where the group does not give the statistic; the rows are limited to about 40,000 characters, and a warning tells how many are shown |
-| `summary` | `object` | A summary of every statistic over all the texts: the number of texts `n` and for numbers the mean `mean`, the smallest `min` and the largest `max`, for strings (the meter) the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) the summed frequencies `totals`, up to the 20 most frequent |
+| `summary` | `object` | A summary of every statistic over all the texts: `n` - the number of texts where it is defined, for numbers the mean `mean`, the smallest `min` and the largest `max`, for strings (the meter) the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) the summed frequencies `totals`, up to the 20 most frequent |
 
 A warning that several texts have comes once with the number of the texts, and the differing numbers in it as a range («Предложений в тексте: 1-3, меньше 30... (текстов: 30)»).

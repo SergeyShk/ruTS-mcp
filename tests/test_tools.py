@@ -9,6 +9,8 @@ from ruts.utils import strip_marks
 from ruts_mcp.analysis import NO_WORDS_WARNING, UNDEFINED_PREFIX, Analysis, Options
 from ruts_mcp.compare import compare_texts
 from ruts_mcp.groups import GROUPS
+from ruts_mcp.inputs import read_file
+from ruts_mcp.language import markup_warnings
 from ruts_mcp.tools import analyze_text
 
 TEXT = "Мама мыла раму. Папа читал газету."
@@ -222,6 +224,28 @@ def test_per_text_other_warnings(texts_by_grade, name, shown):
     warnings = analyze_text(path=QUERY, per_text=(name,))["warnings"]
     assert all(any(item.startswith(start) for item in warnings) for start in shown), warnings
     assert bool(warnings) is bool(shown), warnings
+
+
+def test_per_text_no_norms(texts_by_grade):
+    """Статистика, которой нет ни у одного текста по известной причине, - None с предупреждением"""
+    name = "readability.level_mtld"
+    result = analyze_text(path=QUERY, per_text=(name,), reader_grade=8)
+    assert [row[name] for row in result["per_text"]["rows"]] == [None] * 3
+    (warning,) = result["warnings"]
+    assert warning.startswith("Норм ступени 7-9-й класс (12-14 лет) для жанра fiction ")
+    name = "readability.level_consensus_grade"
+    result = analyze_text(path=QUERY, per_text=(name,), norms_genre="textbook")
+    assert result["per_text"]["summary"][name]["n"] == 0
+    assert any("без него нет и level_consensus_grade" in item for item in result["warnings"])
+
+
+def test_per_text_markup(texts_by_grade):
+    """О разметке в тексте говорит и таблица"""
+    path = texts_by_grade / "grade_3" / "1"
+    path.write_text(path.read_text(encoding="utf-8") + "<p>Кот</p> <b>спит</b>", encoding="utf-8")
+    (expected,) = markup_warnings(read_file("ruts://datasets/texts_by_grade?title=Текст 3-1"))
+    warnings = analyze_text(path=QUERY, per_text=("basic.n_words",))["warnings"]
+    assert warnings == [f"{expected} (текстов: 1)"]
 
 
 def test_per_text_dictionary_names(texts_by_grade):

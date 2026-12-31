@@ -84,21 +84,21 @@ def test_readability_no_punctuation():
 
 
 def test_level_norms(chekhov):
-    """С классом читателя признаки ruTS читаются по нормам его ступени"""
-    options = Options(reader_grade=5, norms_genre="fiction")
+    """С классом читателя признаки ruTS читаются по нормам его ступени, а не ступени сводного класса"""
+    options = Options(reader_grade=10, norms_genre="fiction")
     stats, warnings = readability_group(Analysis(chekhov, options))
     levels = norms(stats)
     assert list(levels) == [f"level_{name}" for name in LEVEL_NORMS_DESC]
     for name, value in level_features(chekhov).items():
         item = levels[f"level_{name}"]
         assert item["value"] == clean(value)
-        assert item["interpretation"] == describe_level_norm(name, value, 5)
+        assert item["interpretation"] == describe_level_norm(name, value, 10)
     assert levels["level_words_per_sent"] == {
         "value": 5.854,
         "interpretation": "ниже нормы ступени",
-        "stage": "4-6-й класс (9-11 лет)",
+        "stage": "10-11-й класс (15-16 лет)",
         "genre": "fiction",
-        "norm": [10.1, 14.6],
+        "norm": [15.0, 18.4],
         "description": "Слов в предложении против norm - квартилей текстов школьной ступени "
         "stage жанра genre; числа словами не считаются",
     }
@@ -147,8 +147,11 @@ def test_level_norms_missing(chekhov):
     assert missing.startswith("Норм ступени аспирантура (старше 22 лет) для жанра fiction ")
     assert stage.startswith("Ступень норм взята по сводному классу")
     assert not any("norms_genre не задан" in item for item in others)
-    _, (missing, genre) = readability_group(Analysis(chekhov, Options(reader_grade=8)))
-    assert genre.startswith("norms_genre не задан")
+    _, (missing,) = readability_group(Analysis(chekhov, Options(reader_grade=8)))
+    assert missing.endswith(
+        "признаки level_* не посчитаны; norms_genre не задан, а для учебных текстов (textbook) "
+        "нормы этой ступени есть"
+    )
 
 
 def test_level_norms_undefined_mtld():

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from ruts import SyntaxStats
 from ruts.constants import SYNTAX_STATS_DESC
@@ -74,3 +76,14 @@ def test_syntax_new_metric(monkeypatch):
     monkeypatch.setattr(SyntaxStats, "n_ellipses", 0.5, raising=False)
     stats, _ = syntax_group(Analysis("Мама мыла раму."))
     assert stats["n_ellipses"] == {"value": 0.5, "description": "Эллипсисов на предложение"}
+
+
+def test_syntax_no_punctuation(chekhov):
+    """Без знаков препинания весь текст - одно предложение, и статистики по длине предложения растут с ним"""
+    assert syntax_group(Analysis(chekhov))[1] == []
+    joined = " ".join(re.findall(r"\w+", chekhov))
+    stats, warnings = syntax_group(Analysis(joined))
+    assert warnings[0].startswith("В предложении в среднем больше 100 слов")
+    names = {"mean_dependency_distance", "tree_depth", "clauses_per_sent", "mean_t_unit_len"}
+    assert names < set(warnings[0].names) < set(stats)
+    assert not {"p_passive", "noun_verb_ratio", "max_genitive_chain_len"} & set(warnings[0].names)

@@ -59,18 +59,20 @@ def test_style_undefined(text, undefined):
 
 
 @pytest.mark.parametrize(
-    ("n_words", "expected"),
+    ("n_words", "expected", "about_spam"),
     [
-        (MIN_WORDS - 1, [f"Слов в тексте: {MIN_WORDS - 1}, меньше {MIN_WORDS}."]),
-        (MIN_WORDS, []),
-        (MAX_WORDS, []),
-        (MAX_WORDS + 1, [f"Слов в тексте: {MAX_WORDS + 1}, больше {MAX_WORDS}."]),
+        (MIN_WORDS - 1, [f"Слов в тексте: {MIN_WORDS - 1}, меньше {MIN_WORDS}."], True),
+        (MIN_WORDS, [], None),
+        (MAX_WORDS, [], None),
+        (MAX_WORDS + 1, [f"Слов в тексте: {MAX_WORDS + 1}, больше {MAX_WORDS}."], False),
     ],
 )
-def test_style_length(n_words, expected):
+def test_style_length(n_words, expected, about_spam):
     """Оговорка о нормах сервисов - у текста короче 200 и длиннее 1000 слов"""
     _, warnings = style_group(Analysis("кот пес " * (n_words // 2) + "кот" * (n_words % 2)))
     assert [w[: len(start)] for w, start in zip(warnings, expected, strict=True)] == expected
+    # Норм сервисов у заспамленности нет
+    assert all((w.only(["spam"]) is not None) is about_spam for w in warnings)
 
 
 def test_style_new_metric(monkeypatch):

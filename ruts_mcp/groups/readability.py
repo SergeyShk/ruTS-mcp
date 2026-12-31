@@ -152,10 +152,20 @@ def level_norms_stats(analysis: Analysis, consensus_grade: float, *, n_words: in
     names = [f"level_{name}" for name in LEVEL_NORMS_DESC]
     warnings: list[str] = []
     if norms is None:
+        missing = (
+            f"Норм ступени {stage} для жанра {genre} ({NORMS_GENRES[genre]}) в ruTS нет: "
+            "признаки level_* не посчитаны"
+        )
+        if options.norms_genre is None and level_norms(grade, genre="textbook"):
+            missing += (
+                "; norms_genre не задан, а для учебных текстов (textbook) нормы этой ступени есть"
+            )
+        warnings.append(StatsWarning(missing, names))
+    elif options.norms_genre is None:
         warnings.append(
             StatsWarning(
-                f"Норм ступени {stage} для жанра {genre} ({NORMS_GENRES[genre]}) в ruTS нет: "
-                "признаки level_* не посчитаны",
+                f"norms_genre не задан, и нормы взяты для жанра {genre} ({NORMS_GENRES[genre]}): "
+                "для учебного текста задайте textbook",
                 names,
             )
         )
@@ -163,19 +173,9 @@ def level_norms_stats(analysis: Analysis, consensus_grade: float, *, n_words: in
         warnings.append(
             StatsWarning(
                 "Ступень норм взята по сводному классу, а он учебные тексты завышает "
-                "и тексты старших классов занижает: у читателей ступень может быть другой. "
-                "Задайте reader_grade - класс, для которого написан текст",
-                names,
-            )
-        )
-    # Выше 11-го класса норм нет ни у одного жанра
-    if options.norms_genre is None and any(
-        level_norms(grade, genre=item) for item in NORMS_GENRES
-    ):
-        warnings.append(
-            StatsWarning(
-                f"norms_genre не задан, и нормы взяты для жанра {genre} ({NORMS_GENRES[genre]}): "
-                "для учебного текста задайте textbook",
+                "и художественные тексты старших классов занижает: у читателей ступень может быть "
+                "другой. Задайте reader_grade - класс, для которого написан текст: без него нет и "
+                "level_consensus_grade",
                 names,
             )
         )

@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlsplit
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
+from .analysis import StatsWarning
 from .errors import ruts_errors
 from .inputs import DATASET_SCHEME, Source, check_length, load_ruts
 from .settings import Settings
@@ -66,9 +67,10 @@ INT_FILTERS = ("grade", "volume", "year", "year_from", "year_to", "min_len", "ma
 # Знаки, которые разбирает parse_qsl; кириллица и пробелы остаются как есть, чтобы ссылку читал агент
 QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "+": "%2B"})
 HIDDEN_FIELDS = ("text", "file", "id")
-STANZA_WARNING = (
-    "В текстах poetry_corpus строфы не размечены: n_stanzas и rhyme_schemes группы verse видят "
-    "стихотворение одной строфой, а не его строфы"
+STANZA_WARNING = StatsWarning(
+    "В текстах poetry_corpus строфы не размечены: стихотворение для группы verse - одна строфа, "
+    "и {names} относятся к нему целиком, а не к его строфам",
+    ("n_stanzas", "rhyme_schemes", "p_rhymed"),
 )
 
 
