@@ -8,7 +8,7 @@
 pip install ruts-mcp
 ```
 
-Тогда в конфигурации клиента вместо `uvx ruts-mcp` указывается `ruts-mcp`. Для команды из виртуального окружения нужен полный путь: его выводит `which ruts-mcp` в этом окружении (на Windows - `where ruts-mcp`).
+Тогда в конфигурации клиента вместо `uvx ruts-mcp` указывается `ruts-mcp`. Для команды из виртуального окружения нужен полный путь: его выводит `which ruts-mcp` в этом окружении (на Windows - `where.exe ruts-mcp`; в файле JSON каждая `\` пути удваивается).
 
 ## Подключение к клиенту { #clients }
 
@@ -37,7 +37,7 @@ pip install ruts-mcp
     }
     ```
 
-    После правки перезапустите Claude Desktop. Если сервер не запускается с ошибкой о команде `uvx`, укажите полный путь к ней: его выводит `which uvx` (на Windows - `where uvx`).
+    После правки перезапустите Claude Desktop. Если сервер не запускается с ошибкой о команде `uvx`, укажите полный путь к ней: его выводит `which uvx` (на Windows - `where.exe uvx`; каждая `\` пути в файле удваивается).
 
 === "Cursor"
 
@@ -115,9 +115,9 @@ RUTS_DATA_DIR=~/ruts-data uvx ruts-mcp download poetry_corpus
 docker run -p 127.0.0.1:8000:8000 -v ~/ruts-data/texts:/opt/ruts-mcp/data/texts:ro ghcr.io/sergeyshk/ruts-mcp
 ```
 
-Образ принимает запросы только к `localhost` и `127.0.0.1`. Чтобы обращаться к нему по имени или адресу машины, откройте порт ключом `-p 8000:8000` - только в сети, которой доверяете, или за прокси с авторизацией - и перечислите их в JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. С файловой системой только для чтения (`--read-only`) графикам `visualize` нужен временный каталог: `--tmpfs /tmp`.
+Образ принимает запросы только к `localhost` и `127.0.0.1`. Чтобы обращаться к нему по имени или адресу машины, откройте порт ключом `-p 8000:8000` (о доступе с других машин - [выше](#http)) и перечислите их в JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. С файловой системой только для чтения (`--read-only`) графикам `visualize` нужен временный каталог: `--tmpfs /tmp`.
 
-Код сервера - под лицензией MIT. В образе есть и данные: список частых лемм [ruTS](https://github.com/SergeyShk/ruTS) (CC BY 2.5), словарь и модели [ruMorph](https://github.com/SergeyShk/ruMorph) и модель [ruSyntax](https://github.com/SergeyShk/ruSyntax) (CC BY-SA 4.0), словарь ударений Козиева (CC0) и частотный словарь Ляшевской и Шарова, лицензия которого не указана, а авторы просят ссылаться на [первоисточник](http://dict.ruslang.ru/freq.php).
+В образе, кроме кода сервера, есть данные ruTS, ruMorph и ruSyntax и оба словаря: их лицензии - в [README](https://github.com/SergeyShk/ruTS-mcp#лицензия).
 
 ## Настройки { #settings }
 

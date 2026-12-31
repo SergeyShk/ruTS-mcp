@@ -248,6 +248,11 @@ def test_query_lemma_of_form():
     # Словоформы запроса в тексте нет: сама лемма важнее более частой
     absent = "Он пил вино. Вино было красным. Он признал свою вину."
     assert dispersion(absent, words=["вина"], parts=2)["words"][0]["word"] == "вина"
+    # Одно вхождение формы с другой леммой не важнее леммы запроса
+    saws = "Пилы острые. Две пилы лежат в сарае. Она пила чай."
+    result = dispersion(saws, words=["пила"], parts=2)
+    assert (result["words"][0]["word"], result["words"][0]["freq"]) == ("пила", 2)
+    assert any("другие леммы: пить (1)" in item for item in result["warnings"])
 
 
 def test_lemma_warnings():

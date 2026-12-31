@@ -9,6 +9,7 @@ from ..analysis import (
     stat,
 )
 from ..data import (
+    DAMAGED_ERRORS,
     FREQ_DICT_TITLE,
     damaged_warning,
     freq_dict,
@@ -107,7 +108,7 @@ def lexical_group(analysis: Analysis) -> GroupResult:
         except DatasetNotFoundError:
             value = None
             missing.append(name)
-        except (ValueError, StopIteration):
+        except DAMAGED_ERRORS:
             if not damaged:
                 raise
             value = None

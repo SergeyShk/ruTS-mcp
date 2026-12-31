@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -8,6 +9,8 @@ if TYPE_CHECKING:
 
 FREQ_DICT_TITLE = "Частотный словарь Ляшевской и Шарова"
 STRESS_DICT_TITLE = "Словарь ударений Козиева"
+# Пустой файл, усеченная строка и хвост из нулевых байтов
+DAMAGED_ERRORS = (StopIteration, ValueError, csv.Error)
 
 
 def dicts_dir() -> Path:
@@ -116,7 +119,6 @@ def freq_dict_damaged(dictionary: "FreqDict") -> bool:
         _ = dictionary.min_ipm
     except DatasetNotFoundError:
         return False
-    # Усеченный файл: пустой, без полей в строке или с нечислом в частоте
-    except (ValueError, StopIteration):
+    except DAMAGED_ERRORS:
         return True
     return False

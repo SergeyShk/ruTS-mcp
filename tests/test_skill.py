@@ -82,7 +82,7 @@ async def test_names():
     for name, value in pairs:
         schema = parameters[name].get("anyOf", [parameters[name]])[0]
         if schema["type"] == "integer":
-            assert value.isdigit()
+            assert schema.get("minimum", 0) <= int(value) <= schema.get("maximum", int(value))
         else:
             assert value in (["true", "false"] if schema["type"] == "boolean" else schema["enum"])
 

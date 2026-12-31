@@ -33,7 +33,7 @@ The arguments of the prompts are optional: without them a prompt takes the text 
 
 The server from the [plugin](installation.md#skill) has another name, and the command is `/mcp__plugin_ruts_ruts__readability_review`.
 
-A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ruts://datasets/...`. The model then passes it to the tools in `path`, and the text does not go through the conversation:
+A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ruts://datasets/...`. The model then passes it to the tools in `path` and opens the file itself for the quotations:
 
 ```text
 /mcp__ruts__verse_review ruts://datasets/poetry_corpus/2

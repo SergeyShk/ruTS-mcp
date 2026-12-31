@@ -7,7 +7,7 @@ WORD_CHAR = re.compile(r"\w")
 # Статистики, которые растут вместе с длиной предложения
 SENTENCE_STATS = re.compile(
     r"\w+_per_sent|(?:mean|std|max)_dependency_distance|\w*t_units?\w*|tree_depth"
-    r"|words_before_root|p_complex_sents"
+    r"|words_before_root|p_complex_sents|syntax_similarity"
 )
 
 L2SCA_CLAUSES = "клаузы - без однородных сказуемых с общим подлежащим и инфинитивных клауз"

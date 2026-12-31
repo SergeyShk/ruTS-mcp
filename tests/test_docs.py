@@ -41,7 +41,8 @@ def anchors(text: str) -> set[str]:
 
 
 def links(text: str) -> set[str]:
-    return set(re.findall(r"\]\(([^)#\s]+\.md)", text))
+    """Ссылки на страницы сайта: README на GitHub у каждого языка свой"""
+    return set(re.findall(r"\]\((?!https?:)([^)#\s]+\.md)", text))
 
 
 def page_id(page: Path) -> str:
@@ -185,7 +186,7 @@ def test_statistic_fields(chekhov, name):
 
 
 @pytest.mark.parametrize("name", ["find_texts.md", "find_texts.en.md"])
-def test_find_texts_result(texts_by_grade, poetry_corpus, name):
+def test_find_texts_result(all_datasets, name):
     """Таблицы результата find_texts называют поля ответа и записей каждого набора"""
     section = result_section((DOCS / "tools" / name).read_text(encoding="utf-8"))
     fields, records = [block for block in section.split("\n\n") if block.startswith("| ")]
@@ -193,7 +194,7 @@ def test_find_texts_result(texts_by_grade, poetry_corpus, name):
     assert set(re.findall(r"^\| `(\w+)`", fields, re.MULTILINE)) == set(response)
     described = dict(re.findall(r"^\| `(\w+)` \| (.+) \|$", records, re.MULTILINE))
     assert set(described) == set(DATASETS)
-    for dataset in ("texts_by_grade", "poetry_corpus"):
+    for dataset in DATASETS:
         record = find_texts(dataset)["texts"][0]
         names = set(FIELD.findall(described[dataset])) - {"null"}
         assert names == set(record) - {"path", "n_chars"}

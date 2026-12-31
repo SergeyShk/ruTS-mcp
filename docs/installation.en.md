@@ -8,7 +8,7 @@ The server works over stdio: the client runs it as the `ruts-mcp` command. The e
 pip install ruts-mcp
 ```
 
-Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`. A command of a virtual environment is given by its full path, which `which ruts-mcp` prints in the environment (`where ruts-mcp` on Windows).
+Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`. A command of a virtual environment is given by its full path, which `which ruts-mcp` prints in the environment (`where.exe ruts-mcp` on Windows; in a JSON file every `\` of the path is doubled).
 
 ## Connecting to a client { #clients }
 
@@ -37,7 +37,7 @@ Then the client configuration names `ruts-mcp` instead of `uvx ruts-mcp`. A comm
     }
     ```
 
-    Restart Claude Desktop after the change. If the server fails to start with an error about the `uvx` command, give the full path to it, which `which uvx` prints (`where uvx` on Windows).
+    Restart Claude Desktop after the change. If the server fails to start with an error about the `uvx` command, give the full path to it, which `which uvx` prints (`where.exe uvx` on Windows; every `\` of the path is doubled in the file).
 
 === "Cursor"
 
@@ -115,9 +115,9 @@ RUTS_DATA_DIR=~/ruts-data uvx ruts-mcp download poetry_corpus
 docker run -p 127.0.0.1:8000:8000 -v ~/ruts-data/texts:/opt/ruts-mcp/data/texts:ro ghcr.io/sergeyshk/ruts-mcp
 ```
 
-The image accepts requests only to `localhost` and `127.0.0.1`. To reach it by the name or address of the machine, publish the port with `-p 8000:8000`, only in a network you trust or behind a proxy with authorization, and list them in JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. With a read-only file system (`--read-only`) the charts of `visualize` need a temporary directory: `--tmpfs /tmp`.
+The image accepts requests only to `localhost` and `127.0.0.1`. To reach it by the name or address of the machine, publish the port with `-p 8000:8000` (on access from other machines see [above](#http)) and list them in JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. With a read-only file system (`--read-only`) the charts of `visualize` need a temporary directory: `--tmpfs /tmp`.
 
-The code of the server is under the MIT license. The image also contains data: the list of frequent lemmas of [ruTS](https://github.com/SergeyShk/ruTS) (CC BY 2.5), the dictionary and the models of [ruMorph](https://github.com/SergeyShk/ruMorph) and the model of [ruSyntax](https://github.com/SergeyShk/ruSyntax) (CC BY-SA 4.0), the stress dictionary of Koziev (CC0) and the frequency dictionary of Lyashevskaya and Sharoff, which has no stated license; its authors ask to cite the [original](http://dict.ruslang.ru/freq.php).
+Besides the code of the server the image contains data of ruTS, ruMorph and ruSyntax and both dictionaries; their licenses are in the [README](https://github.com/SergeyShk/ruTS-mcp/blob/master/README.en.md#license).
 
 ## Settings { #settings }
 
