@@ -10,6 +10,8 @@ A text is cut in a row into windows of exactly `window` words; a remainder short
 
 Each corpus needs at least two windows. Several texts per corpus are more reliable: the windows of one text are not independent, and with few texts `p_holm` is understated.
 
+Compare two texts of about the same length, from 1000 words, and with about 10 windows in each: with fewer than 8 in both nothing is significant, and the more windows there are, the more often even passages of one text differ. From a much longer text take a passage as long as the shorter one. When a corpus has fewer than 10 windows, the response names a suitable `window`.
+
 Errors - [those common to the tools](index.md#errors) and:
 
 - a corpus is empty or its texts have no words;
@@ -116,7 +118,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `n_windows` | `object` | Number of windows in A and B |
 | `n_texts` | `object` | Number of texts in A and B |
 | `features` | `array[object]` | Features by descending absolute Cliff's delta, the significant ones (`p_holm` < 0.05) first, with equal deltas by the relative difference of medians, with the fields below |
-| `warnings` | `array[string]` | A corpus is not in Russian, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
+| `warnings` | `array[string]` | A corpus is not in Russian, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, a corpus has too few windows, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
 
 | Feature field | Description |
 | :------------ | :---------- |

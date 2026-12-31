@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 
-from ruts_mcp.compare import MIN_WINDOW
 from ruts_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
@@ -192,8 +191,3 @@ def test_compare_like_file():
     assert f"Текст A. {note}\n\nАргумент промпта пришел неполным (Мой)" in message
     both = compare_review("a.txt", "b.txt")
     assert "Текст A. " in both and "Текст B. " in both and "разговора" not in both
-
-
-def test_compare_smaller_window():
-    """Без значимых различий compare_texts вызывается еще раз с наименьшим окном"""
-    assert f"вызови compare_texts еще раз с window = {MIN_WINDOW}" in compare_review()
