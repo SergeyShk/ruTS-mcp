@@ -110,7 +110,7 @@ def poetry_corpus(data_dir):
         for author, title, year, text, theme in items
     )
     path = data_dir / "texts" / FILENAME
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f'<?xml version="1.0" encoding="UTF-8"?><items>{xml}</items>', "utf-8")
     yield path
     _records.cache_clear()

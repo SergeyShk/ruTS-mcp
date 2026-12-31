@@ -53,7 +53,7 @@ uvx ruts-mcp download
 
 The ruTS text datasets for `find_texts` - poems, prose of the classics, texts for school grades - are downloaded by the same command by name, for example `uvx ruts-mcp download poetry_corpus` (from 1 to 67 MB on disk).
 
-The Claude Code plugin installs the server together with a [skill](https://sergeyshk.github.io/ruTS-mcp/en/installation/#skill) that tells the agent how to use it:
+Instead of `claude mcp add`, the Claude Code plugin installs the server together with a [skill](https://sergeyshk.github.io/ruTS-mcp/en/installation/#skill) that tells the agent how to use it:
 
 ```
 /plugin marketplace add SergeyShk/ruTS-mcp
@@ -64,4 +64,4 @@ Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and
 
 ## License
 
-[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). The dictionaries that `ruts-mcp download` fetches are distributed on the terms of their authors: the [frequency dictionary](http://dict.ruslang.ru/freq.php) of Lyashevskaya and Sharoff, and the [stress dictionary](https://github.com/Koziev/NLP_Datasets) of Koziev (CC0). The same goes for the text datasets: [Plain Russian Language](https://github.com/infoculture/plainrussian) (CC0), [PoetryCorpus](https://github.com/IlyaGusev/PoetryCorpus) by Gusev (Apache-2.0), [RusLit](https://github.com/d0rj/RusLit) (PDDL), the «Родная речь» reader and the works of Stalin on [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/JMPSDM).
+[MIT](https://github.com/SergeyShk/ruTS-mcp/blob/master/LICENSE.txt). Of what is installed with the server, the list of frequent lemmas of [ruTS](https://github.com/SergeyShk/ruTS) is under CC BY 2.5, the dictionary and the models of [ruMorph](https://github.com/SergeyShk/ruMorph) and the model of [ruSyntax](https://github.com/SergeyShk/ruSyntax) are under CC BY-SA 4.0. The dictionaries that `ruts-mcp download` fetches are distributed on the terms of their authors: the [frequency dictionary](http://dict.ruslang.ru/freq.php) of Lyashevskaya and Sharoff, and the [stress dictionary](https://github.com/Koziev/NLP_Datasets) of Koziev (CC0). The same goes for the text datasets: [Plain Russian Language](https://github.com/infoculture/plainrussian) (CC0), [PoetryCorpus](https://github.com/IlyaGusev/PoetryCorpus) by Gusev (Apache-2.0), [RusLit](https://github.com/d0rj/RusLit) (PDDL), the «Родная речь» reader and the works of Stalin on [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/JMPSDM).

@@ -10,11 +10,13 @@ from typing import Any
 import pytest
 from fastmcp import Client
 
+from ruts_mcp.datasets import DATASETS, find_texts
 from ruts_mcp.groups import GROUPS
 from ruts_mcp.server import mcp
 from ruts_mcp.tools import analyze_text
 
-DOCS = Path(__file__).parents[1] / "docs"
+ROOT = Path(__file__).parents[1]
+DOCS = ROOT / "docs"
 PAGES = sorted(path for path in DOCS.rglob("*.md") if not path.name.endswith(".en.md"))
 ALL_PAGES = sorted(DOCS.rglob("*.md"))
 # Блок сигнатуры: ``` {.python .signature} с одним вызовом в одной строке
@@ -27,7 +29,11 @@ EXAMPLE = re.compile(
 )
 TAB = re.compile(r'^=== "(?:Вызов|Call)"$', re.MULTILINE)
 FIELD = re.compile(r"`(\w+)`")
-PARAMETER = re.compile(r"^\| `(\w+)` \| `([\w\[\]]+)` \| (`[^|]+`|-) \|", re.MULTILINE)
+PARAMETER = re.compile(r"^\| `(\w+)` \| `([\w\[\]]+)` \| (`[^|]+`|-) \| (.+) \|$", re.MULTILINE)
+# Страница навигации mkdocs.yml и заголовок из nav_translations
+NAV_PAGE = re.compile(r"^ +- (.+?): ([\w/]+\.md)$", re.MULTILINE)
+NAV_SECTION = re.compile(r"^ +- ([^:\n]+):$", re.MULTILINE)
+NAV_TRANSLATION = re.compile(r"^ {12}(.+?): .+$", re.MULTILINE)
 
 
 def anchors(text: str) -> set[str]:
@@ -39,7 +45,7 @@ def links(text: str) -> set[str]:
 
 
 def page_id(page: Path) -> str:
-    return str(page.relative_to(DOCS))
+    return page.relative_to(DOCS).as_posix()
 
 
 @pytest.fixture(scope="module")
@@ -53,9 +59,15 @@ def schemas() -> dict[str, dict[str, Any]]:
     return asyncio.run(listing())
 
 
-def type_label(schema: dict[str, Any]) -> str:
-    """Тип параметра так, как его пишет таблица: без null, у массива - с типом элементов"""
+def value_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Схема параметра без null"""
     (option,) = [item for item in schema.get("anyOf", [schema]) if item.get("type") != "null"]
+    return dict(option)
+
+
+def type_label(schema: dict[str, Any]) -> str:
+    """Тип параметра так, как его пишет таблица, у массива - с типом элементов"""
+    option = value_schema(schema)
     if option["type"] == "array":
         return f"array[{option['items']['type']}]"
     return str(option["type"])
@@ -84,6 +96,17 @@ def test_no_orphan_english_pages():
     assert english == {page.relative_to(DOCS).with_suffix(".en.md") for page in PAGES}
 
 
+def test_navigation():
+    """Навигация называет каждую русскую страницу один раз, у каждого заголовка есть перевод"""
+    config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    nav = config.split("\nnav:\n")[1].split("\n\n")[0]
+    pages = [path for _, path in NAV_PAGE.findall(nav)]
+    assert sorted(pages) == sorted(map(page_id, PAGES))
+    titles = {title for title, _ in NAV_PAGE.findall(nav)} | set(NAV_SECTION.findall(nav))
+    translations = config.split("nav_translations:\n")[1].split("\n\n")[0]
+    assert set(NAV_TRANSLATION.findall(translations)) == titles
+
+
 @pytest.mark.parametrize("page", ALL_PAGES, ids=list(map(page_id, ALL_PAGES)))
 def test_signatures_and_parameters(page, schemas):
     """Сигнатура и таблица параметров страницы инструмента совпадают с его схемой"""
@@ -99,7 +122,7 @@ def test_signatures_and_parameters(page, schemas):
         section = next(
             part for part in text.split("\n## ") if part.startswith(("Параметры", "Parameters"))
         )
-        rows = {param: (kind, default) for param, kind, default in PARAMETER.findall(section)}
+        rows = {param: (kind, default) for param, kind, default, _ in PARAMETER.findall(section)}
         assert rows == {
             param: (
                 type_label(schema),
@@ -107,6 +130,20 @@ def test_signatures_and_parameters(page, schemas):
             )
             for param, schema in properties.items()
         }
+        for param, *_, description in PARAMETER.findall(section):
+            option = value_schema(properties[param])
+            # Разделители тысяч обоих языков
+            description = re.sub(r"(\d)[ ,](\d{3})\b", r"\1\2", description)
+            limits = {str(option[key]) for key in ("maximum", "maxItems") if key in option}
+            assert limits <= set(re.findall(r"\d+", description)), param
+            if bounds := re.search(r"(?:от|from) (\d+) (?:до|to) (\d+)", description):
+                low, high = map(int, bounds.groups())
+                assert (low, high) == (option["minimum"], option["maximum"]), param
+            values = option.get("enum", option.get("items", {}).get("enum", []))
+            named = set(re.findall(r"`([\w-]+)`", description))
+            if param == "groups":
+                named = set(re.findall(r"^\| \[`(\w+)`\]", text, re.MULTILINE))
+            assert set(values) <= named, param
 
 
 def test_tool_pages(schemas):
@@ -145,6 +182,21 @@ def test_statistic_fields(chekhov, name):
     fields = {key for group in GROUPS for stat in response[group].values() for key in stat}
     table = result_section((DOCS / "tools" / name).read_text(encoding="utf-8")).split("\n\n")[2]
     assert set(re.findall(r"^\| `(\w+)`", table, re.MULTILINE)) == fields
+
+
+@pytest.mark.parametrize("name", ["find_texts.md", "find_texts.en.md"])
+def test_find_texts_result(texts_by_grade, poetry_corpus, name):
+    """Таблицы результата find_texts называют поля ответа и записей каждого набора"""
+    section = result_section((DOCS / "tools" / name).read_text(encoding="utf-8"))
+    fields, records = [block for block in section.split("\n\n") if block.startswith("| ")]
+    response = find_texts("texts_by_grade")
+    assert set(re.findall(r"^\| `(\w+)`", fields, re.MULTILINE)) == set(response)
+    described = dict(re.findall(r"^\| `(\w+)` \| (.+) \|$", records, re.MULTILINE))
+    assert set(described) == set(DATASETS)
+    for dataset in ("texts_by_grade", "poetry_corpus"):
+        record = find_texts(dataset)["texts"][0]
+        names = set(FIELD.findall(described[dataset])) - {"null"}
+        assert names == set(record) - {"path", "n_chars"}
 
 
 def result_section(text: str) -> str | None:

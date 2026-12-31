@@ -32,6 +32,8 @@ async def test_server_info():
         assert client.server_info.name == "ruTS-mcp"
         assert client.server_info.version == ruts_mcp.__version__
         assert client.instructions == INSTRUCTIONS
+        # Claude Code обрезает более длинные инструкции
+        assert len(INSTRUCTIONS) <= 4096
 
 
 async def test_tools():
@@ -107,6 +109,7 @@ async def test_resources():
     }
     assert all(item.mime_type == "text/markdown" for item in resources.values())
     assert data[0].text == data_status()
+    assert [uri for uri in resources if uri not in INSTRUCTIONS] == []
 
 
 async def test_prompts():
