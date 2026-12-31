@@ -46,6 +46,14 @@ def test_data_status(data_dir):
     assert "Команда ruts-mcp download (при запуске через uvx - " in text
 
 
+def test_data_status_stress_missing(dicts):
+    (dicts / "all_accents.tsv").unlink()
+    text = data_status()
+    assert "| lexical, keyness | скачан |" in text
+    assert "| verse, visualize (rhythm) | не скачан |" in text
+    assert "Команда ruts-mcp download (при запуске через uvx - " in text
+
+
 def test_data_status_downloaded(dicts):
     text = data_status()
     assert "| lexical, keyness | скачан |" in text
@@ -53,8 +61,11 @@ def test_data_status_downloaded(dicts):
     assert "ruts-mcp download" not in text
 
 
-def test_data_status_damaged(damaged_dict):
-    assert "| lexical, keyness | поврежден, скачайте заново с --force |" in data_status()
+def test_data_status_damaged(damaged_dict, data_dir):
+    text = data_status()
+    assert "| lexical, keyness | поврежден |" in text
+    assert "Команда ruts-mcp download --force (при запуске через uvx - " in text
+    assert f"скачивает словари заново в каталог {data_dir}" in text
 
 
 @pytest.mark.parametrize("resource", [readability_scales, style_norms, data_status])

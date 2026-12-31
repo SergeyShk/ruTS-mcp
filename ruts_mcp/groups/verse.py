@@ -1,15 +1,19 @@
 from collections import Counter
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..analysis import (
     NO_WORDS_WARNING,
     Analysis,
     GroupResult,
+    clean,
     reason_warnings,
     stat,
     undefined_warnings,
 )
 from ..data import STRESS_DICT_TITLE, missing_warning, stress_dict
+
+if TYPE_CHECKING:
+    from ruts import VerseStats
 
 TOP_SCHEMES = 10
 MAX_SCHEME = 32
@@ -105,11 +109,12 @@ def verse_group(analysis: Analysis) -> GroupResult:
         name: reason.format(min_stresses=VERSE_MIN_STRESSES)
         for name, reason in VERSE_REASONS.items()
     }
-    warnings = reason_warnings(stats, reasons)
+    return stats, reason_warnings(stats, reasons) + ladder_warnings(vs)
+
+
+def ladder_warnings(vs: "VerseStats") -> list[str]:
+    """Предупреждение о метре, который может быть случайным: одна стопа или мало ударений"""
     if vs.meter is not None and (vs.n_feet == 1 or vs.p_pyrrhics > LADDER_PYRRHICS):
-        warnings.append(
-            LADDER_WARNING.format(
-                meter=vs.meter, feet=vs.n_feet, pyrrhics=stats["p_pyrrhics"]["value"]
-            )
-        )
-    return stats, warnings
+        pyrrhics = clean(vs.p_pyrrhics)
+        return [LADDER_WARNING.format(meter=vs.meter, feet=vs.n_feet, pyrrhics=pyrrhics)]
+    return []

@@ -20,11 +20,12 @@ DATASET_SCHEME = "ruts://datasets/"
 FILE_SCHEME = "file://"
 PAGE_SCHEMES = ("http://", "https://")
 # Одна строка от корня или домашнего каталога до расширения
-FILE_PATH = re.compile(r"(?:~?/|file://|[A-Za-z]:\\)\S.*\.\w{2,5}")
+FILE_PATH = re.compile(r"(?:~?/|file://|[A-Za-z]:[\\/])\S.*\.\w{2,5}")
 # Файлы с разметкой, которые читаются как UTF-8
 MARKUP_FILES = {
     "RTF": re.compile(r"\s*\{\\rtf"),
     "HTML": re.compile(r"\s*(?:<\?xml[^>]*>\s*)?<(?:!doctype\s+html|html)\b", re.IGNORECASE),
+    "FB2": re.compile(r"\s*(?:<\?xml[^>]*>\s*)?<FictionBook\b"),
 }
 LINK_PARAMETERS = {"Эталон": "reference_path", "Корпус A": "a_paths", "Корпус B": "b_paths"}
 
