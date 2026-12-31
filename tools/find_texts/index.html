@@ -857,17 +857,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#links" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Ссылки
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -959,17 +948,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#links" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Ссылки
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1014,7 +992,7 @@
 <h1 id="_1">Тексты наборов данных<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">text_type</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">volume</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
-<p>Поиск текстов в наборах данных ruTS: эталон для <a href="../keyness/"><code>keyness</code></a> и <a href="../compare_texts/"><code>compare_texts</code></a> или образец для <a href="../analyze_text/"><code>analyze_text</code></a> без поиска текстов в сети. Сами тексты в ответ не попадают: инструмент отдает <a href="#links">ссылки</a> на них, и любой инструмент принимает их вместо пути к файлу.</p>
+<p>Поиск текстов в наборах данных ruTS: эталон для <a href="../keyness/"><code>keyness</code></a> и <a href="../compare_texts/"><code>compare_texts</code></a> или образец для <a href="../analyze_text/"><code>analyze_text</code></a> без поиска текстов в сети. Сами тексты в ответ не попадают: инструмент отдает ссылки на них, и эти ссылки передаются в <code>path</code>, <code>reference_path</code>, <code>a_paths</code> и <code>b_paths</code> любого инструмента вместо пути к файлу. Ссылка <code>ruts://datasets/&lt;набор&gt;/&lt;номер&gt;</code> - один текст. Ссылка-запрос <code>ruts://datasets/&lt;набор&gt;?&lt;фильтры&gt;</code> - все найденные тексты. <a href="../analyze_text/"><code>analyze_text</code></a> считает их одним текстом, а с <code>per_text</code> дает таблицу статистик по каждому тексту со сводкой по корпусу. <a href="../kwic/"><code>kwic</code></a>, <a href="../collocations/"><code>collocations</code></a>, <a href="../dispersion/"><code>dispersion</code></a> и <a href="../keyness/"><code>keyness</code></a> тексты различают: строка конкорданса называет свой текст, пары и словосочетания не переходят из текста в текст, частями дисперсии служат тексты. В <code>a_paths</code> и <code>b_paths</code> <a href="../compare_texts/"><code>compare_texts</code></a> это отдельные тексты корпуса. Длина текстов вместе - <code>query_chars</code> в ответе - ограничена лимитом сервера на текст <code>max_text_length</code>. Текст длиннее лимита (роман <code>russian_literature</code>) берется по частям: в ответе у него есть число частей <code>parts</code>, а ссылка на часть - <code>ruts://datasets/&lt;набор&gt;/&lt;номер&gt;?part=&lt;k&gt;</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1057,44 +1035,9 @@
 </tr>
 </tbody>
 </table>
-<p>У всех наборов есть фильтр названия <code>title</code> - часть названия без учета регистра и ё - и фильтры длины <code>min_len</code> и <code>max_len</code>. Фильтр, которого у набора нет, дает ошибку со списком доступных. <code>text_type</code> - точное значение из списка набора («Рассказ», «Доклад»), неверное значение дает ошибку с этим списком. Если ничего не нашлось, <code>warnings</code> называет темы или разделы набора и самых близких к запросу авторов и названия; следующую страницу ответа дает <code>offset</code>. В текстах <code>poetry_corpus</code> строфы не размечены, и группа <code>verse</code> видит стихотворение одной строфой: ответ <code>analyze_text</code> об этом предупреждает. Описания наборов и их лицензии - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/datasets/sovchlit/">Наборы данных</a>.</p>
+<p>У всех наборов есть фильтр названия <code>title</code> - часть названия без учета регистра и ё - и фильтры длины <code>min_len</code> и <code>max_len</code>. Фильтр, которого у набора нет, дает ошибку со списком доступных. <code>text_type</code> - точное значение из списка набора («Рассказ», «Доклад»), неверное значение дает ошибку с этим списком. Если ничего не нашлось, <code>warnings</code> называет темы или разделы набора и авторов с той же фамилией; следующую страницу ответа дает <code>offset</code>. В текстах <code>poetry_corpus</code> строфы не размечены, и группа <code>verse</code> видит стихотворение одной строфой: ответ <code>analyze_text</code> об этом предупреждает. Описания наборов и их лицензии - на странице ruTS <a href="https://sergeyshk.github.io/ruTS/datasets/sovchlit/">Наборы данных</a>.</p>
 <p>Наборы не входят в пакет и в образ Docker. Набор скачивает команда <code>ruts-mcp download &lt;набор&gt;</code> (несколько наборов - через пробел), а что скачано, показывает ресурс <a href="../../resources/#resources"><code>ruts://datasets</code></a>. Как подключить наборы к образу - в разделе <a href="../../installation/#http">Сервер по HTTP</a>.</p>
-<p>Ошибки - <a href="../#errors">общие для инструментов</a>, не скачанный набор, фильтр, которого у набора нет, и неверное значение фильтра: наименьший год больше наибольшего или наименьшая длина больше наибольшей.</p>
-<h2 id="links">Ссылки<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
-<p>Ссылки передаются в <code>path</code>, <code>reference_path</code>, <code>a_paths</code> и <code>b_paths</code> других инструментов:</p>
-<table>
-<thead>
-<tr>
-<th style="text-align: left;">Ссылка</th>
-<th style="text-align: left;">Тексты</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: left;"><code>ruts://datasets/&lt;набор&gt;/&lt;номер&gt;</code></td>
-<td style="text-align: left;">Один текст</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>ruts://datasets/&lt;набор&gt;/&lt;номер&gt;?part=&lt;k&gt;</code></td>
-<td style="text-align: left;">Часть текста длиннее лимита сервера (романы <code>russian_literature</code>); число частей - <code>parts</code> в ответе</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>ruts://datasets/&lt;набор&gt;?&lt;фильтры&gt;</code></td>
-<td style="text-align: left;">Все найденные тексты, <code>query</code> в ответе</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>ruts://datasets/&lt;набор&gt;?&lt;фильтры&gt;&amp;limit=&lt;n&gt;</code></td>
-<td style="text-align: left;">Первые <code>n</code> найденных текстов</td>
-</tr>
-</tbody>
-</table>
-<p>Как инструменты читают тексты ссылки-запроса:</p>
-<ul>
-<li><a href="../analyze_text/"><code>analyze_text</code></a> - одним текстом, а с <code>per_text</code> - таблицей статистик по каждому тексту со сводкой по корпусу;</li>
-<li><a href="../kwic/"><code>kwic</code></a>, <a href="../collocations/"><code>collocations</code></a>, <a href="../dispersion/"><code>dispersion</code></a> и <a href="../keyness/"><code>keyness</code></a> тексты различают: строка конкорданса называет свой текст, пары и словосочетания не переходят из текста в текст, частями дисперсии служат тексты;</li>
-<li><a href="../compare_texts/"><code>compare_texts</code></a> - отдельными текстами корпуса.</li>
-</ul>
-<p>Длина текстов вместе, <code>query_chars</code> в ответе, ограничена лимитом сервера на текст <code>max_text_length</code>.</p>
+<p>Ошибки - <a href="../#errors">общие для инструментов</a>, не скачанный набор, фильтр, которого у набора нет, и неверное значение фильтра.</p>
 <h2 id="_2">Параметры<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1232,7 +1175,7 @@
 <tr>
 <td style="text-align: left;"><code>query_chars</code></td>
 <td style="text-align: left;"><code>integer</code></td>
-<td style="text-align: left;">Длина всех найденных текстов вместе в символах, с пустыми строками между ними</td>
+<td style="text-align: left;">Длина всех найденных текстов вместе в символах</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>max_text_length</code></td>
@@ -1242,12 +1185,12 @@
 <tr>
 <td style="text-align: left;"><code>texts</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;"><code>limit</code> текстов после первых <code>offset</code>, меньше, если они занимают больше 40 000 символов: ссылка <code>path</code>, поля записи набора (автор, название, годы, жанр, класс), длина <code>n_chars</code> в символах, а у текста длиннее лимита - число частей <code>parts</code></td>
+<td style="text-align: left;"><code>limit</code> текстов после первых <code>offset</code>: ссылка <code>path</code>, поля записи набора (автор, название, годы, жанр, класс), длина <code>n_chars</code> в символах, а у текста длиннее лимита - число частей <code>parts</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
 <td style="text-align: left;"><code>array[string]</code></td>
-<td style="text-align: left;">Подсказки, если ничего не нашлось, сколько текстов осталось за страницей, как взять тексты запроса длиннее лимита</td>
+<td style="text-align: left;">Подсказки, если ничего не нашлось, и сколько текстов осталось за страницей</td>
 </tr>
 </tbody>
 </table>
