@@ -10,6 +10,8 @@ A text is cut in a row into windows of exactly `window` words; a remainder short
 
 Each corpus needs at least two windows. Several texts per corpus are more reliable: the windows of one text are not independent, and with few texts `p_holm` is understated.
 
+Compare two texts from 1000 words each and with about 10 windows in each: with fewer windows the test finds next to nothing, and in smaller ones even passages of one text differ. When no difference is significant because of too few windows, the response names a suitable `window`.
+
 Errors - [those common to the tools](index.md#errors) and:
 
 - a corpus is empty or its texts have no words;

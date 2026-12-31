@@ -72,6 +72,8 @@ MIN_WINDOW = 100
 # Тексты корпусов, средняя длина которых различается больше, сравниваются нечестно
 WINDOW_RATIO = 1.25
 LOST_SHARE = 0.1
+# На меньшем числе окон критерий почти ничего не находит, на большем различаются и отрывки одного текста
+TEST_WINDOWS = 10
 # На меньшем тексте критерий не всегда видит различия авторов: на 12 окнах по 200 слов - у 2 пар из 45
 ENOUGH_WINDOWS = 20
 ENOUGH_WORDS = ENOUGH_WINDOWS * 200
@@ -297,6 +299,29 @@ def coverage_warnings(
     return warnings
 
 
+def smaller_window(sizes: dict[str, list[int]], size: int) -> int | None:
+    """
+    Наибольшее окно меньше заданного, с которым в каждом корпусе хватает окон для критерия
+
+    Аргументы:
+        sizes (dict[str, list[int]]): Корпус - число слов в каждом тексте
+        size (int): Размер окна в словах
+
+    Вывод:
+        int|None: Размер окна; None - окон мало и при наименьшем
+
+    Пример использования:
+        >>> smaller_window({"A": [1743], "B": [900, 1500]}, 871)
+        174
+        >>> smaller_window({"A": [900], "B": [5000]}, 450) is None
+        True
+    """
+    for window in range(size - 1, MIN_WINDOW - 1, -1):
+        if all(sum(n // window for n in counts) >= TEST_WINDOWS for counts in sizes.values()):
+            return window
+    return None
+
+
 def compare_texts(
     a: Annotated[
         tuple[str, ...],
@@ -328,7 +353,9 @@ def compare_texts(
         int | None,
         Field(
             description="Размер окна в словах; не задано - не больше 1000 и такой, чтобы "
-            "самый короткий текст делился хотя бы на два окна, но не меньше 100",
+            "самый короткий текст делился хотя бы на два окна, но не меньше 100; если в корпусе "
+            "меньше 10 окон, критерий почти ничего не находит, а в мелких окнах различаются "
+            "и отрывки одного текста",
             ge=MIN_WINDOW,
             le=10_000,
         ),
@@ -423,12 +450,13 @@ def compare_texts(
     if not (table["p_holm"] < SIGNIFICANCE).any():
         # При сравнении окнами слова вне окон не сравниваются
         n_words = min(n_windows.values()) * size if size else min(map(sum, sizes.values()))
-        more = {None: "больше текстов", MIN_WINDOW: "больше текста"}.get(
-            size, "больше текста или окно поменьше"
-        )
-        # Окно поменьше добавляет окон, а не слов
-        if size and min(n_windows.values()) >= ENOUGH_WINDOWS:
-            more = "больше текста"
+        more = "больше текста" if size else "больше текстов"
+        if (
+            size
+            and min(n_windows.values()) < TEST_WINDOWS
+            and (less := smaller_window(sizes, size))
+        ):
+            more += f" или window={less} (наибольшее, с которым в каждом корпусе есть {TEST_WINDOWS} окон)"
         warnings.append(
             f"Ни одно различие не значимо после поправки Холма (p_holm < {SIGNIFICANCE}): окон "
             f"в A - {n_windows['a']}, в B - {n_windows['b']}. "

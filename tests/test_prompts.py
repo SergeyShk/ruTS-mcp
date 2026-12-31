@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 
-from ruts_mcp.compare import MIN_WINDOW
 from ruts_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
@@ -195,5 +194,5 @@ def test_compare_like_file():
 
 
 def test_compare_smaller_window():
-    """Без значимых различий compare_texts вызывается еще раз с наименьшим окном"""
-    assert f"вызови compare_texts еще раз с window = {MIN_WINDOW}" in compare_review()
+    """Без значимых различий compare_texts вызывается еще раз с окном из ответа"""
+    assert "предложено окно, вызови compare_texts еще раз с этим window" in compare_review()

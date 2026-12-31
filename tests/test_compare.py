@@ -273,10 +273,12 @@ def test_compare_texts_equal(chekhov):
     few_words = compare_texts([chekhov * 13, *short], [chekhov * 17], window=150)
     few_windows = compare_texts([chekhov * 17], [chekhov * 17], window=250)
     whole = compare_texts([PUSHKIN * 5] * 25, [PUSHKIN * 5] * 25, whole_texts=True)
+    advice = "больше текста или window=192 (наибольшее, с которым в каждом корпусе есть 10 окон)"
     for less, a, needed in (
         (few_words, 20, "больше текста"),
-        (few_windows, 16, "больше текста или окно поменьше"),
-        (compare_texts([chekhov * 8], [chekhov * 8]), 2, "больше текста или окно поменьше"),
+        (few_windows, 16, "больше текста"),
+        (compare_texts([chekhov], [chekhov]), 2, "больше текста"),
+        (compare_texts([chekhov * 8], [chekhov * 8]), 2, advice),
         (whole, 25, "больше текстов"),
     ):
         assert less["n_windows"]["a"] == a
