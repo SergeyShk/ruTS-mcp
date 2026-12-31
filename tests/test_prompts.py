@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from ruts_mcp.compare import MIN_WINDOW
@@ -20,6 +22,8 @@ from ruts_mcp.prompts import (
 )
 
 TEXT = "Мама мыла раму."
+# В Windows путь без диска не абсолютный
+FILE = str(Path(__file__).with_name("письмо.txt"))
 
 
 @pytest.mark.parametrize(
@@ -109,7 +113,7 @@ def test_compare_one_text(arguments, given, missing, truncated):
 @pytest.mark.parametrize(
     "path",
     [
-        "/тексты/письмо.txt",
+        FILE,
         "~/Мои эссе/письмо.txt",
         "file:///data/a.txt",
         "ruts://datasets/poetry_corpus?author=Александр Пушкин",
@@ -125,12 +129,12 @@ def test_source(prompt, path):
 
 def test_compare_sources():
     """В сравнении путь идет в параметры путей своего корпуса, другой текст - как передан"""
-    message = compare_review("/тексты/a.txt", "Текст второй.")
-    first = COMPARE_SOURCE.format(label="A", source="/тексты/a.txt", paths=COMPARE_PATHS["A"])
+    message = compare_review(FILE, "Текст второй.")
+    first = COMPARE_SOURCE.format(label="A", source=FILE, paths=COMPARE_PATHS["A"])
     assert message.endswith(f"\n\n{QUOTES}\n\n{first}\n\nТекст B:\n\nТекст второй.")
     link = "ruts://datasets/poetry_corpus/1"
     second = COMPARE_SOURCE.format(label="B", source=link, paths=COMPARE_PATHS["B"])
-    assert compare_review("/тексты/a.txt", link).endswith(f"\n\n{QUOTES}\n\n{first}\n\n{second}")
+    assert compare_review(FILE, link).endswith(f"\n\n{QUOTES}\n\n{first}\n\n{second}")
     assert QUOTES not in compare_review("Текст первый.", "Текст второй.")
 
 
