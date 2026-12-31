@@ -72,7 +72,9 @@ Errors - [those common to the tools](index.md#errors) and:
           "score": 2.104
         }
       ],
-      "warnings": []
+      "warnings": [
+        "Ключевые слова с p_value от 0.05: окно, птица, сидеть - их отличие от эталона может быть случайным; надежнее ключевые слова текста подлиннее"
+      ]
     }
     ```
 
@@ -99,7 +101,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `reference` | `string` | The reference |
 | `measure` | `string` | The sorting measure and how to read its values |
 | `keywords` | `array[object]` | Words by descending measure with the fields below |
-| `warnings` | `array[string]` | The text or the reference is not in Russian, there are no keywords |
+| `warnings` | `array[string]` | The text or the reference is not in Russian, there are no keywords, keywords have `p_value` of 0.05 or more |
 
 | Word field | Description |
 | :--------- | :---------- |

@@ -4,7 +4,7 @@
 find_texts(dataset, author=null, genre=null, theme=null, category=null, text_type=null, title=null, grade=null, volume=null, year=null, year_from=null, year_to=null, min_len=null, max_len=null, limit=20, offset=0)
 ```
 
-A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md) and [`compare_texts`](compare_texts.md) or a sample for [`analyze_text`](analyze_text.md) without searching the web. The texts themselves are not in the response: the tool returns links to them, and the links are passed to `path`, `reference_path`, `a_paths` and `b_paths` of any tool instead of a file path. The link `ruts://datasets/<dataset>/<number>` is one text. The query link `ruts://datasets/<dataset>?<filters>` is all the texts found. [`analyze_text`](analyze_text.md) takes them as one text, and with `per_text` gives a table of statistics for every text with a summary over the corpus. [`kwic`](kwic.md), [`collocations`](collocations.md), [`dispersion`](dispersion.md) and [`keyness`](keyness.md) tell the texts apart: a concordance line names its text, pairs and phrases do not run from one text into another, the texts are the parts of the dispersion. In `a_paths` and `b_paths` of [`compare_texts`](compare_texts.md) they are separate texts of the corpus. The length of the texts together - `query_chars` in the response - is limited by the server limit on a text `max_text_length`. A text longer than the limit (a novel of `russian_literature`) is taken in parts: the response gives its number of parts `parts`, and the link to a part is `ruts://datasets/<dataset>/<number>?part=<k>`.
+A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md) and [`compare_texts`](compare_texts.md) or a sample for [`analyze_text`](analyze_text.md) without searching the web. The texts themselves are not in the response: the tool returns [links](#links) to them, which any tool takes instead of a file path.
 
 | Dataset | What it contains | Filters | On disk |
 | :------ | :--------------- | :------ | :------ |
@@ -14,11 +14,30 @@ A search for texts in the ruTS datasets: a reference for [`keyness`](keyness.md)
 | `poetry_corpus` | 16,405 poems by 194 poets of the 18th-20th centuries | `author`, `theme`, `year_from`, `year_to` | 26 MB |
 | `russian_literature` | 373 works by 12 classics of the 19th - early 20th century | `author`, `genre`, `year_from`, `year_to` | 67 MB |
 
-All datasets have the title filter `title` - a part of the title ignoring case and ё - and the length filters `min_len` and `max_len`. A filter the dataset does not have gives an error listing the available ones. `text_type` is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. If nothing is found, `warnings` names the themes or sections of the dataset and the authors with the same surname; `offset` gives the next page of the response. The stanzas are not marked in the texts of `poetry_corpus`, and the `verse` group sees a poem as one stanza: the `analyze_text` response warns about it. The descriptions of the datasets and their licenses are on the ruTS page [Datasets](https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/).
+All datasets have the title filter `title` - a part of the title ignoring case and ё - and the length filters `min_len` and `max_len`. A filter the dataset does not have gives an error listing the available ones. `text_type` is an exact value from the list of the dataset («Рассказ», «Доклад»), a wrong value gives an error with this list. If nothing is found, `warnings` names the themes or sections of the dataset and the authors and titles closest to the query; `offset` gives the next page of the response. The stanzas are not marked in the texts of `poetry_corpus`, and the `verse` group sees a poem as one stanza: the `analyze_text` response warns about it. The descriptions of the datasets and their licenses are on the ruTS page [Datasets](https://sergeyshk.github.io/ruTS/en/datasets/sovchlit/).
 
 The datasets are not part of the package or of the Docker image. A dataset is downloaded by `ruts-mcp download <dataset>` (several datasets separated by spaces), and the [`ruts://datasets`](../resources.md#resources) resource shows what is downloaded. How to mount datasets into the image is described in [Server over HTTP](../installation.md#http).
 
-Errors are the [ones common to the tools](index.md#errors), a dataset not downloaded, a filter the dataset does not have and a wrong filter value.
+Errors are the [ones common to the tools](index.md#errors), a dataset not downloaded, a filter the dataset does not have and a wrong filter value: the earliest year later than the latest one or the least length greater than the greatest one.
+
+## Links { #links }
+
+The links are passed to `path`, `reference_path`, `a_paths` and `b_paths` of the other tools:
+
+| Link | Texts |
+| :--- | :---- |
+| `ruts://datasets/<dataset>/<number>` | One text |
+| `ruts://datasets/<dataset>/<number>?part=<k>` | A part of a text longer than the server limit (the novels of `russian_literature`); `parts` in the response is the number of the parts |
+| `ruts://datasets/<dataset>?<filters>` | All the texts found, `query` in the response |
+| `ruts://datasets/<dataset>?<filters>&limit=<n>` | The first `n` texts found |
+
+How the tools take the texts of a query link:
+
+- [`analyze_text`](analyze_text.md) - as one text, and with `per_text` as a table of statistics for every text with a summary over the corpus;
+- [`kwic`](kwic.md), [`collocations`](collocations.md), [`dispersion`](dispersion.md) and [`keyness`](keyness.md) tell the texts apart: a concordance line names its text, pairs and phrases do not run from one text into another, the texts are the parts of the dispersion;
+- [`compare_texts`](compare_texts.md) - as separate texts of the corpus.
+
+The length of the texts together, `query_chars` in the response, is limited by the server limit on a text `max_text_length`.
 
 ## Parameters
 
@@ -48,7 +67,7 @@ Errors are the [ones common to the tools](index.md#errors), a dataset not downlo
 | `dataset` | `string` | Dataset |
 | `n_found` | `integer` | How many texts were found |
 | `query` | `string` | Link to all the texts found |
-| `query_chars` | `integer` | Length of all the texts found together in characters |
+| `query_chars` | `integer` | Length of all the texts found together in characters, with the blank lines between them |
 | `max_text_length` | `integer` | The server limit on a text in characters (`RUTS_MCP_MAX_TEXT_LENGTH`) |
-| `texts` | `array[object]` | `limit` texts after the first `offset`: the link `path`, the fields of the dataset record (author, title, years, genre, grade), the length `n_chars` in characters and, for a text longer than the limit, the number of parts `parts` |
-| `warnings` | `array[string]` | Hints if nothing is found and how many texts are left beyond the page |
+| `texts` | `array[object]` | `limit` texts after the first `offset`, fewer if they take over about 40,000 characters: the link `path`, the fields of the dataset record (author, title, years, genre, grade), the length `n_chars` in characters and, for a text longer than the limit, the number of parts `parts` |
+| `warnings` | `array[string]` | Hints if nothing is found, how many texts are left beyond the page, how to take the texts of a query longer than the limit |

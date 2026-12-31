@@ -75,6 +75,13 @@ def test_dispersion(chekhov):
         visualize("dispersion", chekhov)
 
 
+def test_dispersion_lemma():
+    """Подпись говорит, сколько вхождений формы имеют другую лемму"""
+    text = "Нож из стали дорогой. Вилка тоже из стали. Дома в городе стали выше."
+    _, _, summary = unpack(visualize("dispersion", text, words=("стали",)))
+    assert "стали: посчитаны вхождения формы с леммой сталь - 2 из 3" in summary
+
+
 def test_rhythm(dicts):
     _, _, summary = unpack(visualize("rhythm", PUSHKIN))
     assert summary.startswith("Строк: 4; метр (meter группы verse): ямб, стоп: 4\n")

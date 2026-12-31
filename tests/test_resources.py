@@ -43,13 +43,14 @@ def test_data_status(data_dir):
     assert "| lexical, keyness | не скачан |" in text
     assert "| verse, visualize (rhythm) | не скачан |" in text
     assert "syntax" not in text
-    assert "`ruts-mcp download`" in text
+    assert "Команда ruts-mcp download (при запуске через uvx - " in text
 
 
 def test_data_status_downloaded(dicts):
     text = data_status()
     assert "| lexical, keyness | скачан |" in text
     assert "| verse, visualize (rhythm) | скачан |" in text
+    assert "ruts-mcp download" not in text
 
 
 def test_data_status_damaged(damaged_dict):

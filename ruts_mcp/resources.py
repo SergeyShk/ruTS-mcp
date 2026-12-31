@@ -1,7 +1,14 @@
 from collections.abc import Iterable
 from math import inf, nextafter
 
-from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, freq_dict_damaged, stress_dict
+from .data import (
+    FREQ_DICT_TITLE,
+    STRESS_DICT_TITLE,
+    download_hint,
+    freq_dict,
+    freq_dict_damaged,
+    stress_dict,
+)
 from .groups.readability import NORMS_GENRES
 from .inputs import load_ruts
 from .settings import Settings
@@ -165,7 +172,7 @@ def data_status() -> str:
 
     Вывод:
         str: Текст Markdown с каталогом данных, состоянием словарей
-            и командой, которая их скачивает
+            и командой, которая их скачивает, если они не скачаны
     """
     load_ruts()
     dictionary = freq_dict()
@@ -175,17 +182,19 @@ def data_status() -> str:
         )
     else:
         dictionary_state = "не скачан"
+    stresses = stress_dict().filepath is not None
     rows = [
         "| Данные | Группы и инструменты | Состояние |",
         "|---|---|---|",
         f"| {FREQ_DICT_TITLE} | lexical, keyness | {dictionary_state} |",
         f"| {STRESS_DICT_TITLE} | verse, visualize (rhythm) | "
-        f"{'скачан' if stress_dict().filepath else 'не скачан'} |",
+        f"{'скачан' if stresses else 'не скачан'} |",
     ]
+    downloaded = dictionary.filepath is not None and stresses
     return (
         "# Данные ruTS-mcp\n\n"
         f"Каталог данных: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + "\n\nНе скачанные словари скачивает команда `ruts-mcp download` "
-        "(при запуске через uvx - `uvx ruts-mcp download`).\n"
+        + ("\n\n" if downloaded else f"\n\n{download_hint('словари')}. ")
+        + "Наборы данных find_texts - в ресурсе ruts://datasets.\n"
     )

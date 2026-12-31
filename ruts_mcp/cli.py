@@ -2,6 +2,7 @@ import argparse
 import io
 import re
 import shutil
+import signal
 import sys
 from collections.abc import Iterable, Sequence
 from importlib.metadata import version
@@ -75,8 +76,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         останавливает команду с ее сообщением. По HTTP сервер принимает
         вызовы на http://<host>:<port>/mcp и читает файлы по path только
         из каталога RUTS_MCP_FILES_DIR; на loopback он отклоняет запросы
-        с чужими Host и Origin. Ctrl+C завершает команду с кодом 130 без
-        трейсбека
+        с чужими Host и Origin. Ctrl+C завершает команду без трейсбека
 
     Аргументы:
         argv (list[str]): Аргументы командной строки; None - sys.argv
@@ -91,7 +91,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "[КОМАНДА ...]",
         description="MCP-сервер для ruTS: статистики русского текста как инструменты "
         "для LLM-агентов. Без команды запускает сервер, по умолчанию по stdio; настройки "
-        "задаются переменными окружения RUTS_MCP_*",
+        "задаются переменными окружения RUTS_MCP_*, каталог данных - RUTS_DATA_DIR",
     )
     parser.options.add_argument(
         "--version",
@@ -170,6 +170,8 @@ def main(argv: Sequence[str] | None = None) -> None:
                 host_origin_protection="auto",
             )
         else:
+            # Чтение stdin не завершается по KeyboardInterrupt
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
             mcp.run(show_banner=False)
     except KeyboardInterrupt:
         sys.exit(INTERRUPTED)

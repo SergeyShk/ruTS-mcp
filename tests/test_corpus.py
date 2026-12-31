@@ -1,4 +1,6 @@
+import json
 import unicodedata
+from collections import Counter
 from typing import get_args
 
 import pytest
@@ -18,6 +20,7 @@ from ruts_mcp.corpus import (
     collocations,
     dispersion,
     kwic,
+    lemma_warnings,
     one_word,
     text_words,
 )
@@ -60,13 +63,21 @@ def test_kwic_max_limit(monkeypatch):
 
 def test_kwic_budget(monkeypatch):
     """Объем ответа ограничен: строк меньше limit, предупреждение советует уменьшить window"""
-    monkeypatch.setattr("ruts_mcp.corpus.KWIC_BUDGET", 40)
+    monkeypatch.setattr("ruts_mcp.corpus.RESPONSE_BUDGET", 40)
     result = kwic("кот", TEXT, by_lemma=True, window=3)
     assert 1 <= len(result["matches"]) < 4
     assert result["warnings"] == [
         f"Вхождений: 4, показаны первые {len(result['matches'])}: ответ ограничен 40 символами "
         "строк; уменьшите window, чтобы увидеть больше строк"
     ]
+
+
+def test_kwic_budget_json(monkeypatch):
+    """Объем - символы строк в JSON, вместе с именами полей"""
+    lines = kwic("кот", TEXT, by_lemma=True, window=3)["matches"]
+    sizes = [len(json.dumps(line, ensure_ascii=False)) for line in lines]
+    monkeypatch.setattr("ruts_mcp.corpus.RESPONSE_BUDGET", sizes[0] + sizes[1])
+    assert kwic("кот", TEXT, by_lemma=True, window=3)["matches"] == lines[:2]
 
 
 def test_kwic_stress_marks(tmp_path):
@@ -226,6 +237,51 @@ def test_query_lemma_in_text():
     assert dispersion(village, words=["село"], parts=2)["words"][0]["word"] == "село"
 
 
+def test_query_lemma_of_form():
+    """Слово запроса идет по лемме своей формы в тексте, а не по частой лемме другого слова"""
+    text = "Дом из стали. Мост из стали. Мы стали ждать. Он стал выше. Она стала ниже. Оно стало."
+    result = dispersion(text, words=["стали"], parts=2)
+    assert result["words"][0]["word"] == "сталь"
+
+
+def test_lemma_warnings():
+    """Вхождения формы с другой леммой не считаются, и ответ говорит, сколько их"""
+    text = "Нож из стали дорогой. Вилка тоже из стали. Дома в городе стали выше."
+    expected = (
+        "стали: посчитаны вхождения формы с леммой сталь - 2 из 3, другие леммы: стать (1); саму "
+        "форму считает lemmatize=false"
+    )
+    assert expected in dispersion(text, words=["стали"])["warnings"]
+    assert expected in collocations(text, node="стали", min_freq=1)["warnings"]
+    for result in (
+        dispersion(text, words=["стали"], lemmatize=False),
+        collocations(text, node="стали", min_freq=1, lemmatize=False),
+        dispersion(text, words=["вилка", "море"]),
+    ):
+        assert not any("вхождения формы" in item for item in result["warnings"])
+
+
+def test_lemma_warnings_share():
+    """Одно вхождение из ста с другой леммой предупреждения не стоит"""
+    assert lemma_warnings({"стали": "стать"}, {"стали": Counter(стать=99, сталь=1)}) == []
+    assert lemma_warnings({"стали": "стать"}, {"стали": Counter(стать=95, сталь=5)}) != []
+
+
+@pytest.mark.parametrize("window", [3, 5])
+def test_collocations_chance(chekhov, window):
+    """Пары ниже критического значения G², деленного на окно, как и частота пары"""
+    result = collocations(chekhov, measure="log_likelihood", window=window, top_n=200)
+    critical = 3.84 / window
+    chance = sum(abs(item["score"]) < critical for item in result["collocations"])
+    assert 0 < chance < len(result["collocations"])
+    assert result["warnings"][-1].endswith(
+        f"{critical:.3g}): {chance} из {len(result['collocations'])}"
+    )
+    assert f"окна {window}: {critical:.3g} - p < 0.05, " in result["measure"]
+    strong = collocations(chekhov, measure="log_likelihood", window=window, top_n=1)
+    assert strong["warnings"] == []
+
+
 def test_one_word():
     assert one_word("Котами", lemmatize=True) == "кот"
     assert one_word("Котами", lemmatize=False) == "котами"
@@ -251,7 +307,9 @@ def test_kwic_query_texts(texts_by_grade):
     assert second["title"] == "Текст 3-2"
     assert first["right"] == ""
     assert second["left"] == "и смотрел на"
-    assert "path" not in kwic("кот", TEXT)["matches"][0]
+    one = kwic("птиц", path="ruts://datasets/texts_by_grade?title=Текст 3-1")
+    for line in (kwic("кот", TEXT)["matches"][0], one["matches"][0]):
+        assert set(line) == {"left", "keyword", "right"}
 
 
 def test_dispersion_query_texts(texts_by_grade):

@@ -43,7 +43,6 @@ def test_keyness_dictionary(dicts):
     assert result["reference"] == "частотный словарь Ляшевской и Шарова (НКРЯ, 92 млн слов)"
     assert result["keywords"] == rows(expected)
     assert result["keywords"][0]["word"] == "кот"
-    assert result["warnings"] == []
 
 
 def test_keyness_without_dictionary(data_dir):
@@ -225,25 +224,27 @@ def test_compare_texts_single_texts(chekhov):
 def test_compare_texts_lost_remainders(chekhov):
     """Остатки текстов короче окна не сравниваются: ответ говорит, сколько слов не вошло"""
     result = compare_texts([chekhov], [PUSHKIN * 12] * 2, window=120)
-    assert [item for item in result["warnings"] if item.startswith("Остатки")] == [
-        "Остатки текстов корпуса B короче окна в 120 слов не вошли в сравнение: 216 из 456 "
-        "слов; окно поменьше теряет меньше текста"
+    assert [
+        item for item in result["warnings"] if item.startswith("Не вошли в сравнение слова")
+    ] == [
+        "Не вошли в сравнение слова корпуса B в остатках текстов короче окна в 120 слов: 216 из "
+        "456 слов; окно поменьше теряет меньше текста"
     ]
     auto = compare_texts([chekhov], [PUSHKIN * 12])
-    assert not any(item.startswith("Остатки") for item in auto["warnings"])
+    assert not any("Не вошли в сравнение" in item for item in auto["warnings"])
 
 
 def test_compare_texts_min_window(chekhov):
     """При наименьшем окне совет уменьшить окно не дается"""
     warnings = compare_texts([chekhov], [PUSHKIN * 12], window=100)["warnings"]
-    assert [item for item in warnings if item.startswith("Остатки")] == [
-        f"Остатки текстов корпуса {label} короче окна в 100 слов не вошли в сравнение: "
+    assert [item for item in warnings if item.startswith("Не вошли в сравнение слова")] == [
+        f"Не вошли в сравнение слова корпуса {label} в остатках текстов короче окна в 100 слов: "
         f"{lost} из {total}; окно меньше 100 слов не задается, тексты целиком "
         "сравнивает whole_texts=true"
         for label, lost, total in (("A", 40, "240 слов"), ("B", 28, "228 слов"))
     ]
     significance = next(item for item in warnings if item.startswith("Ни одно различие"))
-    assert "Нужно больше текста; дельта Клиффа" in significance
+    assert "нужно больше текста, а дельта Клиффа" in significance
 
 
 def test_compare_texts_auto_window(chekhov):
@@ -257,7 +258,24 @@ def test_compare_texts_whole(chekhov):
     result = compare_texts([chekhov, chekhov * 2], [PUSHKIN * 12, PUSHKIN * 20], whole_texts=True)
     assert result["window"] is None
     assert result["n_windows"] == result["n_texts"] == {"a": 2, "b": 2}
-    assert any("Нужно больше текстов; дельта Клиффа" in item for item in result["warnings"])
+    assert any("нужно больше текстов, а дельта Клиффа" in item for item in result["warnings"])
+
+
+def test_compare_texts_equal(chekhov):
+    """Без различий 20 окон и 4000 слов хватает, чтобы так и сказать; тексты короче окна не в счет"""
+    result = compare_texts([chekhov * 17], [chekhov * 17], window=200)
+    assert result["n_windows"] == {"a": 20, "b": 20}
+    assert {item["cliff_delta"] for item in result["features"]} == {0.0}
+    assert result["warnings"][-1].endswith(
+        "в A - 20, в B - 20. Текста достаточно, и различий между корпусами не найдено"
+    )
+    short = [PUSHKIN] * 150
+    few_words = compare_texts([chekhov * 9, *short], [chekhov * 17], window=100)
+    few_windows = compare_texts([chekhov * 17], [chekhov * 17], window=250)
+    for less, a in ((few_words, 21), (few_windows, 16)):
+        assert less["n_windows"]["a"] == a
+        expected = "Такой объем не доказывает, что корпуса схожи"
+        assert any(expected in warning for warning in less["warnings"])
 
 
 def test_compare_texts_paths(tmp_path, chekhov):
@@ -283,6 +301,15 @@ def test_compare_texts_dropped(chekhov):
     )
     whole = compare_texts([chekhov, chekhov, "..."], [chekhov, PUSHKIN * 12], whole_texts=True)
     assert "Не вошли в сравнение тексты корпуса A без слов: 1 из 3" in whole["warnings"]
+
+
+def test_compare_texts_lost_texts(chekhov):
+    """Слова текстов короче окна тоже не сравниваются и входят в число потерянных"""
+    result = compare_texts([chekhov, chekhov, PUSHKIN * 5], [chekhov] * 2, window=120)
+    assert (
+        "Не вошли в сравнение слова корпуса A в остатках текстов и в текстах короче окна в 120 "
+        "слов: 95 из 575 слов; окно поменьше теряет меньше текста" in result["warnings"]
+    )
 
 
 def test_compare_texts_text_lengths():
@@ -480,4 +507,19 @@ def test_stress_marks(dicts, chekhov, text):
     marked = text * 20
     assert compare_texts([marked] * 2, [chekhov] * 2) == compare_texts(
         [strip_marks(marked)] * 2, [chekhov] * 2
+    )
+
+
+def test_keyness_empty_path(dicts):
+    """Пустой путь - путь не задан: эталон - словарь"""
+    assert keyness(CAT, reference_path="") == keyness(CAT)
+
+
+def test_keyness_weak():
+    """Ключевые слова, отличие которых может быть случайным, названы"""
+    result = keyness(CAT, reference=REFERENCE, min_freq=1)
+    weak = [item["word"] for item in result["keywords"] if item["p_value"] >= 0.05]
+    assert weak
+    assert result["warnings"][-1].startswith(
+        f"Ключевые слова с p_value от 0.05: {', '.join(weak)} "
     )

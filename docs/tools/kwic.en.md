@@ -4,7 +4,7 @@
 kwic(keyword, text="", path=null, window=5, by_lemma=false, limit=50)
 ```
 
-All occurrences of a word or a phrase with the context on the left and on the right - a concordance the agent quotes the text by and sees how a word is used. Words are compared ignoring case and the letter ё, with `by_lemma` - by lemmas: «окно» finds «окне» and «окна». A phrase does not run across the end of a sentence. The texts of a [query link](find_texts.md) are searched one by one: a line names its text, and the context does not run into the next one. How occurrences are found is described on the ruTS page [KWIC concordance](https://sergeyshk.github.io/ruTS/en/corpus/kwic/).
+All occurrences of a word or a phrase with the context on the left and on the right - a concordance the agent quotes the text by, word for word (a line break comes as a space), and sees how a word is used. Words are compared ignoring case and the letter ё, with `by_lemma` - by lemmas: «окно» finds «окне» and «окна», and a word of the query is taken by any lemma of its analyses: «стали» finds both сталь and the forms of the verb стать. A phrase does not run across the end of a sentence. The texts of a [query link](find_texts.md) are searched one by one: a line names its text, and the context does not run into the next one. How occurrences are found is described on the ruTS page [KWIC concordance](https://sergeyshk.github.io/ruTS/en/corpus/kwic/).
 
 The lines are limited by the `limit` parameter and by the size of the response - about 40,000 characters of lines; if not all occurrences are shown, a warning tells how many there are.
 

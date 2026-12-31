@@ -1,7 +1,10 @@
 import importlib
 import io
+import json
 import re
 import runpy
+import signal
+import subprocess
 import sys
 from importlib.metadata import version
 
@@ -13,6 +16,14 @@ import ruts_mcp
 from ruts_mcp import inputs
 from ruts_mcp.cli import main
 from ruts_mcp.server import mcp
+
+
+@pytest.fixture(autouse=True)
+def interrupt_handler():
+    """Сервер по stdio меняет обработчик Ctrl+C всего процесса"""
+    handler = signal.getsignal(signal.SIGINT)
+    yield
+    signal.signal(signal.SIGINT, handler)
 
 
 @pytest.fixture
@@ -273,3 +284,26 @@ def test_output_errors_replace(monkeypatch, runs):
         main(["--help"])
     stdout.flush()
     assert buffer.getvalue().startswith(b"?????????????: ruts-mcp")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows не шлет SIGINT дочернему процессу")
+def test_interrupt_stdio():
+    """Ctrl+C завершает сервер, который ждет следующего запроса"""
+    server = subprocess.Popen(
+        [sys.executable, "-m", "ruts_mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
+    params = {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {},
+        "clientInfo": {"name": "test", "version": "1"},
+    }
+    request = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": params}
+    try:
+        server.stdin.write(json.dumps(request).encode() + b"\n")
+        server.stdin.flush()
+        assert json.loads(server.stdout.readline())["id"] == 1
+        server.send_signal(signal.SIGINT)
+        assert server.wait(10) == -signal.SIGINT
+    finally:
+        server.kill()
+        server.communicate()

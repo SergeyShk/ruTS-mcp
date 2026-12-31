@@ -1,5 +1,5 @@
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from functools import cache
 from itertools import chain, islice
 from math import log2
@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import clean
+from .analysis import RESPONSE_BUDGET, SIGNIFICANCE, clean, within_budget
 from .errors import ruts_errors
-from .inputs import PATH, TEXT, load_ruts, read_sources
+from .inputs import PATH, TEXT, load_corpus, read_sources
 from .language import language_warnings
 
 if TYPE_CHECKING:
@@ -29,7 +29,10 @@ COLLOCATION_MEASURES = {
     "t_score": "t-критерий (Church и др. 1991): отдает предпочтение частым парам",
     "dice": "коэффициент Дайса: от 0 до 1, не зависит от размера текста; пара, которая всегда "
     "стоит рядом, получает {adjacent}, 1 - пара, которая встречается на каждом расстоянии в окне",
-    "log_likelihood": "логарифм правдоподобия G² (Dunning 1993)",
+    "log_likelihood": "логарифм правдоподобия G² (Dunning 1993): значимость связи, отрицательный - "
+    "слова встречаются вместе реже, чем случайно; критические значения одной пары для окна "
+    "{window}: {critical}; они не поправлены на тысячи пар текста, и редкие пары (freq_pair 2-3) "
+    "в начале списка проходят их случайно",
     "npmi": "нормированная взаимная информация NPMI (Bouma 2009): от -1 до 1; 1 - слова "
     "встречаются только вместе и на каждом расстоянии в окне, при window больше 1 пара, "
     "которая всегда стоит рядом, получает меньше 1",
@@ -37,8 +40,10 @@ COLLOCATION_MEASURES = {
     "всегда стоит рядом, получает {adjacent}, 1 - пара, которая встречается на каждом "
     "расстоянии в окне",
 }
+# Доля других лемм формы, с которой о них говорит предупреждение
+OTHER_LEMMAS = 0.05
+FORM_TIP = "; саму форму считает lemmatize=false"
 KWIC_LIMIT = 500
-KWIC_BUDGET = 40_000
 DISPERSION_FIELDS = (
     "dp",
     "dp_norm",
@@ -94,6 +99,25 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
     return [tuple(islice(words, size)) for size in sizes if size]
 
 
+def word_pairs(text: str, lemmatize: bool) -> list[tuple[str, str]]:
+    """
+    Слова текста парами: словоформа и слово, по которому она сравнивается
+
+    Аргументы:
+        text (str): Текст
+        lemmatize (bool): Заменить слова леммами ruMorph в контексте предложения
+
+    Вывод:
+        list[tuple[str, str]]: Пары слов text_words по порядку
+
+    Пример использования:
+        >>> word_pairs("Коты ещё спят", lemmatize=True)
+        [('коты', 'кот'), ('еще', 'еще'), ('спят', 'спать')]
+    """
+    forms = text_words(text, lemmatize=False)
+    return list(zip(forms, text_words(text, True) if lemmatize else forms, strict=True))
+
+
 def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = "") -> list[str]:
     """
     Предупреждения о словах, меры дисперсии которых ничего не говорят
@@ -128,46 +152,116 @@ def morph() -> "Analyzer":
     return Analyzer()
 
 
-def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
+def one_word(word: str, lemmatize: bool) -> str:
     """
     Слово запроса в том виде, в каком сравниваются слова текста (text_words)
-
-    Описание:
-        У слова запроса нет контекста. Если сама словоформа - лемма одного из ее
-        разборов и есть в словах текста words, берется она («село», а не «сесть»),
-        иначе - самая частая в тексте из лемм разборов («стали» в тексте «нож
-        из стали» - сталь), а без них - лемма первого разбора
 
     Аргументы:
         word (str): Слово, переданное инструменту
         lemmatize (bool): Заменить слово леммой ruMorph
-        words (list[str]): Слова текста (text_words)
 
     Вывод:
         str: Слово в нижнем регистре или его лемма
 
     Исключения:
         ToolError: Если в строке не одно слово
-
-    Пример использования:
-        >>> one_word("стали", lemmatize=True), one_word("стали", True, ["нож", "из", "сталь"])
-        ('стать', 'сталь')
     """
     found = text_words(word, lemmatize)
     if len(found) != 1:
         raise ToolError(f"Нужно одно слово, получено {word!r}")
-    if not lemmatize or not words:
-        return found[0]
-    counts = Counter(words)
-    (form,) = text_words(word, lemmatize=False)
-    known = [
-        lemma
-        for analysis in morph().analyze(form)
-        if counts[lemma := analysis.lemma.lower().replace("ё", "е")]
-    ]
-    if form in known:
-        return form
-    return max(known, key=counts.__getitem__) if known else found[0]
+    return found[0]
+
+
+def query_words(
+    words: Iterable[str], pairs: Iterable[tuple[str, str]], lemmatize: bool, tip: str = ""
+) -> tuple[dict[str, str], list[str]]:
+    """
+    Слова запроса в том виде, в каком они сравниваются со словами текста, и предупреждения
+
+    Описание:
+        С lemmatize слово запроса идет по одной лемме, хотя без контекста у его формы
+        их бывает несколько. Если сама форма - одна из них и такая лемма есть в тексте,
+        берется она («село», а не «сесть»), иначе - лемма большинства вхождений формы
+        («стали» в тексте «нож из стали» - сталь), а для формы, которой в тексте нет, -
+        самая частая в нем из ее лемм. Вхождения формы с другой леммой не считаются:
+        lemma_warnings
+
+    Аргументы:
+        words (Iterable[str]): Слова, переданные инструменту
+        pairs (Iterable[tuple[str, str]]): Формы и слова текста (word_pairs)
+        lemmatize (bool): Слова текста - леммы
+        tip (str): Совет предупреждений с разделителем
+
+    Вывод:
+        tuple[dict[str, str], list[str]]: Слово запроса - слово, по которому оно
+            сравнивается; предупреждения
+
+    Исключения:
+        ToolError: Если в строке запроса не одно слово
+
+    Пример использования:
+        >>> query_words(["стали"], [("нож", "нож"), ("стали", "сталь")], True)
+        ({'стали': 'сталь'}, [])
+        >>> query_words(["стали"], [("они", "они"), ("стали", "стать")], True)
+        ({'стали': 'стать'}, [])
+    """
+    chosen = {word: one_word(word, lemmatize) for word in words}
+    if not lemmatize:
+        return chosen, []
+    forms = {word: one_word(word, lemmatize=False) for word in chosen}
+    found: dict[str, Counter[str]] = {form: Counter() for form in forms.values()}
+    counts: Counter[str] = Counter()
+    for form, lemma in pairs:
+        counts[lemma] += 1
+        if form in found:
+            found[form][lemma] += 1
+    for word, form in forms.items():
+        known = [
+            lemma
+            for analysis in morph().analyze(form)
+            if counts[lemma := analysis.lemma.lower().replace("ё", "е")]
+        ]
+        if form in known:
+            chosen[word] = form
+        elif found[form]:
+            ((chosen[word], _),) = found[form].most_common(1)
+        elif known:
+            chosen[word] = max(known, key=counts.__getitem__)
+    return chosen, lemma_warnings(chosen, {word: found[form] for word, form in forms.items()}, tip)
+
+
+def lemma_warnings(
+    chosen: Mapping[str, str], found: Mapping[str, Counter[str]], tip: str = ""
+) -> list[str]:
+    """
+    Предупреждения о словах запроса, у формы которых в тексте есть и другие леммы
+
+    Аргументы:
+        chosen (Mapping[str, str]): Слова запроса с леммой, по которой идет каждое
+        found (Mapping[str, Counter[str]]): Леммы вхождений формы каждого слова
+        tip (str): Совет с разделителем
+
+    Вывод:
+        list[str]: Предупреждения о словах, у которых не посчитано от 5 % вхождений
+
+    Пример использования:
+        >>> lemma_warnings({"стали": "стать"}, {"стали": Counter(стать=2, сталь=1)})
+        ['стали: посчитаны вхождения формы с леммой стать - 2 из 3, другие леммы: сталь (1)']
+    """
+    warnings = []
+    for word, lemma in chosen.items():
+        counts = found[word]
+        others = counts.total() - counts[lemma]
+        if others < max(1, OTHER_LEMMAS * counts.total()):
+            continue
+        rest = ", ".join(
+            f"{item} ({count})" for item, count in counts.most_common() if item != lemma
+        )
+        warnings.append(
+            f"{word}: посчитаны вхождения формы с леммой {lemma} - {counts[lemma]} из "
+            f"{counts.total()}, другие леммы: {rest}{tip}"
+        )
+    return warnings
 
 
 def kwic(
@@ -186,11 +280,11 @@ def kwic(
 ) -> dict[str, Any]:
     """Найти все вхождения слова или словосочетания в тексте с контекстом (конкорданс KWIC).
 
-    Используйте, чтобы увидеть, как слово употребляется в тексте, и цитировать точно. Слова сравниваются без учета регистра и буквы ё, с by_lemma - по леммам ruMorph в контексте предложения (слово запроса - по любой лемме своих разборов); словосочетание не переходит через конец предложения. Тексты ссылки-запроса ruts://datasets/...?<фильтры> просматриваются по отдельности: контекст не переходит в соседний текст.
+    Используйте, чтобы увидеть, как слово употребляется в тексте, и цитировать точно (перевод строки приходит пробелом). Слова сравниваются без учета регистра и буквы ё, с by_lemma - по леммам ruMorph в контексте предложения (слово запроса - по любой лемме своих разборов); словосочетание не переходит через конец предложения. Тексты ссылки-запроса ruts://datasets/...?<фильтры> просматриваются по отдельности: контекст не переходит в соседний текст.
 
-    В результате "n_matches" - число вхождений, "matches" - строки по порядку в тексте: контекст слева "left", вхождение "keyword", как оно записано в тексте, и контекст справа "right"; у строки текста из набора данных - еще ссылка "path" и название "title" этого текста. Строки ограничены параметром limit и общим объемом ответа около 40 тысяч символов. Ключ "warnings" - предупреждения: текст не на русском языке, показаны не все вхождения.
+    В результате "n_matches" - число вхождений, "matches" - строки по порядку в тексте: контекст слева "left", вхождение "keyword", как оно записано в тексте, и контекст справа "right"; у строки ссылки-запроса с несколькими текстами - еще ссылка "path" и название "title" этого текста. Строки ограничены параметром limit и общим объемом ответа около 40 тысяч символов. Ключ "warnings" - предупреждения: текст не на русском языке, показаны не все вхождения.
     """
-    load_ruts()
+    load_corpus("kwic")
     from ruts.corpus import kwic as ruts_kwic
 
     sources = read_sources(text, path)
@@ -201,20 +295,16 @@ def kwic(
             for source in sources
             for line in ruts_kwic(source.text, keyword, window=window, by_lemma=by_lemma)
         ]
-    matches: list[dict[str, str]] = []
-    size = 0
-    for source, line in lines[:limit]:
-        match = {"left": line.left, "keyword": line.keyword, "right": line.right}
-        if source.link is not None:
-            match = {"path": source.link, "title": source.title or ""} | match
-        size += sum(map(len, match.values()))
-        if matches and size > KWIC_BUDGET:
-            break
-        matches.append(match)
+    matches = [
+        ({"path": source.link, "title": source.title} if len(sources) > 1 else {})
+        | {"left": line.left, "keyword": line.keyword, "right": line.right}
+        for source, line in lines[:limit]
+    ]
+    matches = within_budget(matches, RESPONSE_BUDGET)
     if len(matches) < min(limit, len(lines)):
         warnings.append(
             f"Вхождений: {len(lines)}, показаны первые {len(matches)}: ответ ограничен "
-            f"{KWIC_BUDGET} символами строк; уменьшите window, чтобы увидеть больше строк"
+            f"{RESPONSE_BUDGET} символами строк; уменьшите window, чтобы увидеть больше строк"
         )
     elif len(lines) > limit:
         more = (
@@ -266,21 +356,26 @@ def collocations(
 ) -> dict[str, Any]:
     """Найти коллокации текста - пары слов, которые встречаются вместе чаще, чем случайно.
 
-    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node; side - только слова перед ним или после него). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы ruMorph берутся в контексте предложения. Тексты ссылки-запроса ruts://datasets/...?<фильтры> просматриваются по отдельности: пара не составляется из слов двух текстов.
+    Используйте для устойчивых сочетаний, терминологии и сочетаемости слова (параметр node; side - только слова перед ним или после него). Пара упорядочена: правое слово стоит не дальше window слов после левого. Леммы - ruMorph в контексте предложения, как у kwic с by_lemma, а node идет по одной лемме: по своей форме, если это лемма, которая есть в тексте, иначе по самой частой лемме ее вхождений. Тексты ссылки-запроса ruts://datasets/...?<фильтры> просматриваются по отдельности: пара не составляется из слов двух текстов.
 
-    В результате "n_words" - число слов текста, "measure" - мера и как ее читать, "collocations" - пары по убыванию меры: левое слово "left", правое "right", их частоты "freq_left" и "freq_right", частота пары "freq_pair" и значение меры "score". freq_pair - число пар позиций, где правое слово стоит в окне после левого: слово, повторенное в окне, дает несколько пар, поэтому freq_pair бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Ключ "warnings" - предупреждения: текст не на русском языке, слова node нет в тексте, пар с такой частотой нет.
+    В результате "n_words" - число слов текста, "measure" - мера и как ее читать, "collocations" - пары по убыванию меры: левое слово "left", правое "right", их частоты "freq_left" и "freq_right", частота пары "freq_pair" и значение меры "score". freq_pair - число пар позиций, где правое слово стоит в окне после левого: слово, повторенное в окне, дает несколько пар, поэтому freq_pair бывает больше частоты слова, и такая пара - повтор, а не устойчивое сочетание. Ключ "warnings" - предупреждения: текст не на русском языке, слова node нет в тексте или у него там есть другие леммы, пар с такой частотой нет, пары могут быть случайны (log_likelihood).
     """
-    load_ruts()
+    load_corpus("collocations")
+    from anyts.constants import G2_CRITICAL_VALUES
     from ruts.corpus import collocations as ruts_collocations
 
     sources = read_sources(text, path)
     warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ruts_errors():
-        by_text = [text_words(source.text, lemmatize) for source in sources]
-        words = tuple(chain.from_iterable(by_text))
+        texts = [word_pairs(source.text, lemmatize) for source in sources]
+        by_text = [[word for _, word in pairs] for pairs in texts]
+        words = list(chain.from_iterable(by_text))
         node_word = None
         if node is not None:
-            node_word = one_word(node, lemmatize, words)
+            pairs = chain.from_iterable(texts)
+            chosen, lemma_notes = query_words([node], pairs, lemmatize, FORM_TIP)
+            node_word = chosen[node]
+            warnings += lemma_notes
         found = ruts_collocations(
             by_text,
             window=window,
@@ -298,8 +393,20 @@ def collocations(
             f"Пар, которые встречаются вместе от {min_freq} раз на расстоянии до {window} слов, "
             "нет: уменьшите min_freq или увеличьте window"
         )
+    # Частота пары делится на окно, и G² во столько же раз меньше
+    critical = {level: value / window for level, value in G2_CRITICAL_VALUES.items()}
+    if measure == "log_likelihood":
+        chance = sum(abs(pair.score) < critical[SIGNIFICANCE] for pair in found)
+        if chance:
+            warnings.append(
+                f"Пар, которые могут встречаться вместе случайно (|G²| меньше "
+                f"{critical[SIGNIFICANCE]:.3g}): {chance} из {len(found)}"
+            )
     description = COLLOCATION_MEASURES[measure].format(
-        logdice_max=f"{14 - log2(window):.1f}", adjacent=f"{1 / window:.2g}"
+        logdice_max=f"{14 - log2(window):.1f}",
+        adjacent=f"{1 / window:.2g}",
+        window=window,
+        critical=", ".join(f"{value:.3g} - p < {level}" for level, value in critical.items()),
     )
     return {
         "n_words": len(words),
@@ -347,7 +454,7 @@ def dispersion(
 ) -> dict[str, Any]:
     """Измерить, насколько равномерно слова распределены по тексту (дисперсия Гриса).
 
-    Используйте, чтобы отличить слово, которое проходит через весь текст, от слова, сосредоточенного в одном месте: частота их не различает. Текст делится на parts частей примерно равного размера, а тексты ссылки-запроса ruts://datasets/...?<фильтры> - части сами по себе, и мера показывает, проходит ли слово через тексты корпуса.
+    Используйте, чтобы отличить слово, которое проходит через весь текст, от слова, сосредоточенного в одном месте: частота их не различает. Текст делится на parts частей примерно равного размера, а тексты ссылки-запроса ruts://datasets/...?<фильтры> - части сами по себе, и мера показывает, проходит ли слово через тексты корпуса. С lemmatize слово запроса идет по одной лемме, как node в collocations: "word" в результате - эта лемма.
 
     В результате "n_words" - число слов текста, "n_parts" - число частей, "words" - слова в порядке запроса или по убыванию частоты, с частотой "freq" и мерами дисперсии:
     - dp: отклонение пропорций DP Гриса, основная мера; 0 - слово распределено пропорционально размерам частей, наибольшее значение около 1 - 1/n_parts - все вхождения в одной части.
@@ -356,26 +463,28 @@ def dispersion(
     - carroll_d2: D2 Кэрролла по энтропии распределения; 1 - равномерно, 0 - в одной части.
     - rosengren_s: S Розенгрена; 1 - пропорционально, около 1/n_parts - в одной части.
     - kl_divergence: дивергенция Кульбака-Лейблера в битах; 0 - пропорционально, растет при сосредоточении.
-    У слова, которого нет в тексте, частота 0 и меры null. Слово с частотой меньше n_parts не может попасть во все части, и его меры показывают сосредоточенность даже при самом ровном распределении. Ключ "warnings" - предупреждения: текст не на русском языке, слов нет в тексте, частота слов меньше числа частей.
+    У слова, которого нет в тексте, частота 0 и меры null. Слово с частотой меньше n_parts не может попасть во все части, и его меры показывают сосредоточенность даже при самом ровном распределении. Ключ "warnings" - предупреждения: текст не на русском языке, слов нет в тексте, у слов там есть другие леммы, частота слов меньше числа частей.
     """
-    load_ruts()
+    load_corpus("dispersion")
     from ruts.corpus import dispersion as ruts_dispersion
 
     sources = read_sources(text, path)
     warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ruts_errors():
-        by_text = [text_words(source.text, lemmatize) for source in sources]
-        sequence = tuple(chain.from_iterable(by_text))
+        texts = [word_pairs(source.text, lemmatize) for source in sources]
+        sequence = [word for _, word in chain.from_iterable(texts)]
         sizes: int | list[int] = parts
         if len(sources) > 1:
-            sizes = [len(items) for items in by_text if items]
+            sizes = [len(pairs) for pairs in texts if pairs]
         table = ruts_dispersion(sequence, parts=sizes)
         if words:
             by_word = {item.word: item for item in table}
-            targets = dict.fromkeys(one_word(word, lemmatize, sequence) for word in words)
+            pairs = chain.from_iterable(texts)
+            chosen, lemma_notes = query_words(words, pairs, lemmatize, FORM_TIP)
+            warnings += lemma_notes
             found = [
                 by_word.get(target) or ruts_dispersion(sequence, parts=sizes, word=target)[0]
-                for target in targets
+                for target in dict.fromkeys(chosen.values())
             ]
         else:
             found = table[:top_n]

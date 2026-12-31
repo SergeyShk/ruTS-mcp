@@ -49,9 +49,9 @@ def test_lexical_without_dict(data_dir):
     (warning,) = warnings
     assert warning.startswith(
         f"Частотный словарь Ляшевской и Шарова не скачан: метрики {', '.join(DICT_STATS)} "
-        "не посчитаны. Словари скачивает команда ruts-mcp download"
+        "не посчитаны. Команда ruts-mcp download (при запуске через uvx - uvx ruts-mcp download) "
+        f"скачивает его в каталог {data_dir}; запускайте ее с переменной RUTS_DATA_DIR={data_dir}"
     )
-    assert warning.endswith(f"в каталог {data_dir}")
 
 
 NOT_FOUND = (
