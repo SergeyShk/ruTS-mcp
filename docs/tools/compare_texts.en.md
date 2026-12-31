@@ -10,7 +10,7 @@ A text is cut in a row into windows of exactly `window` words; a remainder short
 
 Each corpus needs at least two windows. Several texts per corpus are more reliable: the windows of one text are not independent, and with few texts `p_holm` is understated.
 
-Compare two texts of about the same length, from 1000 words: the default window gives each of them at least 10 windows. With fewer than 8 in both nothing is significant, and the more windows there are, the more often even passages of one text differ. With a much longer text the response advises to take a passage of it.
+Compare two texts of about the same length, from 1000 words: the default window gives each of them at least 10 windows. With fewer than 8 in both nothing is significant, and the more windows there are, the more often even passages of one text differ. From a much longer text take a passage as long as the shorter one.
 
 Errors - [those common to the tools](index.md#errors) and:
 

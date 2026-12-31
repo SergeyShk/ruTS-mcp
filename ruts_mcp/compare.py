@@ -74,6 +74,7 @@ WINDOW_RATIO = 1.25
 LOST_SHARE = 0.1
 # Если в обоих корпусах меньше 8 окон, значимых различий не бывает; чем окон больше, тем чаще различаются отрывки одного текста
 TEST_WINDOWS = 10
+TEST_WORDS = TEST_WINDOWS * MIN_WINDOW
 # При такой разнице длин отрывки одного текста значимо различаются в 2-3 раза чаще, чем при равной
 LENGTH_RATIO = 2
 # На меньшем тексте критерий не всегда видит различия авторов: на 12 окнах по 200 слов - у 2 пар из 45
@@ -344,7 +345,8 @@ def compare_texts(
             description="Размер окна в словах; не задано - не больше 1000 и такой, чтобы "
             "в каждом корпусе было хотя бы 10 окон, а самый короткий текст делился хотя бы на "
             "два, но не меньше 100. Если в обоих корпусах меньше 8 окон, значимых различий не "
-            "бывает, а чем окон больше, тем чаще различаются и отрывки одного текста",
+            "бывает, а чем окон больше, тем чаще различаются и отрывки одного текста: из намного "
+            "более длинного текста лучше взять отрывок длиной с короткий",
             ge=MIN_WINDOW,
             le=10_000,
         ),
@@ -436,15 +438,21 @@ def compare_texts(
                 "а p_holm считает окна одного текста независимыми и занижено; различия могут "
                 "быть особенностями текста, а не корпуса"
             )
-    short, long = sorted(n_windows, key=n_windows.__getitem__)
-    if size and max(n_texts.values()) == 1 and n_windows[long] >= LENGTH_RATIO * n_windows[short]:
-        passage = plural(n_windows[short] * size, WORD_FORMS)
+    significant = (table["p_holm"] < SIGNIFICANCE).any()
+    lengths = {label: sum(counts) for label, counts in sizes.items()}
+    short, long = sorted(lengths, key=lengths.__getitem__)
+    if (
+        size
+        and significant
+        and max(n_texts.values()) == 1
+        and lengths[long] >= LENGTH_RATIO * lengths[short]
+    ):
         warnings.append(
-            f"Текст {long.upper()} намного длиннее текста {short.upper()}: при такой разнице часто "
-            "значимо различаются и отрывки одного текста; надежнее сравнить с "
-            f"{short.upper()} отрывок {long.upper()} примерно в {passage}"
+            f"Текст {long} намного длиннее текста {short}: при такой разнице часто значимо "
+            "различаются и отрывки одного текста; надежнее сравнивать тексты примерно одной "
+            f"длины, от {TEST_WORDS} слов: возьмите отрывок текста {long}"
         )
-    if not (table["p_holm"] < SIGNIFICANCE).any():
+    if not significant:
         # При сравнении окнами слова вне окон не сравниваются
         n_words = min(n_windows.values()) * size if size else min(map(sum, sizes.values()))
         more = "больше текста" if size else "больше текстов"
@@ -458,7 +466,12 @@ def compare_texts(
                 else "Текста достаточно, и различий между корпусами не найдено"
             )
         )
-    if size and min(n_windows.values()) < TEST_WINDOWS and (default := auto_window(sizes)) < size:
+    if (
+        size
+        and min(n_windows.values()) < TEST_WINDOWS
+        and lengths[short] >= TEST_WORDS
+        and (default := auto_window(sizes)) < size
+    ):
         warnings.append(
             "Для критерия мало окон: этим текстам больше подходит окно по умолчанию, "
             f"{plural(default, WORD_FORMS)}"

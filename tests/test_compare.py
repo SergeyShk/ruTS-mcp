@@ -295,6 +295,7 @@ def test_compare_texts_equal(chekhov):
         ([600] * 4, [5000], 200),
         ([1500] * 10, [1500] * 10, 750),
         ([300], [5000], 100),
+        ([600, 0, *[1000] * 20], [1000] * 20, 300),
     ],
 )
 def test_auto_window(a, b, window):
@@ -329,22 +330,27 @@ def test_compare_texts_few_windows_given(comparison, p_holm):
     assert any(f"окно по умолчанию, {window} слов" in item for item in given["warnings"])
     enough = comparison([16], [16], p_holm, window=300)
     assert not any("Для критерия мало окон" in item for item in enough["warnings"])
-    small = comparison([1], [1], p_holm, window=100)
-    assert not any("Для критерия мало окон" in item for item in small["warnings"])
+    for a, b, window in ((1, 1, 100), (1, 1, None), (2, 2, 200)):
+        short = comparison([a], [b], p_holm, window=window)
+        assert not any("Для критерия мало окон" in item for item in short["warnings"])
+    longer = comparison([8], [50], p_holm, window=300)
+    assert any("Для критерия мало окон" in item for item in longer["warnings"])
 
 
 def test_compare_texts_lengths(comparison):
-    """Об одном тексте намного длиннее другого ответ предупреждает и советует отрывок"""
+    """О тексте вдвое длиннее другого ответ предупреждает, только если есть значимые различия"""
     for a, b, passage in (
-        ([8], [16], "отрывок B примерно в"),
-        ([16], [8], "отрывок A примерно в"),
+        (8, 16, "возьмите отрывок текста B"),
+        (16, 8, "возьмите отрывок текста A"),
     ):
-        result = comparison(a, b)
-        words = min(result["n_windows"].values()) * result["window"]
-        (warning,) = [item for item in result["warnings"] if "намного длиннее" in item]
-        assert f"{passage} {words}" in warning
-    for a, b in (([8], [12]), ([8], [8, 8])):
-        assert not any("намного длиннее" in item for item in comparison(a, b)["warnings"])
+        (warning,) = [w for w in comparison([a], [b], 0.01)["warnings"] if "намного длиннее" in w]
+        assert warning.endswith(passage)
+        assert not any("намного длиннее" in w for w in comparison([a], [b], 1.0)["warnings"])
+    # Окон 2 и 4, а слов больше в полтора раза
+    given = comparison([10], [15], 0.01, window=900)
+    assert given["n_windows"] == {"a": 2, "b": 4}
+    for result in (given, comparison([8], [8, 8], 0.01)):
+        assert not any("намного длиннее" in w for w in result["warnings"])
 
 
 def test_compare_texts_paths(tmp_path, chekhov):
