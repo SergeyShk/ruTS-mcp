@@ -330,7 +330,7 @@ def test_compare_texts_few_windows_given(comparison, p_holm):
     assert any(f"окно по умолчанию, {window} слов" in item for item in given["warnings"])
     enough = comparison([16], [16], p_holm, window=300)
     assert not any("Для критерия мало окон" in item for item in enough["warnings"])
-    for a, b, window in ((1, 1, 100), (1, 1, None), (2, 2, 200)):
+    for a, b, window in ((1, 1, 100), (1, 1, None), (2, 16, 200)):
         short = comparison([a], [b], p_holm, window=window)
         assert not any("Для критерия мало окон" in item for item in short["warnings"])
     longer = comparison([8], [50], p_holm, window=300)

@@ -96,6 +96,8 @@ def test_install_commands():
 
 
 async def test_compare_step():
-    """Последний шаг сравнения в скилле - тот же, что в промпте"""
+    """Отрывок длинного текста и последний шаг сравнения в скилле - те же, что в промпте"""
     (step,) = re.findall(r"^4\. .*`p_holm`.*$", TEXT, re.MULTILINE)
-    assert step.replace("`", "") in compare_review()
+    (passage,) = re.findall(r"Если один текст хотя бы вдвое.*?\.(?= )", TEXT)
+    for part in (passage, step):
+        assert part.replace("`", "") in compare_review()
