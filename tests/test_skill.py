@@ -9,6 +9,7 @@ import yaml
 from fastmcp import Client
 
 from ruts_mcp.groups import GROUPS
+from ruts_mcp.prompts import compare_review
 from ruts_mcp.server import mcp
 
 ROOT = Path(__file__).parents[1]
@@ -92,3 +93,9 @@ def test_install_commands():
     for command in ("claude mcp add ruts -- uvx ruts-mcp", "uvx ruts-mcp download"):
         assert command in TEXT
         assert command in readme
+
+
+async def test_compare_step():
+    """Последний шаг сравнения в скилле - тот же, что в промпте"""
+    (step,) = re.findall(r"^4\. .*`p_holm`.*$", TEXT, re.MULTILINE)
+    assert step.replace("`", "") in compare_review()

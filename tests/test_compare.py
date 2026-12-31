@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import get_args
 
@@ -19,6 +20,7 @@ from ruts_mcp.compare import (
     auto_window,
     compare_texts,
     keyness,
+    smaller_window,
 )
 from ruts_mcp.corpus import sentence_words, text_words
 from tests.conftest import CAT, PUSHKIN
@@ -273,17 +275,47 @@ def test_compare_texts_equal(chekhov):
     few_words = compare_texts([chekhov * 13, *short], [chekhov * 17], window=150)
     few_windows = compare_texts([chekhov * 17], [chekhov * 17], window=250)
     whole = compare_texts([PUSHKIN * 5] * 25, [PUSHKIN * 5] * 25, whole_texts=True)
-    advice = "больше текста или window=192 (наибольшее, с которым в каждом корпусе есть 10 окон)"
     for less, a, needed in (
         (few_words, 20, "больше текста"),
         (few_windows, 16, "больше текста"),
         (compare_texts([chekhov], [chekhov]), 2, "больше текста"),
-        (compare_texts([chekhov * 8], [chekhov * 8]), 2, advice),
         (whole, 25, "больше текстов"),
     ):
         assert less["n_windows"]["a"] == a
         expected = f"Такой объем не доказывает, что корпуса схожи: нужно {needed}, а"
         assert any(expected in warning for warning in less["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("sizes", "size", "window"),
+    [({"A": [600] * 4, "B": [5000]}, 300, 200), ({"A": [1000], "B": [5000]}, 500, 100)],
+)
+def test_smaller_window(sizes, size, window):
+    """Окна по 10 в каждом корпусе, остатки текстов не складываются; наименьшее окно - 100 слов"""
+    assert smaller_window(sizes, size) == window
+
+
+def advised(result):
+    return [int(size) for item in result["warnings"] for size in re.findall(r"window=(\d+)", item)]
+
+
+@pytest.mark.parametrize("p_holm", [0.01, 1.0])
+def test_compare_texts_second_call(chekhov, monkeypatch, p_holm):
+    """Мало окон - ответ называет окно, и второй вызов с ним советов уже не дает; значимость на них не влияет"""
+    row = dict.fromkeys(COMPARISON_FIELDS.values(), 1.0) | {"p_holm": p_holm}
+    table = pd.DataFrame(row | {"n_texts_A": 1, "n_texts_B": 1}, index=["feature"])
+    monkeypatch.setattr(ruts.corpus, "compare_corpora", lambda *args, **kwargs: table)
+    a, b = [chekhov * 8], [chekhov * 50]
+    first = compare_texts(a, b)
+    assert first["n_windows"]["a"] < 10 < first["n_windows"]["b"]
+    (window,) = advised(first)
+    second = compare_texts(a, b, window=window)
+    assert second["n_windows"]["a"] == 10
+    assert not advised(second)
+    few = compare_texts([chekhov * 16], [chekhov * 16], window=500)
+    assert 5 <= few["n_windows"]["a"] < 10
+    assert advised(few)
+    assert not advised(compare_texts([chekhov], [chekhov]))
 
 
 def test_compare_texts_paths(tmp_path, chekhov):
