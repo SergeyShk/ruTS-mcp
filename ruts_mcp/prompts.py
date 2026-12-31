@@ -20,7 +20,11 @@ COMPARE_ONE_FROM_CONVERSATION = (
     "Текст {label} - в предыдущих сообщениях разговора: вставленный текст или приложенный файл. "
     "Если его там нет, попроси пользователя прислать его и не вызывай инструменты."
 )
-SOURCE = "Текст - в {source}: передай это инструментам в path, а не в text."
+SOURCE = "Текст - в {source}: инструменты прочитают его по path."
+QUOTES = (
+    "Цитаты бери из самого текста: прочитай файл или найди строки через kwic (window до 50), "
+    "по памяти не цитируй."
+)
 COMPARE_SOURCE = "Текст {label} - в {source}: передай это в {paths}, а не текстом."
 COMPARE_PATHS = {
     "A": "a_paths у compare_texts и path у keyness",
@@ -95,7 +99,7 @@ def source(text: str) -> str:
         >>> source("Мама мыла раму.")
         'Текст:\\n\\nМама мыла раму.'
         >>> source("ruts://datasets/poetry_corpus/12")
-        'Текст - в ruts://datasets/poetry_corpus/12: передай это инструментам в path, а не в text.'
+        'Текст - в ruts://datasets/poetry_corpus/12: инструменты прочитают его по path. Цитаты бери ...'
         >>> source(" ") == FROM_CONVERSATION
         True
         >>> source('"Мама').startswith('Аргумент промпта пришел неполным ("Мама)')
@@ -103,7 +107,7 @@ def source(text: str) -> str:
     """
     path = unquoted(text)
     if is_source(path):
-        return SOURCE.format(source=path)
+        return f"{SOURCE.format(source=path)} {QUOTES}"
     if is_text(text):
         return f"Текст:\n\n{text}"
     if not text.strip():
@@ -116,7 +120,7 @@ def source(text: str) -> str:
 def readability_review(text: str = "") -> str:
     """Оценить, для какого читателя написан текст, и предложить, как его упростить.
 
-    :param text: Текст на русском языке; не задан - текст из предыдущих сообщений разговора
+    :param text: Текст на русском языке, абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
     """
     return f"""Оцени удобочитаемость текста.
 
@@ -132,7 +136,7 @@ def readability_review(text: str = "") -> str:
 def officialese_review(text: str = "") -> str:
     """Найти в тексте канцелярит и предложить живые замены.
 
-    :param text: Текст на русском языке; не задан - текст из предыдущих сообщений разговора
+    :param text: Текст на русском языке, абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
     """
     return f"""Проверь текст на канцелярит.
 
@@ -148,11 +152,11 @@ def officialese_review(text: str = "") -> str:
 def verse_review(text: str = "") -> str:
     """Разобрать стихотворение: метр, рифму, окончания строк и звукопись.
 
-    :param text: Текст на русском языке; не задан - текст из предыдущих сообщений разговора
+    :param text: Текст на русском языке, абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
     """
     return f"""Разбери стихотворение.
 
-1. Вызови analyze_text с группами verse и phon. Заголовок и имя автора считаются строками стиха: если они есть, передай строки стихотворения без них в text, в том числе из файла.
+1. Вызови analyze_text с группами verse и phon. Заголовок и имя автора считаются строками стиха: если они есть, передай строки стихотворения без них в text, а файл для этого прочитай сам.
 2. {READ_WARNINGS}
 3. Назови метр и число стоп, оцени отклонения от метра и пропуски ударений; если метр не определен, предположи, что это за стих (дольник, акцентный стих, верлибр).
 4. Опиши рифмовку по схемам строф и окончания строк: мужские, женские, дактилические.
@@ -164,7 +168,7 @@ def verse_review(text: str = "") -> str:
 def seo_review(text: str = "") -> str:
     """Проверить текст для сайта по SEO-метрикам и найти его ключевые слова.
 
-    :param text: Текст на русском языке; не задан - текст из предыдущих сообщений разговора
+    :param text: Текст на русском языке, абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
     """
     return f"""Проверь текст для сайта по SEO-метрикам.
 
@@ -180,8 +184,8 @@ def seo_review(text: str = "") -> str:
 def compare_review(text_a: str = "", text_b: str = "") -> str:
     """Сравнить два текста по стилю и лексике.
 
-    :param text_a: Первый текст (A); не задан - текст из предыдущих сообщений разговора
-    :param text_b: Второй текст (B); не задан - текст из предыдущих сообщений разговора
+    :param text_a: Первый текст (A), абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
+    :param text_b: Второй текст (B), абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих сообщений разговора
     """
     arguments = {"A": text_a, "B": text_b}
     arguments = {
@@ -209,6 +213,8 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
         if cut := ", ".join(filter(None, rest.values())):
             missing = TRUNCATED.format(arguments=cut, from_conversation=missing)
         notes.append(missing)
+    if any(map(is_source, given.values())):
+        notes.append(QUOTES)
     texts = "\n\n".join(
         notes
         + [

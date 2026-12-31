@@ -32,7 +32,7 @@ An error reaches the agent as a tool error with a message saying what is wrong w
 - an argument does not pass the schema of the tool: a wrong type, a number out of the allowed range, a value not in the list;
 - no text is given, or it is given together with a path to a file;
 - a link to a dataset or a path to a file is given as the text, not as the path;
-- the path is not absolute (a URI `file://` is accepted), the file cannot be read, is not plain text in UTF-8 (a Word, PDF, RTF or HTML document, another encoding), is empty or exceeds the limit;
+- the path is not absolute (a URI `file://` is accepted), the file cannot be read, is not plain text in UTF-8 (a Word, PDF, RTF, HTML or FB2 document, another encoding), is empty or exceeds the limit;
 - the text is longer than the `RUTS_MCP_MAX_TEXT_LENGTH` limit;
 - the text has lone UTF-16 surrogate characters: this happens when a string is cut in the middle of an emoji.
 

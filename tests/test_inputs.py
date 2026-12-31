@@ -162,9 +162,10 @@ def test_read_file_bom(tmp_path):
         (r"{\rtf1\ansi Мама мыла раму.}", r"- документ RTF, и его разметка считалась бы словами"),
         ("<!DOCTYPE html>\n<p>Мама</p>", r"- документ HTML, и его разметка считалась бы словами"),
         ('<?xml version="1.0"?>\n<html><p>Мама</p></html>', r"- документ HTML"),
+        ('<?xml version="1.0"?>\n<FictionBook><p>Мама</p></FictionBook>', r"- документ FB2"),
         (" \n", r"text\.txt пуст$"),
     ],
-    ids=["rtf", "html", "xhtml", "empty"],
+    ids=["rtf", "html", "xhtml", "fb2", "empty"],
 )
 def test_read_file_content(tmp_path, content, message):
     """Разметка файла не считается словами, а пустой файл назван"""
@@ -211,7 +212,14 @@ def test_prepare_text_link(label, parameter):
 
 @LABELS
 @pytest.mark.parametrize(
-    "path", ["/тексты/мое письмо.txt", "~/письмо.md", "file:///data/a.txt", r"C:\тексты\a.txt"]
+    "path",
+    [
+        "/тексты/мое письмо.txt",
+        "~/письмо.md",
+        "file:///data/a.txt",
+        r"C:\тексты\a.txt",
+        "C:/тексты/мое письмо.txt",
+    ],
 )
 def test_prepare_text_path(path, label, parameter):
     """Путь к файлу, переданный текстом, не разбирается как текст из нескольких слов"""
