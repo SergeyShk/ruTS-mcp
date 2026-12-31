@@ -72,7 +72,9 @@ keyness(text="", path=null, reference=null, reference_path=null, measure="log_li
           "score": 2.104
         }
       ],
-      "warnings": []
+      "warnings": [
+        "Ключевые слова с p_value от 0.05: окно, птица, сидеть - их отличие от эталона может быть случайным; надежнее ключевые слова текста подлиннее"
+      ]
     }
     ```
 
@@ -99,7 +101,7 @@ keyness(text="", path=null, reference=null, reference_path=null, measure="log_li
 | `reference` | `string` | Эталон |
 | `measure` | `string` | Мера сортировки и как читать ее значения |
 | `keywords` | `array[object]` | Слова по убыванию меры с полями ниже |
-| `warnings` | `array[string]` | Текст или эталон не на русском языке, ключевых слов нет |
+| `warnings` | `array[string]` | Текст или эталон не на русском языке, ключевых слов нет, у ключевых слов `p_value` от 0,05 |
 
 | Поле слова | Описание |
 | :--------- | :------- |

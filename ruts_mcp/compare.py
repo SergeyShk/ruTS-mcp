@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import clean, plural
+from .analysis import SIGNIFICANCE, clean, plural
 from .corpus import sentence_words
 from .data import (
     FREQ_DICT_TITLE,
@@ -19,7 +19,7 @@ from .inputs import (
     PATH,
     TEXT,
     check_length,
-    load_ruts,
+    load_corpus,
     prepare_text,
     read_sources,
     read_texts,
@@ -66,13 +66,15 @@ COMPARISON_FIELDS = {
     "cliff_delta": "cliff_delta",
     "p_holm": "p_holm",
 }
-SIGNIFICANCE = 0.05
 MAX_TEXTS = 1000
 AUTO_WINDOW = 1000
 MIN_WINDOW = 100
 # Тексты корпусов, средняя длина которых различается больше, сравниваются нечестно
 WINDOW_RATIO = 1.25
 LOST_SHARE = 0.1
+# На меньшем тексте критерий не всегда видит различия авторов: на 12 окнах по 200 слов - у 2 пар из 45
+ENOUGH_WINDOWS = 20
+ENOUGH_WORDS = ENOUGH_WINDOWS * 200
 WORD_FORMS = ("слово", "слова", "слов")
 # Формы после «из»: из 1 слова, из 2 слов
 GENITIVE_WORD_FORMS = ("слова", "слов", "слов")
@@ -130,9 +132,9 @@ def keyness(
 
     Используйте, чтобы понять, чем лексика текста отличается от обычного языка (эталон по умолчанию - частотный словарь, его нужно скачать командой ruts-mcp download) или от другого текста (reference или reference_path). Слова сравниваются в нижнем регистре и с е вместо ё, леммы - ruMorph в контексте предложения; с n от 2 сравниваются словосочетания из n слов подряд, только с текстом-эталоном; словосочетание не переходит через конец предложения и границу текстов ссылки-запроса ruts://datasets/...?<фильтры>. Со словарем числа, слова с латиницей и сокращения без своей статьи, которые ruMorph раскрывает в другое слово (тов., г.), отбрасываются, а слово вне словаря получает его наименьшую частоту (freq_reference около 37): имена, термины и опечатки попадают в ключевые слова. Статьи словаря, которые лемматизатор не дает (во, со), в слова, которые чаще в эталоне, не попадают: в тексте эти формы относятся к леммам в и с.
 
-    В результате "n_words" - число слов текста, которые сравниваются с эталоном, "reference" - эталон, "measure" - мера сортировки и как ее читать, "keywords" - слова по убыванию меры: частота в тексте "freq_target" и в эталоне "freq_reference", они же на миллион слов "ipm_target" и "ipm_reference", логарифм правдоподобия "g2" (значимость, со знаком минус - слово чаще в эталоне) с p-значением "p_value", Log Ratio "log_ratio" (размер эффекта; при нулевой частоте в эталоне - оценка с поправкой 0,5, бывает меньше 0) и значение меры "score". p_value не поправлено на число проверенных слов: надежнее p < 0,0001 (g2 от 15,13). Ключ "warnings" - предупреждения: текст не на русском языке, ключевых слов нет.
+    В результате "n_words" - число слов текста, которые сравниваются с эталоном, "reference" - эталон, "measure" - мера сортировки и как ее читать, "keywords" - слова по убыванию меры: частота в тексте "freq_target" и в эталоне "freq_reference", они же на миллион слов "ipm_target" и "ipm_reference", логарифм правдоподобия "g2" (значимость, со знаком минус - слово чаще в эталоне) с p-значением "p_value", Log Ratio "log_ratio" (размер эффекта; при нулевой частоте в эталоне - оценка с поправкой 0,5, бывает меньше 0) и значение меры "score". p_value не поправлено на число проверенных слов: надежнее p < 0,0001 (g2 от 15,13). Ключ "warnings" - предупреждения: текст не на русском языке, ключевых слов нет, у ключевых слов p_value от 0,05.
     """
-    load_ruts()
+    load_corpus("keyness")
     from anyts.constants import G2_CRITICAL_VALUES
     from ruts.corpus import keyness as ruts_keyness
     from ruts.datasets.freq2011 import CORPUS_SIZE
@@ -144,7 +146,7 @@ def keyness(
     target: Any
     source: Any
     n_words: int | None = None
-    if reference is None and reference_path is None:
+    if reference is None and not reference_path:
         source = freq_dict()
         if freq_dict_damaged(source):
             raise ToolError(damaged_warning(FREQ_DICT_TITLE, "ключевые слова не посчитаны"))
@@ -197,16 +199,23 @@ def keyness(
         direction = "чаще" if positive else "реже"
         warnings.append(f"Слов, которые в тексте {direction}, чем в эталоне, нет")
     critical = ", ".join(f"{value} - p < {level}" for level, value in G2_CRITICAL_VALUES.items())
+    keywords = [
+        # ruTS склеивает слова N-граммы через «_», в ответе они через пробел, как в тексте
+        {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
+        | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
+        for keyword in found
+    ]
+    weak = [item["word"] for item in keywords if (item["p_value"] or 0) >= SIGNIFICANCE]
+    if weak:
+        warnings.append(
+            f"Ключевые слова с p_value от {SIGNIFICANCE}: {', '.join(weak)} - их отличие от "
+            "эталона может быть случайным; надежнее ключевые слова текста подлиннее"
+        )
     return {
         "n_words": n_words,
         "reference": title,
         "measure": f"{measure}: {KEYNESS_MEASURES[measure].format(critical=critical)}",
-        "keywords": [
-            # ruTS склеивает слова N-граммы через «_», в ответе они через пробел, как в тексте
-            {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
-            | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
-            for keyword in found
-        ],
+        "keywords": keywords,
         "warnings": warnings,
     }
 
@@ -236,9 +245,8 @@ def coverage_warnings(
     Предупреждения о том, какая часть корпусов не сравнивается
 
     Описание:
-        Тексты без окон (короче окна или без слов), остатки текстов короче окна,
-        если на них теряется больше 10 % слов корпуса, и при сравнении текстов
-        целиком - средняя длина текстов корпусов, различающаяся больше чем
+        Тексты без окон (короче окна или без слов), слова остатков и таких текстов,
+        если их больше 10 % слов корпуса, и при сравнении текстов целиком - средняя длина текстов корпусов, различающаяся больше чем
         в 1,25 раза
 
     Аргументы:
@@ -258,9 +266,10 @@ def coverage_warnings(
                 f"Не вошли в сравнение тексты корпуса {label} {reason}: {dropped} из {len(items)}"
             )
         if size is not None:
-            total = sum(count for count, item in zip(sizes[label], items, strict=True) if item)
+            total = sum(sizes[label])
             lost = total - sum(map(len, items)) * size
             if lost > LOST_SHARE * total:
+                where = "остатках текстов" + (" и в текстах" if dropped else "")
                 advice = (
                     "окно поменьше теряет меньше текста"
                     if size > MIN_WINDOW
@@ -268,8 +277,8 @@ def coverage_warnings(
                     "whole_texts=true"
                 )
                 warnings.append(
-                    f"Остатки текстов корпуса {label} короче окна в {plural(size, WORD_FORMS)} "
-                    f"не вошли в сравнение: {lost} из {plural(total, GENITIVE_WORD_FORMS)}; "
+                    f"Не вошли в сравнение слова корпуса {label} в {where} короче окна в "
+                    f"{plural(size, WORD_FORMS)}: {lost} из {plural(total, GENITIVE_WORD_FORMS)}; "
                     f"{advice}"
                 )
     if size is None:
@@ -340,7 +349,7 @@ def compare_texts(
 
     В результате "window" - размер окна (null - тексты целиком), "n_windows" и "n_texts" - число окон и текстов в A и B, "features" - признаки по убыванию модуля дельты Клиффа, сначала значимые (p_holm < 0,05), при равной дельте - по относительной разности медиан: средние по окнам "mean_a" и "mean_b", разность медиан A - B "median_diff" с 95% бутстрэп-интервалом "ci_low" - "ci_high", дельта Клиффа "cliff_delta" (от -1 до 1: доля пар окон, где в A больше, минус доля, где меньше; по модулю от 0,147 - малый, от 0,33 - средний, от 0,474 - большой эффект, Romano и др. 2006) и p-значение U-критерия Манна-Уитни с поправкой Холма на число признаков "p_holm". Окна одного текста не независимы: p_holm считает их независимыми и занижено, если текстов в корпусе мало, а бутстрэп-интервал берет целые тексты и при одном тексте в корпусе не определен. Ключ "warnings" - предупреждения: корпус не на русском языке, тексты корпусов разной длины при whole_texts, тексты или их остатки не вошли в сравнение, в корпусе один текст, ни одно различие не значимо.
     """
-    load_ruts()
+    load_corpus("compare")
     from ruts import WordsExtractor
     from ruts.corpus import compare_corpora, split_windows
 
@@ -412,13 +421,20 @@ def compare_texts(
                 "быть особенностями текста, а не корпуса"
             )
     if not (table["p_holm"] < SIGNIFICANCE).any():
+        # При сравнении окнами слова вне окон не сравниваются
+        n_words = min(n_windows.values()) * size if size else min(map(sum, sizes.values()))
         more = {None: "больше текстов", MIN_WINDOW: "больше текста"}.get(
             size, "больше текста или окно поменьше"
         )
         warnings.append(
             f"Ни одно различие не значимо после поправки Холма (p_holm < {SIGNIFICANCE}): окон "
-            f"в A - {n_windows['a']}, в B - {n_windows['b']}. Нужно {more}; дельта Клиффа "
-            "на таком числе окон - грубая оценка"
+            f"в A - {n_windows['a']}, в B - {n_windows['b']}. "
+            + (
+                f"Такой объем не доказывает, что корпуса схожи: нужно {more}, а дельта Клиффа - "
+                "грубая оценка"
+                if min(n_windows.values()) < ENOUGH_WINDOWS or n_words < ENOUGH_WORDS
+                else "Текста достаточно, и различий между корпусами не найдено"
+            )
         )
     scale = table[["mean_A", "mean_B"]].abs().max(axis=1)
     # Порядок ruTS - значимые первыми, внутри по модулю дельты; при равной дельте - разность медиан
@@ -435,7 +451,7 @@ def compare_texts(
     hidden = int(
         ((rest["delta"] == last["delta"]) & (rest["significant"] == last["significant"])).sum()
     )
-    if hidden:
+    if hidden and last["delta"]:
         warnings.append(
             f"Еще {plural(hidden, FEATURE_FORMS)} с тем же модулем дельты Клиффа "
             f"{clean(float(last['delta']))} - за пределами top_n: при равной дельте признаки "

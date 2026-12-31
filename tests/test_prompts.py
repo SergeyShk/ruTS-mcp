@@ -1,10 +1,18 @@
+from pathlib import Path
+
 import pytest
 
+from ruts_mcp.compare import MIN_WINDOW
 from ruts_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
+    COMPARE_PATHS,
+    COMPARE_SOURCE,
     FROM_CONVERSATION,
+    LIKE_FILE,
+    QUOTES,
     READ_WARNINGS,
+    SOURCE,
     TRUNCATED,
     compare_review,
     officialese_review,
@@ -14,6 +22,8 @@ from ruts_mcp.prompts import (
 )
 
 TEXT = "Мама мыла раму."
+# В Windows путь без диска не абсолютный
+FILE = str(Path(__file__).with_name("письмо.txt"))
 
 
 @pytest.mark.parametrize(
@@ -98,3 +108,84 @@ def test_compare_one_text(arguments, given, missing, truncated):
     text = next(argument for argument in arguments if len(argument.split()) > 1)
     assert message.endswith(f"{instruction}\n\nТекст {given}:\n\n{text}")
     assert f"Текст {missing}:" not in message
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        FILE,
+        "~/Мои эссе/письмо.txt",
+        "file:///data/a.txt",
+        "ruts://datasets/poetry_corpus?author=Александр Пушкин",
+    ],
+)
+@pytest.mark.parametrize(
+    "prompt", [readability_review, officialese_review, verse_review, seo_review]
+)
+def test_source(prompt, path):
+    """Путь или ссылку на набор модель передает инструментам в path"""
+    assert prompt(f" {path}\n").endswith(f"\n\n{SOURCE.format(source=path)} {QUOTES}")
+
+
+def test_compare_sources():
+    """В сравнении путь идет в параметры путей своего корпуса, другой текст - как передан"""
+    message = compare_review(FILE, "Текст второй.")
+    first = COMPARE_SOURCE.format(label="A", source=FILE, paths=COMPARE_PATHS["A"])
+    assert message.endswith(f"\n\n{QUOTES}\n\n{first}\n\nТекст B:\n\nТекст второй.")
+    link = "ruts://datasets/poetry_corpus/1"
+    second = COMPARE_SOURCE.format(label="B", source=link, paths=COMPARE_PATHS["B"])
+    assert compare_review(FILE, link).endswith(f"\n\n{QUOTES}\n\n{first}\n\n{second}")
+    assert QUOTES not in compare_review("Текст первый.", "Текст второй.")
+
+
+@pytest.mark.parametrize("text", ["~ Глава первая ~", "~/письмо.txt\nВторая строка"])
+def test_text_not_source(text):
+    """Строка с тильдой в начале, которая не путь, и текст из нескольких строк - тексты"""
+    assert readability_review(text).endswith(f"Текст:\n\n{text}")
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_quoted_source(quote):
+    """Кавычки вокруг пути - не его часть"""
+    message = verse_review(f"{quote}~/письмо.txt{quote}")
+    assert f"\n\n{SOURCE.format(source='~/письмо.txt')} " in message
+    message = compare_review(f"{quote}~/письмо.txt{quote}", "Текст второй.")
+    assert (
+        COMPARE_SOURCE.format(label="A", source="~/письмо.txt", paths=COMPARE_PATHS["A"])
+        in message
+    )
+
+
+@pytest.mark.parametrize(
+    "argument",
+    ["письмо.txt", "./письмо", "@письмо.txt", "письма\\письмо.md", "https://example.org/a"],
+)
+def test_like_file(argument):
+    """Имя файла - не обрезанный клиентом текст: модель ищет его путь"""
+    note = LIKE_FILE.format(argument=argument)
+    assert readability_review(argument).endswith(note)
+    message = compare_review(argument, "Текст второй.")
+    assert message.endswith(f"\n\nТекст A. {note}\n\nТекст B:\n\nТекст второй.")
+
+
+@pytest.mark.parametrize("argument", ["Уважаемый/ая", "г-н/г-жа", "и/или", "т.е."])
+def test_not_file(argument):
+    """Первое слово обрезанного письма - не имя файла"""
+    assert "пришел неполным" in readability_review(argument)
+
+
+def test_compare_like_file():
+    """Имя файла у одного текста не отменяет места другого: он в разговоре"""
+    note = LIKE_FILE.format(argument="письмо.txt")
+    for texts, label, other in ((("письмо.txt", ""), "A", "B"), (("", "письмо.txt"), "B", "A")):
+        conversation = COMPARE_ONE_FROM_CONVERSATION.format(label=other)
+        assert compare_review(*texts).endswith(f"Текст {label}. {note}\n\n{conversation}")
+    message = compare_review("письмо.txt", "Мой")
+    assert f"Текст A. {note}\n\nАргумент промпта пришел неполным (Мой)" in message
+    both = compare_review("a.txt", "b.txt")
+    assert "Текст A. " in both and "Текст B. " in both and "разговора" not in both
+
+
+def test_compare_smaller_window():
+    """Без значимых различий compare_texts вызывается еще раз с наименьшим окном"""
+    assert f"вызови compare_texts еще раз с window = {MIN_WINDOW}" in compare_review()

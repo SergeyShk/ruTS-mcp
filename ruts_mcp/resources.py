@@ -1,7 +1,14 @@
 from collections.abc import Iterable
 from math import inf, nextafter
 
-from .data import FREQ_DICT_TITLE, STRESS_DICT_TITLE, freq_dict, freq_dict_damaged, stress_dict
+from .data import (
+    FREQ_DICT_TITLE,
+    STRESS_DICT_TITLE,
+    download_hint,
+    freq_dict,
+    freq_dict_damaged,
+    stress_dict,
+)
 from .groups.readability import NORMS_GENRES
 from .inputs import load_ruts
 from .settings import Settings
@@ -165,27 +172,30 @@ def data_status() -> str:
 
     Вывод:
         str: Текст Markdown с каталогом данных, состоянием словарей
-            и командой, которая их скачивает
+            и командой, которая их скачивает, если они не скачаны или повреждены
     """
     load_ruts()
     dictionary = freq_dict()
     if dictionary.filepath:
-        dictionary_state = (
-            "поврежден, скачайте заново с --force" if freq_dict_damaged(dictionary) else "скачан"
-        )
+        dictionary_state = "поврежден" if freq_dict_damaged(dictionary) else "скачан"
     else:
         dictionary_state = "не скачан"
+    stresses = stress_dict().filepath is not None
     rows = [
         "| Данные | Группы и инструменты | Состояние |",
         "|---|---|---|",
         f"| {FREQ_DICT_TITLE} | lexical, keyness | {dictionary_state} |",
         f"| {STRESS_DICT_TITLE} | verse, visualize (rhythm) | "
-        f"{'скачан' if stress_dict().filepath else 'не скачан'} |",
+        f"{'скачан' if stresses else 'не скачан'} |",
     ]
+    hint = ""
+    if dictionary_state == "поврежден":
+        hint = f"{download_hint('словари заново', '--force')}. "
+    elif dictionary_state == "не скачан" or not stresses:
+        hint = f"{download_hint('словари')}. "
     return (
         "# Данные ruTS-mcp\n\n"
         f"Каталог данных: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + "\n\nНе скачанные словари скачивает команда `ruts-mcp download` "
-        "(при запуске через uvx - `uvx ruts-mcp download`).\n"
+        + f"\n\n{hint}Наборы данных find_texts - в ресурсе ruts://datasets.\n"
     )

@@ -1,7 +1,10 @@
 import inspect
 import os
+import re
 from collections import Counter
+from difflib import get_close_matches
 from functools import lru_cache
+from itertools import accumulate, chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -9,9 +12,10 @@ from urllib.parse import parse_qsl, urlsplit
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import StatsWarning
+from .analysis import RESPONSE_BUDGET, StatsWarning, within_budget
+from .data import download_hint
 from .errors import ruts_errors
-from .inputs import DATASET_SCHEME, Source, check_length, load_ruts
+from .inputs import DATASET_SCHEME, Source, load_ruts
 from .settings import Settings
 
 if TYPE_CHECKING:
@@ -64,9 +68,21 @@ FILTERS = (
     "max_len",
 )
 INT_FILTERS = ("grade", "volume", "year", "year_from", "year_to", "min_len", "max_len")
+# Параметры ссылки кроме фильтров: часть записи и число текстов запроса
+LINK_NUMBERS = ("part", "limit")
 # Знаки, которые разбирает parse_qsl; кириллица и пробелы остаются как есть, чтобы ссылку читал агент
 QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "+": "%2B"})
 HIDDEN_FIELDS = ("text", "file", "id")
+MIN_HINT_WORD = 3
+HINT_NAMES = 30
+HINT_STOPWORDS = ("без", "для", "или", "как", "над", "под", "при", "про", "что")
+# Именительный и родительный падежи полей в подсказках
+HINT_FIELDS = {"author": ("Авторы", "автора"), "title": ("Названия", "названия")}
+# Наименьшая близость слова с опечаткой (Пушкен)
+CLOSE_WORD = 0.8
+WORD = re.compile(r"\w+")
+# Между текстами запроса, которые читаются одним текстом
+SEPARATOR = "\n\n"
 STANZA_WARNING = StatsWarning(
     "В текстах poetry_corpus строфы не размечены: стихотворение для группы verse - одна строфа, "
     "и {names} относятся к нему целиком, а не к его строфам",
@@ -161,15 +177,27 @@ def check_downloaded(name: str) -> None:
     """
     if is_downloaded(name):
         return
-    if not is_writable(texts_dir()):
-        raise ToolError(
-            f"Набор данных {name} не скачан, а каталог {texts_dir()} закрыт для записи. В образе "
-            f"Docker наборы скачивают на машине (RUTS_DATA_DIR=<каталог> uvx ruts-mcp download "
-            f"{name}) и подключают каталогом: -v <каталог>/texts:{texts_dir()}:ro"
-        )
-    raise ToolError(
-        f"Набор данных {name} не скачан: его скачивает команда ruts-mcp download {name} "
-        f"(при запуске через uvx - uvx ruts-mcp download {name}) в каталог {texts_dir()}"
+    raise ToolError(f"Набор данных {name} не скачан. {dataset_download_hint(name)}")
+
+
+def dataset_download_hint(name: str, what: str = "его") -> str:
+    """
+    Как скачать набор: команда, а для каталога наборов, закрытого для записи (образ
+    Docker), - как его подключить
+
+    Аргументы:
+        name (str): Набор данных; «<набор>» - любой набор
+        what (str): Что скачивается: «его», «набор»
+
+    Вывод:
+        str: Предложения без точки на конце
+    """
+    if is_writable(texts_dir()):
+        return download_hint(what, name)
+    return (
+        f"Каталог {texts_dir()} закрыт для записи. В образе Docker наборы скачивают на машине "
+        f"(RUTS_DATA_DIR=<каталог> uvx ruts-mcp download {name}) и подключают каталогом: "
+        f"-v <каталог>/texts:{texts_dir()}:ro"
     )
 
 
@@ -181,20 +209,55 @@ def dataset_records(name: str) -> tuple[dict[str, Any], ...]:
         name (str): Набор данных
 
     Вывод:
-        tuple[dict[str, Any]]: Записи ruTS с текстами
+        tuple[dict[str, Any]]: Записи ruTS с длиной текста n_chars; сами тексты дает
+            record_texts
     """
     return _records(name, texts_dir())
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=len(DATASETS))
 def _records(name: str, directory: Path) -> tuple[dict[str, Any], ...]:
-    """Записи набора из каталога, один набор в памяти: RusLit занимает десятки мегабайт"""
-    return tuple(open_dataset(name).get_records())
+    """Записи набора из каталога без текстов, которые лежат в своих файлах: russian_literature
+    занимает десятки мегабайт"""
+    records = []
+    for record in open_dataset(name).get_records():
+        record["n_chars"] = len(record["text"])
+        if "file" in record:
+            del record["text"]
+        records.append(record)
+    return tuple(records)
+
+
+def record_texts(name: str, numbers: list[int], filters: dict[str, Any]) -> list[str]:
+    """
+    Тексты записей набора
+
+    Аргументы:
+        name (str): Набор данных
+        numbers (list[int]): Номера записей по порядку набора
+        filters (dict[str, Any]): Фильтры, которые проходят эти записи: ruTS читает
+            файлы только таких записей
+
+    Вывод:
+        list[str]: Тексты
+    """
+    records = [dataset_records(name)[number] for number in numbers]
+    if "text" in records[0]:
+        return [str(record["text"]) for record in records]
+    ids = {record["id"] for record in records}
+    found = open_dataset(name).get_records(**filters)
+    return [str(record["text"]) for record in found if record["id"] in ids]
+
+
+def record_text(name: str, number: int) -> str:
+    """Текст записи набора (record_texts)"""
+    title = dataset_records(name)[number]["title"]
+    return record_texts(name, [number], {"title": title})[0]
 
 
 def fold(value: str) -> str:
     """
-    Строка для сравнения подстрок: нижний регистр и е вместо ё
+    Строка для сравнения слов: нижний регистр и е вместо ё
 
     Аргументы:
         value (str): Строка
@@ -242,7 +305,8 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
 
 def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     """
-    Подсказки к пустому результату: допустимые темы и разделы, похожие авторы
+    Подсказки к пустому результату: допустимые темы и разделы, авторы и названия со
+    словами запроса
 
     Аргументы:
         name (str): Набор данных
@@ -262,21 +326,58 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
             names = ", ".join(f"«{value}»" for value, _ in values.most_common() if value)
             hints.append(f"Значения {key} в наборе {name} (подстрока любого подходит): {names}")
     if "author" in filters:
-        words = str(filters["author"]).replace(".", " ").split()
-        authors_words = [str(r.get("author", "")).replace(".", " ").split() for r in records]
-        last = {fold(author[-1]) for author in authors_words if author}
-        # Фамилия - слово запроса, которым кончается имя автора набора, иначе самое длинное
-        for surname in sorted(
-            (fold(word) for word in words if len(word) > 2),
-            key=lambda word: (word not in last, -len(word)),
-        ):
-            authors = sorted(
-                {str(r["author"]) for r in records if surname in fold(str(r.get("author", "")))}
-            )
-            if authors:
-                hints.append(f"Авторы набора {name} с «{surname}»: {', '.join(authors)}")
-                break
+        hints.append(words_hint(name, "author", str(filters["author"])))
+    if "title" in filters and not find_records(name, {"title": filters["title"]}):
+        hints.append(words_hint(name, "title", str(filters["title"])))
     return hints
+
+
+def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
+    """
+    Авторы или названия набора, в которых больше всего слов запроса
+
+    Описание:
+        Слова запроса от MIN_HINT_WORD букв, кроме предлогов и союзов (HINT_STOPWORDS),
+        сравниваются со словами имен без учета регистра и ё, а если таких слов нет ни в
+        одном имени - с близкими к ним по написанию, когда они есть у каждого слова; имен
+        в подсказке не больше HINT_NAMES, по алфавиту
+
+    Аргументы:
+        name (str): Набор данных
+        field (str): Поле записей
+        query (str): Автор или название из запроса
+
+    Вывод:
+        str: Подсказка: имена со всеми словами запроса, иначе с частью из них, иначе
+            с близкими по написанию, иначе - что таких имен нет
+    """
+    names = {str(record[field]) for record in dataset_records(name)} - {""}
+    vocabulary = {item: set(WORD.findall(fold(item))) for item in names}
+    words = {
+        word
+        for word in WORD.findall(fold(query))
+        if len(word) >= MIN_HINT_WORD and word not in HINT_STOPWORDS
+    }
+
+    def matched(words: set[str]) -> tuple[int, str]:
+        best = max(len(words & known) for known in vocabulary.values())
+        found = sorted(item for item, known in vocabulary.items() if len(words & known) == best)
+        more = f" и еще {len(found) - HINT_NAMES}" if len(found) > HINT_NAMES else ""
+        return best, ", ".join(found[:HINT_NAMES]) + more
+
+    plural_name, genitive = HINT_FIELDS[field]
+    best, found = matched(words)
+    if not best:
+        known = sorted(set().union(*vocabulary.values()))
+        close = [get_close_matches(word, known, 1, CLOSE_WORD) for word in words]
+        hint = f"В наборе {name} нет {genitive} ни с одним словом «{query}»"
+        # У произведения, которого нет в наборе, часто есть слово, близкое к чужому названию
+        if not close or not all(close):
+            return hint
+        return f"{hint}; с близкими по написанию: {matched(set(chain.from_iterable(close)))[1]}"
+    if best == len(words):
+        return f"{plural_name} набора {name} со словами «{query}»: {found}"
+    return f"В наборе {name} нет {genitive} со всеми словами «{query}»; с частью из них: {found}"
 
 
 def split_parts(text: str, size: int) -> list[str]:
@@ -314,6 +415,34 @@ def split_parts(text: str, size: int) -> list[str]:
     return [*parts, current] if current else parts
 
 
+def joined_lengths(name: str, found: list[int]) -> list[int]:
+    """Длины первой из найденных записей, первых двух и так далее, соединенных пустой строкой"""
+    records = dataset_records(name)
+    lengths = accumulate(int(records[number]["n_chars"]) for number in found)
+    return [length + len(SEPARATOR) * n for n, length in enumerate(lengths)]
+
+
+def limit_advice(lengths: list[int], limit: int) -> str:
+    """
+    Как взять тексты запроса, которые вместе длиннее лимита сервера
+
+    Аргументы:
+        lengths (list[int]): Длины первых текстов вместе (joined_lengths)
+        limit (int): Лимит сервера на текст
+
+    Вывод:
+        str: Совет: первые тексты в пределах лимита, тексты по одному
+
+    Пример использования:
+        >>> limit_advice([60, 130], 100)[:55]
+        'возьмите первые тексты (1) параметром limit=1 в ссылке '
+    """
+    apart = "тексты по одному по их ссылкам из find_texts, длинный - по частям (?part=<k>)"
+    fit = sum(length <= limit for length in lengths)
+    first = f"первые тексты ({fit}) параметром limit={fit} в ссылке или " if fit else ""
+    return f"возьмите {first}{apart}"
+
+
 def is_poetry(path: str | None) -> bool:
     """
     Ссылка на тексты poetry_corpus, у которых строфы не размечены
@@ -346,8 +475,8 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
     Описание:
         ruts://datasets/<набор>/<номер> - текст записи, ?part=<k> - его k-я часть не длиннее
         лимита сервера (у текстов длиннее лимита); ruts://datasets/<набор>?<фильтры> -
-        тексты всех записей, которые проходят фильтры (find_records). Длина текстов вместе
-        проверяется до того, как они собираются
+        тексты всех записей, которые проходят фильтры (find_records), с limit=<n> - первых n.
+        Длина текстов вместе проверяется до того, как они собираются
 
     Аргументы:
         uri (str): Ссылка на запись, ее часть или запрос к набору
@@ -374,7 +503,7 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
                 f"{label}: в ссылке {uri} фильтр {key} повторяется, а значение у него одно; "
                 "тексты двух авторов - две ссылки в a_paths или b_paths"
             )
-        if key in INT_FILTERS or key == "part":
+        if key in INT_FILTERS or key in LINK_NUMBERS:
             try:
                 query[key] = int(value)
             except ValueError:
@@ -384,12 +513,11 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
         else:
             query[key] = value
     if number:
-        if not number.isdigit() or int(number) >= len(records):
+        if not number.isdecimal() or int(number) >= len(records):
             raise ToolError(
                 f"{label}: в наборе {name} нет записи {number}, номера - от 0 до {len(records) - 1}"
             )
-        record = records[int(number)]
-        text = str(record["text"])
+        text = record_text(name, int(number))
         pieces = split_parts(text, limit) if len(text) > limit else [text]
         part = query.pop("part", None)
         if query:
@@ -403,27 +531,30 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
             )
         if part is not None and not 1 <= part <= len(pieces):
             raise ToolError(f"{label}: у текста {uri} частей {len(pieces)}, а не {part}")
-        title = str(record["title"])
+        title = str(records[int(number)]["title"])
         if part is None:
             return [Source(text, uri, title)]
         return [Source(pieces[part - 1], uri, f"{title}, часть {part} из {len(pieces)}")]
     if "part" in query:
         raise ToolError(f"{label}: часть part бывает только у ссылки на запись, не у запроса")
+    first = query.pop("limit", None)
     found = find_records(name, query)
+    if first is not None:
+        found = found[: max(first, 0)]
     if not found:
         raise ToolError(f"{label}: по запросу {uri} текстов нет")
-    length = sum(len(records[number]["text"]) for number in found)
     if len(found) == 1:
         return dataset_sources(record_link(name, found[0]), label)
-    if length > limit:
+    lengths = joined_lengths(name, found)
+    if lengths[-1] > limit:
         raise ToolError(
-            f"{label}: по запросу {uri} текстов: {len(found)}, символов: {length} при лимите "
-            f"{limit}; сузьте фильтры или поднимите лимит переменной RUTS_MCP_MAX_TEXT_LENGTH"
+            f"{label}: по запросу {uri} текстов: {len(found)}, символов: {lengths[-1]} при лимите "
+            f"{limit}: {limit_advice(lengths, limit)}; или поднимите лимит переменной "
+            "RUTS_MCP_MAX_TEXT_LENGTH"
         )
-    check_length(length, label)
     return [
-        Source(str(records[n]["text"]), record_link(name, n), str(records[n]["title"]))
-        for n in found
+        Source(text, record_link(name, n), str(records[n]["title"]))
+        for n, text in zip(found, record_texts(name, found, query), strict=True)
     ]
 
 
@@ -452,7 +583,7 @@ def dataset_text(uri: str, label: str) -> str:
     Вывод:
         str: Текст
     """
-    return "\n\n".join(dataset_texts(uri, label))
+    return SEPARATOR.join(dataset_texts(uri, label))
 
 
 def find_texts(
@@ -493,8 +624,12 @@ def find_texts(
     year_to: Annotated[
         int | None, Field(description="Наибольший год у poetry_corpus и russian_literature")
     ] = None,
-    min_len: Annotated[int | None, Field(description="Наименьшая длина текста в символах")] = None,
-    max_len: Annotated[int | None, Field(description="Наибольшая длина текста в символах")] = None,
+    min_len: Annotated[
+        int | None, Field(description="Наименьшая длина текста в символах", ge=1)
+    ] = None,
+    max_len: Annotated[
+        int | None, Field(description="Наибольшая длина текста в символах", ge=1)
+    ] = None,
     limit: Annotated[int, Field(description="Число текстов в ответе", ge=1, le=200)] = 20,
     offset: Annotated[
         int, Field(description="Сколько найденных текстов пропустить: следующая страница", ge=0)
@@ -502,9 +637,9 @@ def find_texts(
 ) -> dict[str, Any]:
     """Найти тексты в наборах данных ruTS и получить ссылки на них для других инструментов.
 
-    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты: analyze_text считает их одним текстом (с per_text - таблицу статистик по каждому тексту), kwic, collocations, dispersion и keyness тексты различают, в a_paths и b_paths compare_texts это отдельные тексты корпуса. Текст длиннее лимита сервера берется по частям: "path" с ?part=<k>, k от 1 до "parts". Тип текста text_type - точное значение из списка набора, ошибка его называет. Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 405 стихотворений 194 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
+    Используйте, когда нужен эталонный текст или корпус: стихи поэта, проза классика, тексты для класса школы, публицистика. Тексты в ответ не попадают: ссылку "path" (ruts://datasets/<набор>/<номер>) передайте в path, reference_path, a_paths или b_paths любого инструмента вместо пути к файлу, а ссылку "query" - чтобы взять все найденные тексты: analyze_text считает их одним текстом (с per_text - таблицу статистик по каждому тексту), kwic, collocations, dispersion и keyness тексты различают, в a_paths и b_paths compare_texts это отдельные тексты корпуса. Текст длиннее лимита сервера берется по частям: "path" с ?part=<k>, k от 1 до "parts"; тексты запроса вместе ограничены тем же лимитом, и limit=<n> среди его фильтров берет первые n текстов. Тип текста text_type - точное значение из списка набора, ошибка его называет. Наборы: texts_by_grade - тексты с меткой класса школы; sov_chrest_lit - хрестоматия для 1-го класса; stalin_works - собрание сочинений Сталина; poetry_corpus - 16 405 стихотворений 194 поэтов; russian_literature - 373 произведения 12 классиков. У каждого набора свои фильтры; фильтр, которого у набора нет, дает ошибку со списком доступных. Набор нужно скачать командой ruts-mcp download <набор>; что скачано, показывает ресурс ruts://datasets.
 
-    В результате "dataset" - набор, "n_found" - сколько текстов нашлось, "query" - ссылка на все найденные тексты, "query_chars" - их длина вместе в символах, "max_text_length" - лимит сервера на текст, "texts" - limit текстов после первых offset: ссылка "path", поля записи набора (автор, название, годы, жанр, класс), длина "n_chars" в символах, а у текста длиннее лимита - число частей "parts". Ключ "warnings" - подсказки, если ничего не нашлось (темы и разделы набора, авторы с той же фамилией), и сколько текстов осталось за страницей.
+    В результате "dataset" - набор, "n_found" - сколько текстов нашлось, "query" - ссылка на все найденные тексты, "query_chars" - их длина вместе в символах, с пустыми строками между ними, "max_text_length" - лимит сервера на текст, "texts" - limit текстов после первых offset, меньше, если они занимают больше 40 тысяч символов ответа: ссылка "path", поля записи набора (автор, название, годы, жанр, класс), длина "n_chars" в символах, а у текста длиннее лимита - число частей "parts". Ключ "warnings" - подсказки, если ничего не нашлось (темы и разделы набора, похожие авторы и названия), сколько текстов осталось за страницей и как взять тексты запроса длиннее лимита.
     """
     load_ruts()
     check_downloaded(dataset)
@@ -517,31 +652,36 @@ def find_texts(
     texts = []
     for number in found[offset : offset + limit]:
         record = records[number]
-        n_chars = len(record["text"])
         item: dict[str, Any] = {"path": record_link(dataset, number)}
         item |= {key: value for key, value in record.items() if key not in HIDDEN_FIELDS}
-        item["n_chars"] = n_chars
-        if n_chars > max_length:
-            item["parts"] = len(split_parts(str(record["text"]), max_length))
+        if record["n_chars"] > max_length:
+            item["parts"] = len(split_parts(record_text(dataset, number), max_length))
         texts.append(item)
+    texts = within_budget(texts, RESPONSE_BUDGET)
     pairs = "&".join(
         f"{key}={str(value).translate(QUERY_ESCAPES)}" for key, value in filters.items()
     )
     query = f"{DATASET_SCHEME}{dataset}" + (f"?{pairs}" if pairs else "")
-    total = sum(len(records[number]["text"]) for number in found)
+    lengths = joined_lengths(dataset, found) or [0]
     warnings = [] if found else empty_hints(dataset, filters)
-    if offset + limit < len(found):
+    shown = offset + len(texts)
+    if shown < len(found):
         warnings.append(
-            f"Найдено текстов: {len(found)}, показаны {offset + 1}-{offset + len(texts)}; "
-            f"следующие дает offset={offset + limit}"
+            f"Найдено текстов: {len(found)}, показаны {offset + 1}-{shown}; следующие дает "
+            f"offset={shown}"
         )
     elif found and offset >= len(found):
         warnings.append(f"Найдено текстов: {len(found)}, а offset={offset} пропускает их все")
+    if lengths[-1] > max_length:
+        warnings.append(
+            f"Ссылка query длиннее лимита в {max_length} символов: "
+            f"{limit_advice(lengths, max_length)}"
+        )
     return {
         "dataset": dataset,
         "n_found": len(found),
         "query": query,
-        "query_chars": total,
+        "query_chars": lengths[-1],
         "max_text_length": max_length,
         "texts": texts,
         "warnings": warnings,
@@ -566,6 +706,5 @@ def datasets_status() -> str:
         + "\n".join(rows)
         + "\n\nТексты ищет инструмент find_texts; ссылка ruts://datasets/<набор>/<номер> или "
         "запрос ruts://datasets/<набор>?<фильтры> передается в path, reference_path, a_paths "
-        "и b_paths других инструментов. Набор скачивает команда `ruts-mcp download <набор>` "
-        "(при запуске через uvx - `uvx ruts-mcp download <набор>`).\n"
+        f"и b_paths других инструментов. {dataset_download_hint('<набор>', 'набор')}.\n"
     )

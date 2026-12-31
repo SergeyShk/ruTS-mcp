@@ -1,7 +1,10 @@
 import importlib
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from fastmcp.exceptions import ToolError
 
@@ -14,6 +17,17 @@ PATH = (
     "ruts://datasets/... из find_texts, вместо text: длинный текст не нужно пересылать в аргументе"
 )
 DATASET_SCHEME = "ruts://datasets/"
+FILE_SCHEME = "file://"
+PAGE_SCHEMES = ("http://", "https://")
+# Одна строка от корня или домашнего каталога до расширения
+FILE_PATH = re.compile(r"(?:~?/|file://|[A-Za-z]:[\\/])\S.*\.\w{2,5}")
+# Файлы с разметкой, которые читаются как UTF-8
+MARKUP_FILES = {
+    "RTF": re.compile(r"\s*\{\\rtf"),
+    "HTML": re.compile(r"\s*(?:<\?xml[^>]*>\s*)?<(?:!doctype\s+html|html)\b", re.IGNORECASE),
+    "FB2": re.compile(r"\s*(?:<\?xml[^>]*>\s*)?<FictionBook\b"),
+}
+LINK_PARAMETERS = {"Эталон": "reference_path", "Корпус A": "a_paths", "Корпус B": "b_paths"}
 
 
 @dataclass(frozen=True)
@@ -37,12 +51,6 @@ RUTS_MODULES = (
     "anyts.datasets",
     "ruts",
     "ruts.constants",
-    "ruts.corpus",
-    "ruts.corpus.collocations",
-    "ruts.corpus.compare",
-    "ruts.corpus.dispersion",
-    "ruts.corpus.keyness",
-    "ruts.corpus.kwic",
     "ruts.datasets",
     "ruts.datasets.freq2011",
     "ruts.exceptions",
@@ -53,11 +61,14 @@ RUTS_MODULES = (
 # Графикам нужен matplotlib: он грузится только при первом вызове visualize; подмодули
 # ruts.visualizers загружаются при первом обращении, поэтому перечислены все нужные
 VISUALIZER_MODULES = (
-    "anyts.visualizers.fingerprinting",
-    "anyts.visualizers.sentences",
     "matplotlib.backends.backend_agg",
     "matplotlib.figure",
     "matplotlib.pyplot",
+    "mpl_toolkits.axes_grid1",
+    "anyts.visualizers.fingerprinting",
+    "anyts.visualizers.sentences",
+    "ruts.corpus",
+    "ruts.corpus.dispersion",
     "ruts.visualizers",
     "ruts.visualizers.corpus",
     "ruts.visualizers.fingerprinting",
@@ -83,6 +94,21 @@ def load_ruts() -> None:
         берут их из sys.modules
     """
     load_modules(RUTS_MODULES)
+
+
+def load_corpus(module: str) -> None:
+    """
+    Импорт ruTS и одного корпусного модуля ruTS один раз на процесс, под той же блокировкой
+
+    Описание:
+        Инструмент загружает только свой модуль: keyness нужен scipy.stats, а compare -
+        еще и pandas, их первый импорт в новом окружении занимает секунды
+
+    Аргументы:
+        module (str): Модуль ruts.corpus: kwic, collocations, dispersion, keyness, compare
+    """
+    load_modules(RUTS_MODULES)
+    load_modules(("ruts.corpus", f"ruts.corpus.{module}"))
 
 
 def load_visualizers() -> None:
@@ -140,6 +166,26 @@ def check_length(length: int, label: str) -> None:
         )
 
 
+def is_link(text: str) -> bool:
+    """
+    Ссылка ли на набор данных в тексте: одна строка, ведь фильтры запроса сохраняют пробелы
+
+    Аргументы:
+        text (str): Текст
+
+    Вывод:
+        bool: True - ссылка ruts://datasets/...
+
+    Пример использования:
+        >>> is_link(" ruts://datasets/poetry_corpus?author=Александр Пушкин\\n")
+        True
+        >>> is_link("ruts://datasets/poetry_corpus/12\\nМороз и солнце")
+        False
+    """
+    link = text.strip()
+    return link.startswith(DATASET_SCHEME) and "\n" not in link
+
+
 def prepare_text(text: str, label: str = "Текст", check: bool = True) -> str:
     """
     Проверка и нормализация текста, переданного инструменту
@@ -153,8 +199,19 @@ def prepare_text(text: str, label: str = "Текст", check: bool = True) -> st
         str: Нормализованный текст (normalize)
 
     Исключения:
-        ToolError: Если в тексте есть одиночные суррогаты UTF-16 или он длиннее лимита
+        ToolError: Если вместо текста ссылка на набор данных или путь к файлу, в тексте
+            есть одиночные суррогаты UTF-16 или он длиннее лимита
     """
+    if is_link(text):
+        raise ToolError(
+            f"{label}: {text.strip()} - ссылка на набор данных, а не текст: передайте ее в "
+            f"{LINK_PARAMETERS.get(label, 'path')}"
+        )
+    if FILE_PATH.fullmatch(text.strip()):
+        raise ToolError(
+            f"{label}: {text.strip()} - путь к файлу, а не текст: передайте его в "
+            f"{LINK_PARAMETERS.get(label, 'path')}"
+        )
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
@@ -180,6 +237,25 @@ def restrict_files() -> None:
     _files_restricted = True
 
 
+def local_path(path: str) -> Path:
+    """
+    Путь к файлу из аргумента инструмента
+
+    Аргументы:
+        path (str): Путь, допускается «~», или URI file://
+
+    Вывод:
+        Path: Путь с раскрытым «~»
+
+    Пример использования:
+        >>> local_path("file:///data/new%20text.txt").as_posix()
+        '/data/new text.txt'
+    """
+    if path.startswith(FILE_SCHEME):
+        return Path(url2pathname(urlsplit(path).path))
+    return Path(path).expanduser()
+
+
 def read_file(path: str, label: str = "Текст") -> str:
     """
     Чтение текста из файла на машине сервера
@@ -191,28 +267,33 @@ def read_file(path: str, label: str = "Текст") -> str:
         по HTTP (restrict_files) файлы не читаются
 
     Аргументы:
-        path (str): Абсолютный путь к текстовому файлу в UTF-8, допускается «~», или ссылка
-            на набор данных
+        path (str): Абсолютный путь к текстовому файлу в UTF-8, допускаются «~» и file://,
+            или ссылка на набор данных
         label (str): Что это за текст, для сообщений об ошибках
 
     Вывод:
         str: Содержимое файла
 
     Исключения:
-        ToolError: Если путь относительный, файл вне разрешенного каталога,
-            не читается, длиннее лимита или не в UTF-8
+        ToolError: Если путь относительный или это адрес страницы, файл вне разрешенного
+            каталога, не читается, длиннее лимита, пуст или не простой текст в UTF-8
     """
     if path.startswith(DATASET_SCHEME):
         from .datasets import dataset_text
 
         return dataset_text(path, label)
+    if path.lower().startswith(PAGE_SCHEMES):
+        raise ToolError(
+            f"{label}: {path} - адрес страницы, а сервер читает только файлы своей машины: "
+            "передайте текст страницы аргументом"
+        )
     settings = Settings.from_env()
     if settings.files_dir is None and _files_restricted:
         raise ToolError(
             f"{label}: сервер работает по HTTP и читает файлы только из каталога "
             "RUTS_MCP_FILES_DIR, а он не задан; передайте текст аргументом"
         )
-    file = Path(path).expanduser()
+    file = local_path(path)
     if not file.is_absolute():
         raise ToolError(f"{label}: путь {path} относительный, нужен абсолютный путь к файлу")
     if settings.files_dir is not None:
@@ -230,11 +311,24 @@ def read_file(path: str, label: str = "Текст") -> str:
                 f"{label}: файл {path} больше лимита сервера ({size} байт при лимите {limit} "
                 "символов); лимит задает переменная RUTS_MCP_MAX_TEXT_LENGTH"
             )
-        return file.read_text(encoding="utf-8")
+        content = file.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
-        raise ToolError(f"{label}: файл {path} не в кодировке UTF-8") from None
+        raise ToolError(
+            f"{label}: файл {path} - не текст в UTF-8 (документ Word или PDF или другая "
+            "кодировка, например Windows-1251): сохраните его как простой текст в UTF-8 или "
+            "передайте текст аргументом"
+        ) from None
     except OSError as error:
         raise ToolError(f"{label}: не удалось прочитать файл {path} - {error.strerror}") from None
+    for kind, start in MARKUP_FILES.items():
+        if start.match(content):
+            raise ToolError(
+                f"{label}: файл {path} - документ {kind}, и его разметка считалась бы словами: "
+                "сохраните его как простой текст в UTF-8 или передайте текст аргументом"
+            )
+    if not content.strip():
+        raise ToolError(f"{label}: файл {path} пуст")
+    return content
 
 
 def read_texts(path: str, label: str = "Текст") -> list[str]:
@@ -274,7 +368,7 @@ def read_sources(text: str, path: str | None, label: str = "Текст") -> list
     Исключения:
         ToolError: Если текст не проходит проверки read_source и dataset_sources
     """
-    if path is not None and path.startswith(DATASET_SCHEME) and not text:
+    if path and path.startswith(DATASET_SCHEME) and not text:
         from .datasets import dataset_sources
 
         return [
@@ -300,9 +394,9 @@ def read_source(text: str, path: str | None, label: str = "Текст") -> str:
         ToolError: Если заданы и текст, и файл, или не задано ни то, ни другое,
             или текст не проходит проверки prepare_text и read_file
     """
-    if path is not None and text:
+    if path and text:
         raise ToolError(f"{label}: задайте или текст, или путь к файлу, но не оба")
-    if path is not None:
+    if path:
         text = read_file(path, label)
     elif not text:
         raise ToolError(f"{label} не задан: передайте текст или путь к файлу")

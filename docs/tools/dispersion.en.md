@@ -6,7 +6,7 @@ dispersion(text="", path=null, words=null, parts=10, lemmatize=true, top_n=20)
 
 Dispersion - how evenly a word is spread over the text: it tells a word that runs through the whole text from a word concentrated in one place, although their frequency does not. The text is split into `parts` parts of about equal size, while the texts of a [query link](find_texts.md) are parts on their own: the measure shows whether a word runs through the texts of the corpus. The measures of Gries and other dispersion measures are computed for every word. The definitions and formulas of the measures are on the ruTS page [Word dispersion](https://sergeyshk.github.io/ruTS/en/corpus/dispersion/).
 
-A word with a frequency below the number of parts cannot fall into all the parts, and its measures show concentration even with the most even spread: the response warns about such words. A word absent from the text has frequency 0 and `null` measures. With `lemmatize` a word of `words` takes that of its lemmas which occurs in the text («стали» in «нож из стали» is сталь).
+A word with a frequency below the number of parts cannot fall into all the parts, and its measures show concentration even with the most even spread: the response warns about such words. A word absent from the text has frequency 0 and `null` measures. With `lemmatize` a word of `words` goes by one lemma, as `node` of [`collocations`](collocations.md) does, and `word` in the response is that lemma.
 
 Errors - [those common to the tools](index.md#errors), a text without words, more parts than words and a word in `words` that is not one word.
 
@@ -73,7 +73,7 @@ Errors - [those common to the tools](index.md#errors), a text without words, mor
 | `n_words` | `integer` | Number of words in the text |
 | `n_parts` | `integer` | Number of parts: `parts` or the number of texts of the query link |
 | `words` | `array[object]` | Words in the order of the request or by descending frequency: the word `word`, the frequency `freq` and the dispersion measures below |
-| `warnings` | `array[string]` | The text is not in Russian, words are not in the text, word frequencies are below the number of parts |
+| `warnings` | `array[string]` | The text is not in Russian, words are not in the text or their forms have other lemmas there, word frequencies are below the number of parts |
 
 | Measure | Values |
 | :------ | :----- |

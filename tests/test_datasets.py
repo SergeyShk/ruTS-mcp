@@ -1,7 +1,9 @@
+import json
 import sys
 
 import pytest
 from fastmcp.exceptions import ToolError
+from ruts.datasets import PoetryCorpus, TextsByGrade
 
 from ruts_mcp import datasets
 from ruts_mcp.compare import compare_texts, keyness
@@ -10,17 +12,22 @@ from ruts_mcp.datasets import (
     FILTERS,
     STANZA_WARNING,
     dataset_filters,
+    dataset_records,
     datasets_status,
     find_texts,
     is_writable,
+    record_text,
     split_parts,
     text_types,
+    words_hint,
 )
 from ruts_mcp.inputs import read_file, read_sources, restrict_files
 from ruts_mcp.tools import analyze_text
 from tests.conftest import CAT, PUSHKIN
 
 CAT_TEXT = f"{CAT}. "
+GRADES = "ruts://datasets/texts_by_grade"
+APART = "тексты по одному по их ссылкам из find_texts, длинный - по частям (?part=<k>)"
 
 
 def test_find_texts(texts_by_grade):
@@ -34,7 +41,7 @@ def test_find_texts(texts_by_grade):
     assert first["title"] == "Текст 1-3"
     assert not {"text", "file", "id"} & set(first)
     assert first["n_chars"] == len(read_file(first["path"]))
-    assert result["query_chars"] == len(read_file(result["query"])) - 2 * (result["n_found"] - 1)
+    assert result["query_chars"] == len(read_file(result["query"]))
     assert second["title"] == "Текст 1-4"
 
 
@@ -63,6 +70,7 @@ def test_dataset_links_over_http(texts_by_grade, monkeypatch):
         ("ruts://datasets/unknown/1", r"неизвестный набор"),
         ("ruts://datasets/texts_by_grade/68", r"нет записи 68, номера - от 0 до 67"),
         ("ruts://datasets/texts_by_grade/abc", r"нет записи abc"),
+        ("ruts://datasets/texts_by_grade/²", r"нет записи ²"),
         (
             "ruts://datasets/texts_by_grade?author=Пушкин",
             r"нет фильтров author; есть: title, grade",
@@ -79,7 +87,7 @@ def test_link_errors(texts_by_grade, uri, message):
 
 
 def test_not_downloaded(data_dir):
-    with pytest.raises(ToolError, match=r"^Набор данных poetry_corpus не скачан: .* download"):
+    with pytest.raises(ToolError, match=r"^Набор данных poetry_corpus не скачан\. .* download"):
         find_texts("poetry_corpus", author="Пушкин")
     with pytest.raises(ToolError, match=r"^Набор данных texts_by_grade не скачан"):
         read_file("ruts://datasets/texts_by_grade/0")
@@ -110,7 +118,7 @@ def test_datasets_status(texts_by_grade):
     assert "| texts_by_grade | 68 текстов" in text
     assert "| title, grade, min_len, max_len | скачан |" in text
     assert text.count("| не скачан |") == len(DATASETS) - 1
-    assert "`ruts-mcp download <набор>`" in text
+    assert "Команда ruts-mcp download <набор> (при запуске через uvx - " in text
 
 
 def test_poetry_records(poetry_corpus):
@@ -134,10 +142,67 @@ def test_text_type(monkeypatch, texts_by_grade):
 
 
 def test_query_limit(texts_by_grade, monkeypatch):
-    """Лимит длины проверяется до склейки, и ошибка советует сузить запрос"""
-    monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", "100")
-    with pytest.raises(ToolError, match=r"текстов: 68, символов: \d+ при лимите 100; сузьте"):
-        read_file("ruts://datasets/texts_by_grade")
+    """Длина проверяется до склейки, и совет называет, сколько текстов помещается в лимит"""
+    monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", "120")
+    query = f"{GRADES}?title=Текст 3-"
+    lengths = [item["n_chars"] for item in find_texts("texts_by_grade", title="Текст 3-")["texts"]]
+    assert lengths[0] + lengths[1] + 2 <= 120
+    advice = f"возьмите первые тексты (2) параметром limit=2 в ссылке или {APART}"
+    with pytest.raises(ToolError) as info:
+        read_file(query)
+    assert str(info.value) == (
+        f"Текст: по запросу {query} текстов: 3, символов: {sum(lengths) + 4} при лимите 120: "
+        f"{advice}; или поднимите лимит переменной RUTS_MCP_MAX_TEXT_LENGTH"
+    )
+    assert [item.title for item in read_sources("", f"{query}&limit=2")] == [
+        "Текст 3-1",
+        "Текст 3-2",
+    ]
+    assert find_texts("texts_by_grade", title="Текст 3-")["warnings"] == [
+        f"Ссылка query длиннее лимита в 120 символов: {advice}"
+    ]
+    # С пустой строкой между ними два текста уже не помещаются
+    monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", str(lengths[0] + lengths[1] + 1))
+    (warning,) = find_texts("texts_by_grade", title="Текст 3-")["warnings"]
+    assert "параметром limit=1 в ссылке" in warning
+
+
+def test_query_limit_first_text(texts_by_grade, monkeypatch):
+    """Когда и первый текст длиннее лимита, совет - только тексты по одному"""
+    monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", "30")
+    assert find_texts("texts_by_grade", title="Текст 3-")["warnings"] == [
+        f"Ссылка query длиннее лимита в 30 символов: возьмите {APART}"
+    ]
+
+
+def test_query_no_texts(texts_by_grade):
+    with pytest.raises(ToolError, match=r"текстов нет$"):
+        read_file(f"{GRADES}?limit=0")
+
+
+@pytest.mark.parametrize(
+    ("name", "dataset"), [("texts_by_grade", TextsByGrade), ("poetry_corpus", PoetryCorpus)]
+)
+def test_record_text(request, data_dir, name, dataset):
+    """Текст записи - текст ruTS, и когда он читается из своего файла"""
+    request.getfixturevalue(name)
+    texts = list(dataset(data_dir=data_dir / "texts").get_texts())
+    assert [record_text(name, number) for number in range(len(texts))] == texts
+
+
+def test_records_cache(texts_by_grade):
+    """Тексты, которые лежат в своих файлах, в записях не хранятся"""
+    assert not any("text" in record for record in dataset_records("texts_by_grade"))
+
+
+def test_find_texts_budget(texts_by_grade, monkeypatch):
+    """Страница ограничена объемом ответа, и предупреждение дает следующую"""
+    texts = find_texts("texts_by_grade", title="Текст 3-")["texts"]
+    size = sum(len(json.dumps(item, ensure_ascii=False)) for item in texts[:2])
+    monkeypatch.setattr("ruts_mcp.datasets.RESPONSE_BUDGET", size)
+    result = find_texts("texts_by_grade", title="Текст 3-")
+    assert result["texts"] == texts[:2]
+    assert result["warnings"] == ["Найдено текстов: 3, показаны 1-2; следующие дает offset=2"]
 
 
 def test_compare_query_texts(texts_by_grade):
@@ -193,20 +258,50 @@ def test_offset(texts_by_grade):
 
 
 def test_empty_hints(poetry_corpus):
-    """Пустой результат подсказывает темы набора и авторов с той же фамилией"""
+    """Пустой результат подсказывает темы набора, его авторов и названия"""
     result = find_texts("poetry_corpus", author="А. С. Пушкин", theme="природа")
     assert result["n_found"] == 0
     assert result["warnings"] == [
         "Значения theme в наборе poetry_corpus (подстрока любого подходит): «О природе»",
-        "Авторы набора poetry_corpus с «пушкин»: Александр Пушкин",
+        "Авторы набора poetry_corpus со словами «А. С. Пушкин»: Александр Пушкин",
     ]
     assert find_texts("poetry_corpus", theme="природа")["warnings"] == result["warnings"][:1]
-    assert find_texts("poetry_corpus", author="Шекспир")["warnings"] == []
-    # Слова одной длины: фамилия - то, которым кончается имя автора набора, а не имя Михаил
-    assert (
-        find_texts("poetry_corpus", author="Михаил Пушкин")["warnings"] == result["warnings"][1:]
+    # Название в наборе есть, и ничего не оставляет другой фильтр
+    assert find_texts("poetry_corpus", title="Парус", year_from=1900)["warnings"] == []
+
+
+@pytest.mark.parametrize(
+    ("filters", "hint"),
+    [
+        (
+            {"author": "Михаил Пушкин"},
+            "нет автора со всеми словами «Михаил Пушкин»; с частью из них: Александр Пушкин, "
+            "Михаил Лермонтов",
+        ),
+        (
+            {"author": "Пушкен"},
+            "нет автора ни с одним словом «Пушкен»; с близкими по написанию: Александр Пушкин",
+        ),
+        ({"author": "Шекспир"}, "нет автора ни с одним словом «Шекспир»"),
+        (
+            {"title": "Утро зимы"},
+            "нет названия со всеми словами «Утро зимы»; с частью из них: Зимнее утро",
+        ),
+        ({"title": "Что"}, "нет названия ни с одним словом «Что»"),
+        ({"title": "Парусы далекие"}, "нет названия ни с одним словом «Парусы далекие»"),
+    ],
+    ids=["part", "misspelled", "absent", "title", "stopword", "absent-title"],
+)
+def test_words_hint(poetry_corpus, filters, hint):
+    """Пустой результат называет самых близких авторов и названия"""
+    assert find_texts("poetry_corpus", **filters)["warnings"] == [f"В наборе poetry_corpus {hint}"]
+
+
+def test_words_hint_limit(poetry_corpus, monkeypatch):
+    monkeypatch.setattr("ruts_mcp.datasets.HINT_NAMES", 1)
+    assert words_hint("poetry_corpus", "author", "Михаил Пушкин").endswith(
+        "с частью из них: Александр Пушкин и еще 1"
     )
-    assert find_texts("poetry_corpus", author="А. Шекспир")["warnings"] == []
 
 
 def test_text_parts(texts_by_grade, monkeypatch):
