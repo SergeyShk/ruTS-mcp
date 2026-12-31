@@ -1,4 +1,4 @@
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat
+from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, sentence_warnings, stat
 
 HARDER = "чем больше, тем сложнее текст"
 # Язык, читатели и направление шкалы - по таблице метрик документации ruTS
@@ -19,6 +19,8 @@ UNADAPTED_NOTES = {
     "elf": f"английские тексты для чтения вслух; {HARDER}",
     "wheeler_smith": f"английские тексты начальной школы; {HARDER}",
 }
+# FORCAST считается только по односложным словам
+SENTENCE_FORMULAS = tuple(name for name in UNADAPTED_NOTES if name != "forcast")
 
 
 def unadapted_readability_group(analysis: Analysis) -> GroupResult:
@@ -58,5 +60,6 @@ def unadapted_readability_group(analysis: Analysis) -> GroupResult:
         for name, value in urs.get_stats().items()
     }, [
         "Формулы unadapted_readability созданы для других языков: класса российской школы они "
-        "не дают, значения сравнивают русские тексты между собой"
+        "не дают, значения сравнивают русские тексты между собой",
+        *sentence_warnings(urs.bs.n_words / urs.bs.n_sents, SENTENCE_FORMULAS),
     ]

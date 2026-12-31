@@ -10,7 +10,9 @@ from typing import Any
 import pytest
 from fastmcp import Client
 
+from ruts_mcp.groups import GROUPS
 from ruts_mcp.server import mcp
+from ruts_mcp.tools import analyze_text
 
 DOCS = Path(__file__).parents[1] / "docs"
 PAGES = sorted(path for path in DOCS.rglob("*.md") if not path.name.endswith(".en.md"))
@@ -131,20 +133,33 @@ def test_examples(page):
         return
     expected = [json.loads(dedent(result)) for _, result in examples]
     assert asyncio.run(responses()) == expected
-    section = next(
-        (part for part in text.split("\n## ") if part.startswith(("Результат", "Result"))), None
-    )
-    if section is not None:
-        check_result_tables(section, expected[0], page.name.startswith("analyze_text"))
+    section = result_section(text)
+    if section is not None and not page.name.startswith("analyze_text"):
+        check_result_tables(section, expected[0])
 
 
-def check_result_tables(section: str, response: dict[str, Any], stats: bool) -> None:
+@pytest.mark.parametrize("name", ["analyze_text.md", "analyze_text.en.md"])
+def test_statistic_fields(chekhov, name):
+    """Таблица полей статистики называет поля, которые дают группы, и только их"""
+    response = analyze_text(chekhov, groups=tuple(GROUPS))
+    fields = {key for group in GROUPS for stat in response[group].values() for key in stat}
+    table = result_section((DOCS / "tools" / name).read_text(encoding="utf-8")).split("\n\n")[2]
+    assert set(re.findall(r"^\| `(\w+)`", table, re.MULTILINE)) == fields
+
+
+def result_section(text: str) -> str | None:
+    """Раздел страницы об ответе инструмента"""
+    parts = text.split("\n## ")
+    return next((part for part in parts if part.startswith(("Результат", "Result"))), None)
+
+
+def check_result_tables(section: str, response: dict[str, Any]) -> None:
     """
     Таблицы раздела результата описывают поля ответа примера
 
     Описание:
-        Первая таблица - поля ответа (у analyze_text - поля статистики), остальные - поля
-        элементов списков ответа; каждое поле элемента названо в разделе
+        Первая таблица - поля ответа, остальные - поля элементов списков ответа; каждое
+        поле элемента названо в разделе
     """
     tables = [
         [row.split(" | ")[0] for row in block.splitlines()[2:]]
@@ -152,17 +167,7 @@ def check_result_tables(section: str, response: dict[str, Any], stats: bool) -> 
         if block.startswith("| ")
     ]
     names = [set(FIELD.findall(" ".join(cells))) for cells in tables]
-    if stats:
-        fields = {
-            key
-            for group in response.values()
-            if isinstance(group, dict)
-            for stat in group.values()
-            for key in stat
-        }
-        assert fields <= names[0]
-    else:
-        assert names[0] == set(response)
+    assert names[0] == set(response)
     elements = [
         item
         for value in response.values()

@@ -9,6 +9,8 @@ from ruts.utils import strip_marks
 from ruts_mcp.analysis import NO_WORDS_WARNING, UNDEFINED_PREFIX, Analysis, Options
 from ruts_mcp.compare import compare_texts
 from ruts_mcp.groups import GROUPS
+from ruts_mcp.inputs import read_file
+from ruts_mcp.language import markup_warnings
 from ruts_mcp.tools import analyze_text
 
 TEXT = "Мама мыла раму. Папа читал газету."
@@ -53,6 +55,17 @@ def test_analyze_text_errors(monkeypatch):
     monkeypatch.setenv("RUTS_MCP_MAX_TEXT_LENGTH", "10")
     with pytest.raises(ToolError, match="лимит: 10"):
         analyze_text(TEXT)
+
+
+def test_analyze_text_no_groups():
+    with pytest.raises(ToolError, match=r"^Группы статистик не заданы; группы: basic, "):
+        analyze_text(TEXT, groups=())
+
+
+def test_analyze_text_markup():
+    text = f"{TEXT}\n\n```\nfor cat in house:\n    eat(cat)\n```"
+    warnings = analyze_text(text, groups=("basic",))["warnings"]
+    assert warnings[-1].startswith("Код, теги HTML, ссылки и строки таблиц занимают ")
 
 
 def test_analyze_text_descriptions():
@@ -185,6 +198,84 @@ def test_per_text_warnings(texts_by_grade):
         re.search(r"^Слов в тексте: 8-24, меньше \d+.* \(текстов: 3\)$", w) for w in warnings
     )
     assert not any(warning.startswith(UNDEFINED_PREFIX) for warning in warnings)
+
+
+QUERY = "ruts://datasets/texts_by_grade?title=Текст 3-"
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [
+        ("readability.consensus_grade", ["Предложений в тексте: 1-3, меньше 30"]),
+        ("readability.reading_time", []),
+        (
+            "readability.level_mtld",
+            ["Ступень норм взята", "norms_genre не задан", "Слов в тексте: 8-24, меньше 100"],
+        ),
+        ("lexical.mean_ipm", ["Частотный словарь Ляшевской и Шарова не скачан"]),
+        ("lexical.lexical_density", []),
+        ("style.spam", ["Слов в тексте: 8-24, меньше 200"]),
+        ("style.cliches", []),
+        ("diversity.hdd", ["Не определены на этом тексте: hdd - ", "Слов в тексте: 8-24"]),
+    ],
+)
+def test_per_text_other_warnings(texts_by_grade, name, shown):
+    """Предупреждения о статистиках, которых нет в таблице, опускаются"""
+    warnings = analyze_text(path=QUERY, per_text=(name,))["warnings"]
+    assert all(any(item.startswith(start) for item in warnings) for start in shown), warnings
+    assert bool(warnings) is bool(shown), warnings
+
+
+def test_repeated_warning():
+    """О потерянных знаках предупреждают несколько групп, а в ответе это одно предупреждение"""
+    groups = ("readability", "syntax", "unadapted_readability")
+    warnings = analyze_text("кот пес " * 101, groups=groups)["warnings"]
+    assert sum(item.startswith("В предложении в среднем больше 100") for item in warnings) == 1
+
+
+def test_per_text_no_norms(texts_by_grade):
+    """Статистика, которой нет ни у одного текста по известной причине, - None с предупреждением"""
+    name = "readability.level_mtld"
+    result = analyze_text(path=QUERY, per_text=(name,), reader_grade=8)
+    assert [row[name] for row in result["per_text"]["rows"]] == [None] * 3
+    (warning,) = result["warnings"]
+    assert warning.startswith("Норм ступени 7-9-й класс (12-14 лет) для жанра fiction ")
+    name = "readability.level_consensus_grade"
+    result = analyze_text(path=QUERY, per_text=(name,), norms_genre="textbook")
+    assert result["per_text"]["summary"][name]["n"] == 0
+    assert any("без него нет и level_consensus_grade" in item for item in result["warnings"])
+
+
+def test_per_text_markup(texts_by_grade):
+    """О разметке в тексте говорит и таблица"""
+    path = texts_by_grade / "grade_3" / "1"
+    path.write_text(path.read_text(encoding="utf-8") + "<p>Кот</p> <b>спит</b>", encoding="utf-8")
+    (expected,) = markup_warnings(read_file("ruts://datasets/texts_by_grade?title=Текст 3-1"))
+    warnings = analyze_text(path=QUERY, per_text=("basic.n_words",))["warnings"]
+    assert warnings == [f"{expected} (текстов: 1)"]
+
+
+def test_per_text_dictionary_names(texts_by_grade):
+    """Предупреждение о словаре называет только статистики таблицы"""
+    (warning,) = analyze_text(path=QUERY, per_text=("lexical.mean_ipm",))["warnings"]
+    assert "метрики mean_ipm не посчитаны" in warning
+
+
+def test_per_text_distributions(texts_by_grade):
+    names = ("basic.c_letters",)
+    with pytest.raises(ToolError, match=r"; распределения дает distributions=true$"):
+        analyze_text(path=QUERY, per_text=names)
+    result = analyze_text(path=QUERY, per_text=names, distributions=True)
+    assert result["per_text"]["summary"]["basic.c_letters"]["n"] == 3
+
+
+def test_per_text_budget(texts_by_grade, monkeypatch):
+    """Строки ограничены, а сводка - по всем текстам"""
+    monkeypatch.setattr("ruts_mcp.tools.RESPONSE_BUDGET", 200)
+    result = analyze_text(path=QUERY, per_text=("basic.n_words",))
+    assert [row["title"] for row in result["per_text"]["rows"]] == ["Текст 3-1", "Текст 3-2"]
+    assert result["per_text"]["summary"]["basic.n_words"]["n"] == 3
+    assert result["warnings"][0].startswith("Показано строк: 2 из 3: ответ ограничен 200 ")
 
 
 def test_per_text_dicts(poetry_corpus):

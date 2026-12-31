@@ -28,3 +28,10 @@ def test_unadapted_readability_numbers():
         {},
         [NO_WORDS_WARNING.format(group="unadapted_readability")],
     )
+
+
+def test_unadapted_readability_no_punctuation():
+    """У текста без точек нет предложений, которые можно мерить"""
+    warning = unadapted_readability_group(Analysis("кот пес " * 101))[1][1]
+    assert warning.startswith("В предложении в среднем больше 100 слов")
+    assert "forcast" not in warning.names

@@ -1,6 +1,6 @@
 import pytest
 
-from ruts_mcp.language import NO_LETTERS, language_warnings
+from ruts_mcp.language import NO_LETTERS, language_warnings, markup_warnings
 
 TEXT = "Не имей сто рублей, а имей сто друзей. Мама мыла раму — и т. д.!"
 
@@ -46,3 +46,22 @@ def test_no_letters():
 
 def test_both_language_warnings():
     assert len(language_warnings("Він hello world")) == 2
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        "```python\nfor word in words:\n    print(word)\n```",
+        "<div class='note'><b>Note</b></div>",
+        "https://example.org/a/long/address/of/a/page",
+        "| Имя | Число |\n| --- | ----- |\n| кот | 1 |",
+    ],
+    ids=["code", "html", "link", "table"],
+)
+def test_markup(markup):
+    """О разметке больше 5 % символов есть предупреждение, о ссылке в длинном тексте - нет"""
+    text = "Мама мыла раму, а папа читал газету. "
+    (warning,) = markup_warnings(f"{text}\n{markup}\n{text}")
+    assert warning.startswith("Код, теги HTML, ссылки и строки таблиц занимают ")
+    assert markup_warnings(f"{text * 40}\n{markup}\n{text * 40}") == []
+    assert markup_warnings(text + "2 < 3 | 5 > 4 | а") == []

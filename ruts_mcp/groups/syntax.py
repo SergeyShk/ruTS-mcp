@@ -1,10 +1,14 @@
 import re
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, reason_warnings, sentence_warnings, stat
 
 WORD_CHAR = re.compile(r"\w")
+# Статистики, которые растут вместе с длиной предложения
+SENTENCE_STATS = re.compile(
+    r"\w+_per_sent|(?:mean|std|max)_dependency_distance|\w*t_units?\w*|tree_depth"
+    r"|words_before_root|p_complex_sents"
+)
 
 L2SCA_CLAUSES = "клаузы - без однородных сказуемых с общим подлежащим и инфинитивных клауз"
 # Пояснения к описаниям ruTS там, где по названию статистику не прочитать
@@ -70,7 +74,7 @@ SYNTAX_NOTES = {
     "noun_verb_ratio": "чем больше, тем номинативнее стиль",
 }
 NO_LINKS_REASON = "в предложениях текста нет связей между словами"
-NO_VERBS_REASON = "в тексте нет глагольных форм"
+NO_VERBS_REASON = "в тексте нет глаголов, кроме вспомогательных и связок"
 NO_CLAUSES_REASON = "в тексте нет клауз"
 NO_T_UNITS_REASON = "в тексте нет T-единиц"
 ONE_SENT_REASON = "схожесть считается по парам соседних предложений, а в тексте одно предложение"
@@ -80,7 +84,7 @@ SYNTAX_REASONS = {
     "max_dependency_distance": NO_LINKS_REASON,
     "p_adjacent_dependencies": NO_LINKS_REASON,
     "words_before_root": "вершины предложений текста - не слова",
-    "verb_valency": "в тексте нет финитных глаголов",
+    "verb_valency": "в тексте нет финитных глаголов, кроме вспомогательных и связок",
     "mean_coordination_chain_len": "в тексте нет сочинительных цепочек",
     "mean_clause_len": NO_CLAUSES_REASON,
     "mean_t_unit_len": NO_T_UNITS_REASON,
@@ -100,7 +104,6 @@ SYNTAX_REASONS = {
     "syntax_similarity": ONE_SENT_REASON,
     "noun_verb_ratio": NO_VERBS_REASON,
 }
-OTHER_REASON = "значение не определено на таком тексте"
 
 
 def syntax_group(analysis: Analysis) -> GroupResult:
@@ -139,10 +142,6 @@ def syntax_group(analysis: Analysis) -> GroupResult:
     for name, value in syntax.get_stats().items():
         description = ": ".join(filter(None, (SYNTAX_STATS_DESC[name], SYNTAX_NOTES.get(name))))
         stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        by_reason[SYNTAX_REASONS.get(name, OTHER_REASON)][name] = item
-    warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+    names = filter(SENTENCE_STATS.fullmatch, stats)
+    warnings = sentence_warnings(syntax.n_words / syntax.n_sents, names)
+    return stats, warnings + reason_warnings(stats, SYNTAX_REASONS)

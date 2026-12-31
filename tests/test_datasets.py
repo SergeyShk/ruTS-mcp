@@ -266,7 +266,8 @@ def test_stanza_warning(poetry_corpus):
     warnings = analyze_text(path="ruts://datasets/poetry_corpus/0", groups=("verse",))["warnings"]
     assert STANZA_WARNING in warnings
     assert STANZA_WARNING not in analyze_text(path="ruts://datasets/poetry_corpus/0")["warnings"]
-    table = analyze_text(
-        path="ruts://datasets/poetry_corpus?author=Пушкин", per_text=("verse.n_lines",)
-    )
-    assert f"{STANZA_WARNING} (текстов: 2)" in table["warnings"]
+    names = ("verse.meter", "verse.n_stanzas")
+    table = analyze_text(path="ruts://datasets/poetry_corpus?author=Пушкин", per_text=names)
+    assert f"{STANZA_WARNING.only(['n_stanzas'])} (текстов: 2)" in table["warnings"]
+    meter = analyze_text(path="ruts://datasets/poetry_corpus?author=Пушкин", per_text=names[:1])
+    assert not any("строфы не размечены" in item for item in meter["warnings"])
