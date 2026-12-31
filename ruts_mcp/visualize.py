@@ -201,6 +201,17 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
     return draw, lines
 
 
+def chart_figure(draw: Callable[["Axes"], object], width: int, height: int) -> "Figure":
+    """Картинка графика заданного размера в пикселях"""
+    from matplotlib.figure import Figure
+
+    figure = Figure(figsize=(width / DPI, height / DPI), dpi=DPI, layout="constrained")
+    ax = figure.subplots()
+    draw(ax)
+    legend_below(ax)
+    return figure
+
+
 def legend_below(ax: "Axes") -> None:
     """Легенда под графиком: на небольшой картинке она закрывает данные или сжимает оси"""
     if legend := ax.get_legend():
@@ -251,16 +262,10 @@ def visualize(
     Подписи графиков - по-русски. В результате картинка и текст сводки; последние строки сводки - предупреждения, если они есть.
     """
     load_visualizers()
-    from matplotlib.figure import Figure
-
     text = read_source(text, path)
     with ruts_errors():
         draw, lines = PLOTS[chart](text, words)
-        figure = Figure(figsize=(width / DPI, height / DPI), dpi=DPI, layout="constrained")
-        ax = figure.subplots()
-        draw(ax)
-        legend_below(ax)
         buffer = io.BytesIO()
-        figure.savefig(buffer, format="png")
+        chart_figure(draw, width, height).savefig(buffer, format="png")
     summary = "\n".join(lines + language_warnings(text))
     return ToolResult(content=[Image(data=buffer.getvalue(), format="png"), summary])

@@ -6,7 +6,6 @@ from typing import get_args
 
 import pytest
 from fastmcp.exceptions import ToolError
-from matplotlib.figure import Figure
 from matplotlib.image import imread
 from numpy.ma import masked
 from ruts import DiversityStats, VerseStats
@@ -17,7 +16,7 @@ from ruts_mcp.corpus import dispersion_warnings, text_words
 from ruts_mcp.data import stress_dict
 from ruts_mcp.groups.diversity import DIVERSITY_STATS, length_warnings
 from ruts_mcp.groups.verse import ladder_warnings
-from ruts_mcp.visualize import PLOTS, Chart, legend_below, visualize
+from ruts_mcp.visualize import PLOTS, Chart, chart_figure, visualize
 from tests.conftest import PUSHKIN
 
 
@@ -193,15 +192,12 @@ def test_rhythm_dedication(dicts):
     assert axes("rhythm", text).get_xlim()[1] == 9.5
 
 
-def axes(chart, text, words=()):
-    """Оси с графиком в раскладке картинки 800x500"""
+def axes(chart, text, words=(), width=800, height=500):
+    """Оси с графиком в раскладке картинки заданного размера"""
     draw, _ = PLOTS[chart](text, words)
-    figure = Figure(figsize=(8, 5), dpi=100, layout="constrained")
-    ax = figure.subplots()
-    draw(ax)
-    legend_below(ax)
+    figure = chart_figure(draw, width, height)
     figure.draw_without_rendering()
-    return ax
+    return figure.axes[0]
 
 
 def test_zipf_picture(chekhov):
@@ -216,9 +212,7 @@ def test_zipf_picture(chekhov):
 @pytest.mark.parametrize("chart", ["zipf", "heaps", "sentence_lengths", "rhythm"])
 def test_legend(dicts, chekhov, chart):
     """На небольшой картинке легенда целиком стоит под графиком и осей не сжимает"""
-    ax = axes(chart, chekhov)
-    ax.figure.set_size_inches(4, 3)
-    ax.figure.draw_without_rendering()
+    ax = axes(chart, chekhov, width=400, height=300)
     (legend,) = ax.figure.legends
     extent = legend.get_window_extent()
     assert ax.get_legend() is None
