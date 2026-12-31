@@ -10,7 +10,7 @@ Errors - [those common to the tools](index.md#errors) and:
 
 - a text without words for the `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` and `syntax` groups; the `readability`, `lexical`, `verse` and `unadapted_readability` groups of such a text are empty, and a warning says why;
 - an empty `groups` without `per_text`;
-- `per_text` without a link to a dataset in `path`, a statistic of `per_text` that is not «group.key» or that no text has (the distributions of the `basic` group need `distributions=true`).
+- `per_text` without a link to a dataset in `path`, a statistic of `per_text` that is not «group.key» or that the group does not have (the distributions of the `basic` group need `distributions=true`).
 
 === "Call"
 
