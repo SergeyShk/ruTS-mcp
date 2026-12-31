@@ -427,7 +427,7 @@ def compare_texts(
             size, "больше текста или окно поменьше"
         )
         # Окно поменьше добавляет окон, а не слов
-        if size and n_words < ENOUGH_WORDS:
+        if size and min(n_windows.values()) >= ENOUGH_WINDOWS:
             more = "больше текста"
         warnings.append(
             f"Ни одно различие не значимо после поправки Холма (p_holm < {SIGNIFICANCE}): окон "
