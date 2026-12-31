@@ -1266,10 +1266,15 @@
 
 
 <h1 id="text-statistics">Text statistics<a class="headerlink" href="#text-statistics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
 </code></pre></div>
 <p>Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The <code>warnings</code> key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: <code>descriptions=false</code> gives a shorter response. For a <a href="../find_texts/">query link</a> the groups are computed over all its texts together, and <code>per_text</code> gives the chosen statistics for every text as a table with a summary over the corpus.</p>
-<p>Errors - <a href="../#errors">those common to the tools</a> and a text without words.</p>
+<p>Errors - <a href="../#errors">those common to the tools</a> and:</p>
+<ul>
+<li>a text without words for the <code>basic</code>, <code>diversity</code>, <code>morph</code>, <code>phon</code>, <code>cohesion</code>, <code>style</code> and <code>syntax</code> groups; the <code>readability</code>, <code>lexical</code>, <code>verse</code> and <code>unadapted_readability</code> groups of such a text are empty, and a warning says why;</li>
+<li>an empty <code>groups</code> without <code>per_text</code>;</li>
+<li><code>per_text</code> without a link to a dataset in <code>path</code>, a statistic of <code>per_text</code> that is not «group.key» or that the group does not have (the distributions of the <code>basic</code> group need <code>distributions=true</code>).</li>
+</ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Call</label><label for="__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1391,13 +1396,13 @@
 <td style="text-align: left;"><code>reader_grade</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Reader's grade, from 1 to 11, for the stage norms (the <code>level_*</code> features of the <code>readability</code> group); not given - the consensus grade of the text</td>
+<td style="text-align: left;">Reader's grade, from 1 to 11, for the stage norms (the <code>level_*</code> features of the <code>readability</code> group); not given - the consensus grade of the text, with a warning</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>norms_genre</code></td>
 <td style="text-align: left;"><code>string</code></td>
-<td style="text-align: left;"><code>"fiction"</code></td>
-<td style="text-align: left;">Genre of the stage norms: <code>fiction</code> - fiction texts (norms for grades 1-3, 4-6 and 10-11), <code>textbook</code> - textbooks (all stages of grades 1-11)</td>
+<td style="text-align: left;"><code>null</code></td>
+<td style="text-align: left;">Genre of the stage norms: <code>fiction</code> - fiction texts (norms for grades 1-3, 4-6 and 10-11), <code>textbook</code> - textbooks (all stages of grades 1-11); not given - <code>fiction</code>, with a warning</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>blank_lines</code></td>
@@ -1495,7 +1500,8 @@
 <div class="metric-card">
 <h3 id="readability">Readability<a class="headerlink" href="#readability" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>readability</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/readability_stats/">ReadabilityStats</a> · <a href="../../resources/#resources"><code>ruts://scales/readability</code></a></p>
-<p>Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by <code>readability_preset</code>, the other formulas do not depend on it. The <code>level_*</code> features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with <code>reader_grade</code>, the consensus grade - are compared with the ruTS norms of a school stage: the quartiles of the texts of the stage of the <code>reader_grade</code>, or without it of the consensus grade, in the <code>norms_genre</code> (fiction or textbooks); the reading is below, within or above the stage norm. Above grade 11 there are no norms. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.</p>
+<p>Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by <code>readability_preset</code>, the other formulas do not depend on it. Numbers are not counted as words. On a text shorter than 30 sentences the formulas are unstable, and on a text whose punctuation is lost they mean nothing: the response warns about both.</p>
+<p>The <code>level_*</code> features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with <code>reader_grade</code>, the consensus grade - are compared with the texts of a school stage in ruTS: below, within or above the norm. Without <code>reader_grade</code> the stage is that of the consensus grade, which is too high for textbooks and too low for the fiction of the senior grades. The norms do not fit a text shorter than 100 words.</p>
 </div>
 <div class="metric-card">
 <h3 id="diversity">Lexical diversity<a class="headerlink" href="#diversity" title="Permanent link">&para;</a></h3>
@@ -1510,7 +1516,7 @@
 <div class="metric-card">
 <h3 id="phon">Phonostatistics<a class="headerlink" href="#phon" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>phon</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/phon_stats/">PhonStats</a></p>
-<p>Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.</p>
+<p>Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction. The indices of alliteration and assonance are random on a text shorter than 100 words, and the response warns about it.</p>
 </div>
 <div class="metric-card">
 <h3 id="cohesion">Cohesion<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
@@ -1531,7 +1537,7 @@
 <div class="metric-card">
 <h3 id="verse">Verse<a class="headerlink" href="#verse" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>verse</code> · <a href="https://sergeyshk.github.io/ruTS/en/stats/verse_stats/">VerseStats</a> · stress dictionary</p>
-<p>Lines and stanzas, meter and number of feet, deviations from the meter and skipped stresses, share of rhymed lines and rhyme schemes, masculine, feminine and dactylic endings. A stress mark in the text («замо́к») outweighs the dictionary.</p>
+<p>Lines and stanzas, meter and number of feet, deviations from the meter and skipped stresses, share of rhymed lines and rhyme schemes, masculine, feminine and dactylic endings. A line of the text is a line of verse, a blank line separates stanzas; a title and the name of the author count as lines too, so leave them out. A stress mark in the text («замо́к») outweighs the dictionary.</p>
 </div>
 <div class="metric-card">
 <h3 id="syntax">Syntax<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
@@ -1580,13 +1586,55 @@
 <td style="text-align: left;">For the officialese markers of the <code>style</code> group: the words and phrases found with their frequencies, up to the 20 most frequent</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>stage</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;">For the <code>level_*</code> features: the school stage whose norm they are compared with</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>genre</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;">For the <code>level_*</code> features: the genre of the norm</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>norm</code></td>
+<td style="text-align: left;"><code>array[number]</code></td>
+<td style="text-align: left;">For the <code>level_*</code> features: the norm, the quartiles of the texts of the stage</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>description</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;">What the statistic computes; absent with <code>descriptions=false</code></td>
 </tr>
 </tbody>
 </table>
-<p>With <code>per_text</code> the response has the keys <code>per_text</code> and <code>warnings</code>. In <code>per_text</code>: <code>stats</code> - the requested statistics, <code>rows</code> - a row per text with the link <code>path</code>, the title <code>title</code> and the values of the statistics by the keys «group.key», <code>summary</code> - a summary of every statistic: for numbers the number of texts <code>n</code>, the mean <code>mean</code>, the smallest <code>min</code> and the greatest <code>max</code>, for strings (the meter) - <code>n</code> and the frequencies of the values <code>counts</code>, for dictionaries (parts of speech, rhyme schemes) - <code>n</code> and the summed frequencies <code>totals</code>, up to the 20 most frequent. For a text where the group does not give the statistic (the <code>level_*</code> features without norms of the stage) the value is <code>null</code>. The warnings come once each with the number of texts that have them, and the differing numbers of the texts in them as a range («Слов в тексте: 10-96»).</p>
+<p>With <code>per_text</code> the response has the keys <code>per_text</code> and <code>warnings</code>. In <code>per_text</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>stats</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;">The requested statistics</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>rows</code></td>
+<td style="text-align: left;"><code>array[object]</code></td>
+<td style="text-align: left;">A row per text: the link <code>path</code>, the title <code>title</code> and the values by the keys «group.key», <code>null</code> where the group does not give the statistic; the rows are limited to about 40,000 characters, and a warning tells how many are shown</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>summary</code></td>
+<td style="text-align: left;"><code>object</code></td>
+<td style="text-align: left;">A summary of every statistic over all the texts: <code>n</code> - the number of texts where it is defined, for numbers the mean <code>mean</code>, the smallest <code>min</code> and the largest <code>max</code>, for strings (the meter) the frequencies of the values <code>counts</code>, for dictionaries (parts of speech, rhyme schemes) the summed frequencies <code>totals</code>, up to the 20 most frequent</td>
+</tr>
+</tbody>
+</table>
+<p>A warning that several texts have comes once with the number of the texts, and the differing numbers in it as a range («Предложений в тексте: 1-3, меньше 30... (текстов: 30)»).</p>
 
 
 

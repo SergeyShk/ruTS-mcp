@@ -1266,10 +1266,15 @@
 
 
 <h1 id="_1">Статистики текста<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="s2">"fiction"</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">analyze_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="p">[</span><span class="s2">"basic"</span><span class="p">,</span> <span class="s2">"readability"</span><span class="p">],</span> <span class="n">distributions</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">readability_preset</span><span class="o">=</span><span class="s2">"plainrussian"</span><span class="p">,</span> <span class="n">reader_grade</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">norms_genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">descriptions</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">per_text</span><span class="o">=</span><span class="p">[])</span>
 </code></pre></div>
 <p>Измеряет текст статистиками ruTS по группам: считаются только запрошенные группы, и каждая становится ключом ответа. Статистика приходит со значением, долей или прочтением по шкале, если они есть, и с описанием того, что она считает. Ключ <code>warnings</code> говорит, когда значения неустойчивы или не имеют смысла для этого текста. Описания, известные по прошлому вызову, можно не запрашивать: <code>descriptions=false</code> дает ответ короче. По <a href="../find_texts/">ссылке-запросу</a> группы считаются по всем ее текстам вместе, а <code>per_text</code> дает выбранные статистики по каждому тексту таблицей со сводкой по корпусу.</p>
-<p>Ошибки - <a href="../#errors">общие для инструментов</a> и текст без слов.</p>
+<p>Ошибки - <a href="../#errors">общие для инструментов</a> и:</p>
+<ul>
+<li>текст без слов для групп <code>basic</code>, <code>diversity</code>, <code>morph</code>, <code>phon</code>, <code>cohesion</code>, <code>style</code> и <code>syntax</code>; группы <code>readability</code>, <code>lexical</code>, <code>verse</code> и <code>unadapted_readability</code> у такого текста пусты, и предупреждение говорит почему;</li>
+<li>пустой <code>groups</code> без <code>per_text</code>;</li>
+<li><code>per_text</code> без ссылки на набор данных в <code>path</code>, статистика <code>per_text</code>, которая не «группа.ключ» или которой нет в группе (распределениям группы <code>basic</code> нужен <code>distributions=true</code>).</li>
+</ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Вызов</label><label for="__tabbed_1_2">Результат</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1391,13 +1396,13 @@
 <td style="text-align: left;"><code>reader_grade</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Класс читателя, от 1 до 11, для норм ступени (признаки <code>level_*</code> группы <code>readability</code>); не задан - сводный класс текста</td>
+<td style="text-align: left;">Класс читателя, от 1 до 11, для норм ступени (признаки <code>level_*</code> группы <code>readability</code>); не задан - сводный класс текста, с предупреждением</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>norms_genre</code></td>
 <td style="text-align: left;"><code>string</code></td>
-<td style="text-align: left;"><code>"fiction"</code></td>
-<td style="text-align: left;">Жанр норм ступени: <code>fiction</code> - художественные тексты (нормы 1-3, 4-6 и 10-11-го класса), <code>textbook</code> - учебные (все ступени 1-11-го класса)</td>
+<td style="text-align: left;"><code>null</code></td>
+<td style="text-align: left;">Жанр норм ступени: <code>fiction</code> - художественные тексты (нормы 1-3, 4-6 и 10-11-го класса), <code>textbook</code> - учебные (все ступени 1-11-го класса); не задан - <code>fiction</code> с предупреждением</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>blank_lines</code></td>
@@ -1495,7 +1500,8 @@
 <div class="metric-card">
 <h3 id="readability">Удобочитаемость<a class="headerlink" href="#readability" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>readability</code> · <a href="https://sergeyshk.github.io/ruTS/stats/readability_stats/">ReadabilityStats</a> · <a href="../../resources/#resources"><code>ruts://scales/readability</code></a></p>
-<p>Сводный класс и формулы Флеша-Кинкайда, Флеша, Колман-Лиау, SMOG, ARI, LIX, RIX, Соловьёва-Иванова-Солнышкиной, Мацковского, Тулдавы, Дейла-Чейла и Ганнинга, время чтения. Формулы класса и сводный класс читаются классом школы и возрастом читателя, индекс Флеша, LIX и RIX - полосой своей шкалы; у формул Мацковского и Тулдавы и времени чтения шкалы нет. Коэффициенты теста Флеша-Кинкайда и индекса Флеша задает <code>readability_preset</code>, остальные формулы от него не зависят. Признаки <code>level_*</code> - слова в предложении, буквы в слове, доля слов от пяти слогов, MTLD, а с <code>reader_grade</code> и сводный класс - сравниваются с нормами школьной ступени ruTS: квартилями текстов ступени класса <code>reader_grade</code>, а без него - сводного класса, в жанре <code>norms_genre</code> (художественные или учебные тексты); прочтение - ниже нормы, в норме или выше нормы ступени. Выше 11-го класса норм нет. На тексте короче 30 предложений формулы неустойчивы, и ответ об этом предупреждает.</p>
+<p>Сводный класс и формулы Флеша-Кинкайда, Флеша, Колман-Лиау, SMOG, ARI, LIX, RIX, Соловьёва-Иванова-Солнышкиной, Мацковского, Тулдавы, Дейла-Чейла и Ганнинга, время чтения. Формулы класса и сводный класс читаются классом школы и возрастом читателя, индекс Флеша, LIX и RIX - полосой своей шкалы; у формул Мацковского и Тулдавы и времени чтения шкалы нет. Коэффициенты теста Флеша-Кинкайда и индекса Флеша задает <code>readability_preset</code>, остальные формулы от него не зависят. Числа словами не считаются. На тексте короче 30 предложений формулы неустойчивы, а на тексте, где потеряны знаки препинания, не значат ничего: ответ предупреждает об обоих случаях.</p>
+<p>Признаки <code>level_*</code> - слова в предложении, буквы в слове, доля слов от пяти слогов, MTLD и, с <code>reader_grade</code>, сводный класс - сравниваются с текстами школьной ступени в ruTS: ниже нормы, в норме или выше нормы. Без <code>reader_grade</code> ступень берется по сводному классу, который учебные тексты завышает, а художественные тексты старших классов занижает. Тексту короче 100 слов нормы не подходят.</p>
 </div>
 <div class="metric-card">
 <h3 id="diversity">Лексическое разнообразие<a class="headerlink" href="#diversity" title="Permanent link">&para;</a></h3>
@@ -1510,7 +1516,7 @@
 <div class="metric-card">
 <h3 id="phon">Фоностатистики<a class="headerlink" href="#phon" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>phon</code> · <a href="https://sergeyshk.github.io/ruTS/stats/phon_stats/">PhonStats</a></p>
-<p>Доли гласных, сонорных, звонких и глухих согласных, тяжелые сочетания согласных, зияния внутри слов и на стыках слов, стыки слов с 4 и более согласными подряд, жесткость, открытые слоги, индексы аллитерации и ассонанса. Считаются по буквам, без ударения, оглушения и редукции.</p>
+<p>Доли гласных, сонорных, звонких и глухих согласных, тяжелые сочетания согласных, зияния внутри слов и на стыках слов, стыки слов с 4 и более согласными подряд, жесткость, открытые слоги, индексы аллитерации и ассонанса. Считаются по буквам, без ударения, оглушения и редукции. Индексы аллитерации и ассонанса на тексте короче 100 слов случайны, и ответ об этом предупреждает.</p>
 </div>
 <div class="metric-card">
 <h3 id="cohesion">Связность<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
@@ -1531,7 +1537,7 @@
 <div class="metric-card">
 <h3 id="verse">Стих<a class="headerlink" href="#verse" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>verse</code> · <a href="https://sergeyshk.github.io/ruTS/stats/verse_stats/">VerseStats</a> · словарь ударений</p>
-<p>Строки и строфы, метр и число стоп, отклонения от метра и пропуски ударений, доля рифмованных строк и схемы рифмовки, мужские, женские и дактилические окончания. Знак ударения в тексте («замо́к») важнее словаря.</p>
+<p>Строки и строфы, метр и число стоп, отклонения от метра и пропуски ударений, доля рифмованных строк и схемы рифмовки, мужские, женские и дактилические окончания. Строка текста - строка стиха, пустая строка делит строфы; заголовок и имя автора тоже считаются строками, поэтому не включайте их. Знак ударения в тексте («замо́к») важнее словаря.</p>
 </div>
 <div class="metric-card">
 <h3 id="syntax">Синтаксис<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
@@ -1580,13 +1586,55 @@
 <td style="text-align: left;">У маркеров канцелярита группы <code>style</code>: найденные слова и фразы с частотами, до 20 самых частых</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>stage</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;">У признаков <code>level_*</code>: школьная ступень, с нормой которой они сравниваются</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>genre</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;">У признаков <code>level_*</code>: жанр нормы</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>norm</code></td>
+<td style="text-align: left;"><code>array[number]</code></td>
+<td style="text-align: left;">У признаков <code>level_*</code>: норма - квартили текстов ступени</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>description</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;">Что считает статистика; без него при <code>descriptions=false</code></td>
 </tr>
 </tbody>
 </table>
-<p>С <code>per_text</code> ответ - ключи <code>per_text</code> и <code>warnings</code>. В <code>per_text</code>: <code>stats</code> - запрошенные статистики, <code>rows</code> - строка на текст со ссылкой <code>path</code>, названием <code>title</code> и значениями статистик по ключам «группа.ключ», <code>summary</code> - сводка по каждой статистике: у чисел число текстов <code>n</code>, средняя <code>mean</code>, наименьшее <code>min</code> и наибольшее <code>max</code>, у строк (метр) - <code>n</code> и частоты значений <code>counts</code>, у словарей (части речи, схемы рифмовки) - <code>n</code> и сложенные частоты <code>totals</code>, до 20 самых частых. У текста, где группа статистику не дает (признаки <code>level_*</code> без норм ступени), значение <code>null</code>. Предупреждения приходят по одному с числом текстов, у которых они есть, а разные числа текстов в них - диапазоном («Слов в тексте: 10-96»).</p>
+<p>С <code>per_text</code> ответ - ключи <code>per_text</code> и <code>warnings</code>. В <code>per_text</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Поле</th>
+<th style="text-align: left;">Тип</th>
+<th style="text-align: left;">Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>stats</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;">Запрошенные статистики</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>rows</code></td>
+<td style="text-align: left;"><code>array[object]</code></td>
+<td style="text-align: left;">Строка на текст: ссылка <code>path</code>, название <code>title</code> и значения по ключам «группа.ключ», <code>null</code>, если группа статистику не дает; строки ограничены примерно 40 000 символами, и предупреждение говорит, сколько их показано</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>summary</code></td>
+<td style="text-align: left;"><code>object</code></td>
+<td style="text-align: left;">Сводка по каждой статистике по всем текстам: <code>n</code> - у скольких текстов она определена, у чисел - средняя <code>mean</code>, наименьшее <code>min</code> и наибольшее <code>max</code>, у строк (метр) - частоты значений <code>counts</code>, у словарей (части речи, схемы рифмовки) - сложенные частоты <code>totals</code>, до 20 самых частых</td>
+</tr>
+</tbody>
+</table>
+<p>Предупреждение, которое есть у нескольких текстов, приходит один раз с их числом, а разные числа в нем - диапазоном («Предложений в тексте: 1-3, меньше 30... (текстов: 30)»).</p>
 
 
 
