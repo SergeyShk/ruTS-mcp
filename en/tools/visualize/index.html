@@ -1020,7 +1020,7 @@
 <tr>
 <td style="text-align: left;"><code>sentence_lengths</code></td>
 <td style="text-align: left;">Sentence lengths in order with a moving average and the distribution</td>
-<td style="text-align: left;">The number of sentences, the mean, smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window</td>
+<td style="text-align: left;">The number of sentences, the mean and median length, its standard deviation, the smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dispersion</code></td>
@@ -1035,14 +1035,14 @@
 <tr>
 <td style="text-align: left;"><code>rhythm</code></td>
 <td style="text-align: left;">The rhythm of a verse: lines as rows of syllables, stressed ones highlighted</td>
-<td style="text-align: left;">The number of lines and the meter; for prose and a text without a meter - a warning that the picture says nothing about the meter</td>
+<td style="text-align: left;">The number of lines and the meter, a warning if it is not determined, as for prose, or may be accidental; the number of lines longer than 30 syllables: where they are the minority, the picture is cut at the longest of the others</td>
 </tr>
 </tbody>
 </table>
 <p>The numbers of the summary are the same as in the <a href="../analyze_text/#diversity"><code>diversity</code></a> and <a href="../analyze_text/#verse"><code>verse</code></a> groups of <code>analyze_text</code>, with the same descriptions and the warning about a too short text; <code>dispersion</code> adds the warnings of the <code>dispersion</code> tool. The <code>words</code> for <code>dispersion</code> are compared as lemmas, as in the <code>dispersion</code> tool. The <code>rhythm</code> chart needs the downloaded <a href="../../installation/#data">stress dictionary</a>.</p>
-<p>Errors are the <a href="../#errors">ones common to the tools</a>, a text without words, <code>dispersion</code> without <code>words</code>, <code>rhythm</code> without the stress dictionary.</p>
+<p>Errors are the <a href="../#errors">ones common to the tools</a>, a text without words, <code>dispersion</code> without <code>words</code>, <code>rhythm</code> without the stress dictionary or without lines with Russian words.</p>
 <p><img alt="Sentence lengths in Chekhov's story «Толстый и тонкий»" src="../../../img/visualize-sentence-lengths.png" /></p>
-<p>The summary of this chart: «Предложений: 41; слов в предложении - в среднем 5.854, наименьшее 1, наибольшее 20».</p>
+<p>The summary of this chart: «Предложений: 41; слов в предложении - в среднем 5.854, медиана 5, стандартное отклонение 4.502, наименьшее 1, наибольшее 20; линия - скользящее среднее по 10 предложениям».</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1093,7 +1093,7 @@
 </tbody>
 </table>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
-<p>A PNG image of the given size and the text of the summary. The last lines of the summary are warnings if the text is not in Russian.</p>
+<p>A PNG image of the given size and the text of the summary. The last lines of the summary are warnings, if there are any.</p>
 
 
 
