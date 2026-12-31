@@ -10,7 +10,7 @@ A text is cut in a row into windows of exactly `window` words; a remainder short
 
 Each corpus needs at least two windows. Several texts per corpus are more reliable: the windows of one text are not independent, and with few texts `p_holm` is understated.
 
-Compare two texts of about the same length, from 1000 words, and with about 10 windows in each: with fewer than 8 in both nothing is significant, and the more windows there are, the more often even passages of one text differ. From a much longer text take a passage as long as the shorter one. When a corpus has fewer than 10 windows, the response names a suitable `window`.
+Compare two texts of about the same length, from 1000 words: the default window gives each of them at least 10 windows. With fewer than 8 in both nothing is significant, and the more windows there are, the more often even passages of one text differ. With a much longer text the response advises to take a passage of it.
 
 Errors - [those common to the tools](index.md#errors) and:
 
@@ -93,7 +93,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `b` | `array[string]` | `[]` | Texts of the second corpus, up to 1000 |
 | `a_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the first corpus or [links](find_texts.md) `ruts://datasets/...`, up to 1000, together with `a` or instead of it; a query link gives all its texts as separate texts of the corpus |
 | `b_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the second corpus or links `ruts://datasets/...`, up to 1000, together with `b` or instead of it |
-| `window` | `integer` | `null` | Window size in words, from 100 to 10,000; not given - at most 1000 and such that the shortest text splits into at least two windows, but at least 100 |
+| `window` | `integer` | `null` | Window size in words, from 100 to 10,000; not given - at most 1000 and such that each corpus has at least 10 windows and the shortest text splits into at least two, but at least 100 |
 | `whole_texts` | `boolean` | `false` | Compare whole texts, without windows; at least two texts per corpus are needed |
 | `top_n` | `integer` | `15` | Number of features with the largest difference, up to 200 |
 
@@ -118,7 +118,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `n_windows` | `object` | Number of windows in A and B |
 | `n_texts` | `object` | Number of texts in A and B |
 | `features` | `array[object]` | Features by descending absolute Cliff's delta, the significant ones (`p_holm` < 0.05) first, with equal deltas by the relative difference of medians, with the fields below |
-| `warnings` | `array[string]` | A corpus is not in Russian, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, a corpus has too few windows, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
+| `warnings` | `array[string]` | A corpus is not in Russian, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, one text is much longer than the other, a corpus has too few windows, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
 
 | Feature field | Description |
 | :------------ | :---------- |
