@@ -94,14 +94,17 @@ jobs:
           cp plugins/ruts/icon.png mcpb/icon.png
       - name: Pack bundle
         id: pack
-        run: |
-          npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
-          npx -y @anthropic-ai/mcpb@2.1.2 pack mcpb "ruts-mcp-$GITHUB_REF_NAME.mcpb"
-          echo "sha256=$(sha256sum "ruts-mcp-$GITHUB_REF_NAME.mcpb" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Upload bundle
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" "ruts-mcp-$GITHUB_REF_NAME.mcpb"
+        # У каждой упаковки свой хеш: повторный запуск берет бандл релиза
+        run: |
+          bundle="ruts-mcp-$GITHUB_REF_NAME.mcpb"
+          if ! gh release download "$GITHUB_REF_NAME" --pattern "$bundle"; then
+            npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
+            npx -y @anthropic-ai/mcpb@2.1.2 pack mcpb "$bundle"
+            gh release upload "$GITHUB_REF_NAME" "$bundle"
+          fi
+          echo "sha256=$(sha256sum "$bundle" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   registry:
     if: github.event_name == 'release'

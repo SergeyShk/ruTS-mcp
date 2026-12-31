@@ -89,7 +89,8 @@ jobs:
         run: uv sync --locked --no-default-groups
       - name: Check server over HTTP
         run: |
-          docker run -d -p 8000:8000 ruts-mcp
+          docker run -d --name ruts-mcp -p 8000:8000 ruts-mcp
+          trap 'docker logs ruts-mcp' EXIT
           uv run --no-sync python - <<'PY'
           import asyncio
           import urllib.error
@@ -117,18 +118,20 @@ jobs:
               assert chart.content[0].type == "image"
               assert result.structured_content["lexical"]["coverage"]["value"] == 1.0
               assert not any("не скачан" in item for item in result.structured_content["warnings"])
-              # Чужое имя хоста - DNS rebinding из браузера: образ отвечает 421
-              request = urllib.request.Request(
-                  "http://127.0.0.1:8000/mcp",
-                  data=b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}',
-                  headers={"Host": "attacker.example", "Origin": "http://attacker.example"},
-              )
-              try:
-                  urllib.request.urlopen(request, timeout=10)
-              except urllib.error.HTTPError as error:
-                  assert error.code == 421
-              else:
-                  raise AssertionError("запрос с чужим Host принят")
+              # По отдельности: чужой Host защита отклоняет раньше, чем смотрит на Origin
+              for name, value, code in (
+                  ("Host", "attacker.example", 421),
+                  ("Origin", "http://attacker.example", 403),
+              ):
+                  request = urllib.request.Request(
+                      "http://127.0.0.1:8000/mcp", data=b"{}", headers={name: value}
+                  )
+                  try:
+                      urllib.request.urlopen(request, timeout=10)
+                  except urllib.error.HTTPError as error:
+                      assert error.code == code
+                  else:
+                      raise AssertionError(f"запрос с чужим {name} принят")
 
 
           asyncio.run(main())
