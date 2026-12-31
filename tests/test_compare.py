@@ -1,4 +1,3 @@
-import re
 from pathlib import Path
 from typing import get_args
 
@@ -20,7 +19,6 @@ from ruts_mcp.compare import (
     auto_window,
     compare_texts,
     keyness,
-    smaller_window,
 )
 from ruts_mcp.corpus import sentence_words, text_words
 from tests.conftest import CAT, PUSHKIN
@@ -252,7 +250,7 @@ def test_compare_texts_min_window(chekhov):
 def test_compare_texts_auto_window(chekhov):
     """Окно по самому короткому тексту: в нем 228 слов, и он делится на два окна по 114"""
     result = compare_texts([chekhov], [PUSHKIN * 12])
-    assert result["window"] == auto_window(228) == 114
+    assert result["window"] == auto_window({"A": [228], "B": [228]}) == 114
     assert result["n_windows"] == {"a": 2, "b": 2}
 
 
@@ -287,35 +285,72 @@ def test_compare_texts_equal(chekhov):
 
 
 @pytest.mark.parametrize(
-    ("sizes", "size", "window"),
-    [({"A": [600] * 4, "B": [5000]}, 300, 200), ({"A": [1000], "B": [5000]}, 500, 100)],
+    ("a", "b", "window"),
+    [
+        ([950], [950], 105),
+        ([1000], [1000], 100),
+        ([4000], [4000], 400),
+        ([9500], [9500], 950),
+        ([20_000], [20_000], 1000),
+        ([600] * 4, [5000], 200),
+        ([1500] * 10, [1500] * 10, 750),
+        ([300], [5000], 100),
+        ([600, 0, *[1000] * 20], [1000] * 20, 300),
+    ],
 )
-def test_smaller_window(sizes, size, window):
-    """Окна по 10 в каждом корпусе, остатки текстов не складываются; наименьшее окно - 100 слов"""
-    assert smaller_window(sizes, size) == window
+def test_auto_window(a, b, window):
+    """Окно по умолчанию - 10 окон; остатки текстов не складываются, а если слов мало - не теряются"""
+    assert auto_window({"A": a, "B": b}) == auto_window({"A": b, "B": a}) == window
 
 
-def advised(result):
-    return [int(size) for item in result["warnings"] for size in re.findall(r"window=(\d+)", item)]
+@pytest.fixture
+def comparison(chekhov, monkeypatch):
+    """Сравнение без признаков: таблица с одним различием и заданным p_holm"""
+
+    def compare(a, b, p_holm=1.0, **kwargs):
+        row = dict.fromkeys(COMPARISON_FIELDS.values(), 1.0) | {"p_holm": p_holm}
+        counts = {"n_texts_A": len(a), "n_texts_B": len(b)}
+        table = pd.DataFrame(row | counts, index=["feature"])
+        monkeypatch.setattr(ruts.corpus, "compare_corpora", lambda *args, **kwargs: table)
+        return compare_texts([chekhov * n for n in a], [chekhov * n for n in b], **kwargs)
+
+    return compare
 
 
 @pytest.mark.parametrize("p_holm", [0.01, 1.0])
-def test_compare_texts_second_call(chekhov, monkeypatch, p_holm):
-    """Мало окон - ответ называет окно, и второй вызов с ним советов уже не дает; значимость на них не влияет"""
-    row = dict.fromkeys(COMPARISON_FIELDS.values(), 1.0) | {"p_holm": p_holm}
-    table = pd.DataFrame(row | {"n_texts_A": 1, "n_texts_B": 1}, index=["feature"])
-    monkeypatch.setattr(ruts.corpus, "compare_corpora", lambda *args, **kwargs: table)
-    a, b = [chekhov * 8], [chekhov * 50]
-    first = compare_texts(a, b)
-    assert first["n_windows"]["a"] < 10 < first["n_windows"]["b"]
-    (window,) = advised(first)
-    second = compare_texts(a, b, window=window)
-    assert second["n_windows"]["a"] == 10
-    assert not advised(second)
-    few = compare_texts([chekhov * 16], [chekhov * 16], window=500)
-    assert 5 <= few["n_windows"]["a"] < 10
-    assert advised(few)
-    assert not advised(compare_texts([chekhov], [chekhov]))
+def test_compare_texts_few_windows_given(comparison, p_holm):
+    """Со своим окном, которого мало для критерия, ответ называет окно по умолчанию; значимость на это не влияет"""
+    default = comparison([8], [8], p_holm)
+    assert default["n_windows"] == {"a": 10, "b": 10}
+    assert not any("Для критерия мало окон" in item for item in default["warnings"])
+    given = comparison([8], [8], p_holm, window=300)
+    assert 5 <= given["n_windows"]["a"] < 10
+    assert any("Для критерия мало окон" in item for item in given["warnings"])
+    window = default["window"]
+    assert any(f"окно по умолчанию, {window} слов" in item for item in given["warnings"])
+    enough = comparison([16], [16], p_holm, window=300)
+    assert not any("Для критерия мало окон" in item for item in enough["warnings"])
+    for a, b, window in ((1, 1, 100), (1, 1, None), (2, 16, 200)):
+        short = comparison([a], [b], p_holm, window=window)
+        assert not any("Для критерия мало окон" in item for item in short["warnings"])
+    longer = comparison([8], [50], p_holm, window=300)
+    assert any("Для критерия мало окон" in item for item in longer["warnings"])
+
+
+def test_compare_texts_lengths(comparison):
+    """О тексте вдвое длиннее другого ответ предупреждает, только если есть значимые различия"""
+    for a, b, passage in (
+        (8, 16, "возьмите отрывок текста B"),
+        (16, 8, "возьмите отрывок текста A"),
+    ):
+        (warning,) = [w for w in comparison([a], [b], 0.01)["warnings"] if "намного длиннее" in w]
+        assert warning.endswith(passage)
+        assert not any("намного длиннее" in w for w in comparison([a], [b], 1.0)["warnings"])
+    # Окон 2 и 4, а слов больше в полтора раза
+    given = comparison([10], [15], 0.01, window=900)
+    assert given["n_windows"] == {"a": 2, "b": 4}
+    for result in (given, comparison([8], [8, 8], 0.01)):
+        assert not any("намного длиннее" in w for w in result["warnings"])
 
 
 def test_compare_texts_paths(tmp_path, chekhov):

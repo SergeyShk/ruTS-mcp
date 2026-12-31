@@ -3278,7 +3278,7 @@ viz = [
 
 [[package]]
 name = "ruts-mcp"
-version = "0.4.0.dev5"
+version = "0.4.0.dev6"
 source = { editable = "." }
 dependencies = [
     { name = "caio" },
