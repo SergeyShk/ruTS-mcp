@@ -143,7 +143,8 @@ def analyze_text(
         for stats in result.values():
             for item in stats.values():
                 item.pop("description", None)
-    return result | {"warnings": warnings}
+    # О длине предложений предупреждают несколько групп
+    return result | {"warnings": list(dict.fromkeys(warnings))}
 
 
 def texts_table(
@@ -171,7 +172,7 @@ def texts_table(
 
     Исключения:
         ToolError: Если path - не ссылка на набор, статистика задана неверно или ее нет
-            в группе ни у одного текста
+            в группе
     """
     if text or path is None or not path.startswith(DATASET_SCHEME):
         raise ToolError(

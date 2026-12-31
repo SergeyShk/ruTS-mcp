@@ -226,6 +226,13 @@ def test_per_text_other_warnings(texts_by_grade, name, shown):
     assert bool(warnings) is bool(shown), warnings
 
 
+def test_repeated_warning():
+    """О потерянных знаках предупреждают несколько групп, а в ответе это одно предупреждение"""
+    groups = ("readability", "syntax", "unadapted_readability")
+    warnings = analyze_text("кот пес " * 101, groups=groups)["warnings"]
+    assert sum(item.startswith("В предложении в среднем больше 100") for item in warnings) == 1
+
+
 def test_per_text_no_norms(texts_by_grade):
     """Статистика, которой нет ни у одного текста по известной причине, - None с предупреждением"""
     name = "readability.level_mtld"

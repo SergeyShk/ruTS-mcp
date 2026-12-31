@@ -10,7 +10,7 @@ analyze_text(text="", path=null, groups=["basic", "readability"], distributions=
 
 - текст без слов для групп `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` и `syntax`; группы `readability`, `lexical`, `verse` и `unadapted_readability` у такого текста пусты, и предупреждение говорит почему;
 - пустой `groups` без `per_text`;
-- `per_text` без ссылки на набор данных в `path`, статистика `per_text`, которая не «группа.ключ» или которой нет ни у одного текста (распределениям группы `basic` нужен `distributions=true`).
+- `per_text` без ссылки на набор данных в `path`, статистика `per_text`, которая не «группа.ключ» или которой нет в группе (распределениям группы `basic` нужен `distributions=true`).
 
 === "Вызов"
 
