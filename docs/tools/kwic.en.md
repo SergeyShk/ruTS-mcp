@@ -54,5 +54,5 @@ Errors - [those common to the tools](index.md#errors) and a keyword without word
 | Field | Type | Description |
 | :---- | :--- | :---------- |
 | `n_matches` | `integer` | Number of occurrences |
-| `matches` | `array[object]` | Lines in the order of the text: the left context `left`, the occurrence `keyword` as written in the text and the right context `right`; a line of a dataset text also has the link `path` and the title `title` of that text |
+| `matches` | `array[object]` | Lines in the order of the text: the left context `left`, the occurrence `keyword` as written in the text and the right context `right`; a line of a link-query with several texts also has the link `path` and the title `title` of that text |
 | `warnings` | `array[string]` | The text is not in Russian, not all occurrences are shown, there are no occurrences of a word form |

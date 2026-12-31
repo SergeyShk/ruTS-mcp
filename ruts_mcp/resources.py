@@ -172,14 +172,12 @@ def data_status() -> str:
 
     Вывод:
         str: Текст Markdown с каталогом данных, состоянием словарей
-            и командой, которая их скачивает, если они не скачаны
+            и командой, которая их скачивает, если они не скачаны или повреждены
     """
     load_ruts()
     dictionary = freq_dict()
     if dictionary.filepath:
-        dictionary_state = (
-            "поврежден, скачайте заново с --force" if freq_dict_damaged(dictionary) else "скачан"
-        )
+        dictionary_state = "поврежден" if freq_dict_damaged(dictionary) else "скачан"
     else:
         dictionary_state = "не скачан"
     stresses = stress_dict().filepath is not None
@@ -190,11 +188,14 @@ def data_status() -> str:
         f"| {STRESS_DICT_TITLE} | verse, visualize (rhythm) | "
         f"{'скачан' if stresses else 'не скачан'} |",
     ]
-    downloaded = dictionary.filepath is not None and stresses
+    hint = ""
+    if dictionary_state == "поврежден":
+        hint = f"{download_hint('словари заново', '--force')}. "
+    elif dictionary_state == "не скачан" or not stresses:
+        hint = f"{download_hint('словари')}. "
     return (
         "# Данные ruTS-mcp\n\n"
         f"Каталог данных: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + ("\n\n" if downloaded else f"\n\n{download_hint('словари')}. ")
-        + "Наборы данных find_texts - в ресурсе ruts://datasets.\n"
+        + f"\n\n{hint}Наборы данных find_texts - в ресурсе ruts://datasets.\n"
     )

@@ -18,7 +18,11 @@ from ruts_mcp.server import INSTRUCTIONS, mcp
 from ruts_mcp.tools import analyze_text
 
 TEXT = "Мама мыла раму. Папа читал газету."
-TEXT_ARGUMENT = "Текст на русском языке; не задан - текст из предыдущих сообщений разговора"
+SOURCE_ARGUMENT = (
+    "абсолютный путь к файлу или ссылка ruts://datasets/...; не задан - текст из предыдущих "
+    "сообщений разговора"
+)
+TEXT_ARGUMENT = f"Текст на русском языке, {SOURCE_ARGUMENT}"
 
 pytestmark = pytest.mark.anyio
 
@@ -125,8 +129,8 @@ async def test_prompts():
         "verse_review": [("text", TEXT_ARGUMENT)],
         "seo_review": [("text", TEXT_ARGUMENT)],
         "compare_review": [
-            ("text_a", "Первый текст (A); не задан - текст из предыдущих сообщений разговора"),
-            ("text_b", "Второй текст (B); не задан - текст из предыдущих сообщений разговора"),
+            ("text_a", f"Первый текст (A), {SOURCE_ARGUMENT}"),
+            ("text_b", f"Второй текст (B), {SOURCE_ARGUMENT}"),
         ],
     }
     assert not any(argument.required for item in prompts.values() for argument in item.arguments)
