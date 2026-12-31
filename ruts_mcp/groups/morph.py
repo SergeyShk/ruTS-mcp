@@ -1,7 +1,6 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, clean, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, clean, reason_warnings, stat
 
 # Формы, среди которых считаются доли форм глагола (MORPHOLOGY_MARKERS_BASE ruTS)
 MARKER_BASES = {
@@ -63,16 +62,12 @@ def morph_group(analysis: Analysis) -> GroupResult:
             "description": f"{feature['name']}: число слов с каждым значением и их доля "
             "от всех слов",
         }
-    by_base: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, share in ms.get_markers().items():
-        description = MORPHOLOGY_MARKERS_DESC[name]
-        result[name] = stat(share, f"{description}, доля от 0 до 1")
-        by_base[MARKER_BASES[MORPHOLOGY_MARKERS_BASE[name]]][name] = result[name]
-    warnings = [
-        warning
-        for base, markers in by_base.items()
-        for warning in undefined_warnings(
-            markers, f"в тексте нет {base}, от которых считается доля"
-        )
-    ]
-    return result, warnings
+    markers = {
+        name: stat(share, f"{MORPHOLOGY_MARKERS_DESC[name]}, доля от 0 до 1")
+        for name, share in ms.get_markers().items()
+    }
+    reasons = {
+        name: f"в тексте нет {MARKER_BASES[base]}, от которых считается доля"
+        for name, base in MORPHOLOGY_MARKERS_BASE.items()
+    }
+    return result | markers, reason_warnings(markers, reasons)

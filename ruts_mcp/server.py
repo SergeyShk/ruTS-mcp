@@ -23,6 +23,7 @@ INSTRUCTIONS = """Статистики русских текстов, котор
 - метр, размер, рифма, окончания строк и звукопись стихотворения - analyze_text с группами verse и phon;
 - морфология, лексическое разнообразие, связность, частотность лексики - analyze_text с группами morph, diversity, cohesion, lexical;
 - SEO-метрики текста для сайта (тошнота, водность, заспамленность) - analyze_text с группой style;
+- формулы удобочитаемости других языков для сравнения с другими инструментами - analyze_text с группой unadapted_readability;
 - ключевые слова текста относительно языка или другого текста - keyness;
 - как употребляется слово, цитаты с контекстом - kwic;
 - устойчивые сочетания и сочетаемость слова - collocations; равномерность слова по тексту - dispersion;
@@ -30,7 +31,7 @@ INSTRUCTIONS = """Статистики русских текстов, котор
 - показать распределение картинкой (закон Ципфа, длины предложений, места слов, ритм стиха) - visualize;
 - эталонный текст или корпус (стихи поэта, проза классика, тексты для класса школы) - find_texts, затем его ссылки в path, reference_path, a_paths или b_paths.
 
-Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари - в ruts://data."""
+Текст из файла передавайте через path, а не пересылайте целиком. Шкалы прочтения - в ресурсах ruts://scales/readability и ruts://scales/style, скачаны ли словари - в ruts://data, наборы данных ruTS - в ruts://datasets."""
 READ_ONLY = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
 
 mcp = FastMCP("ruTS-mcp", instructions=INSTRUCTIONS, version=__version__)

@@ -44,6 +44,7 @@ def test_style_group(chekhov):
     [
         ("Мама мыла раму.", ["zipf_naturalness"]),
         ("Ушел, ушел, ушел.", ["zipf_naturalness", "verbal_nouns"]),
+        ("Иван любит Марию.", ["zipf_naturalness", "verbal_nouns"]),
     ],
 )
 def test_style_undefined(text, undefined):

@@ -54,6 +54,20 @@ def test_syntax_undefined():
     )
 
 
+def test_syntax_no_verbs():
+    """Связка - вспомогательный глагол, а доли считаются от глаголов"""
+    _, warnings = syntax_group(Analysis("Она была врачом."))
+    base = "кроме вспомогательных и связок"
+    assert (
+        f"Не определены на этом тексте: verb_valency - в тексте нет финитных глаголов, {base}"
+        in warnings
+    )
+    assert (
+        "Не определены на этом тексте: p_passive, noun_verb_ratio - в тексте нет глаголов, "
+        f"{base}" in warnings
+    )
+
+
 def test_syntax_new_metric(monkeypatch):
     """Статистика новой версии ruTS без пояснения сервера отдается с описанием ruTS"""
     monkeypatch.setitem(SYNTAX_STATS_DESC, "n_ellipses", "Эллипсисов на предложение")

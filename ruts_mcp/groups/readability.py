@@ -1,13 +1,20 @@
-import math
-
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    NormsGenre,
+    StatsWarning,
+    clean,
+    reason_warnings,
+    sentence_warnings,
+    stat,
+)
 
 MIN_SENTS = 30
 # Нормы ступеней сняты с текстов от 100 слов: признаки текста короче, особенно MTLD, с ними не сравнить
 MIN_NORM_WORDS = 100
-# Класс округляется арифметически: от 11.5 - уже вуз, а нормы ступеней ruTS есть только у школы
-SCHOOL_END = 11.5
 NORMS_GENRES = {"fiction": "художественные тексты", "textbook": "учебные тексты"}
+DEFAULT_NORMS_GENRE: NormsGenre = "fiction"
 
 READABILITY_STATS = {
     "consensus_grade": "Сводный класс: медиана формул класса и индекса Флеша, переведенного "
@@ -38,6 +45,9 @@ READABILITY_STATS = {
     "по длине предложений и доле слов от {smog_syllables} слогов",
     "reading_time": "Время чтения в минутах при скорости {speed} слов в минуту",
 }
+FORMULAS = tuple(name for name in READABILITY_STATS if name != "reading_time")
+SENTENCE_LEVELS = ("level_words_per_sent", "level_consensus_grade")
+LEVEL_REASONS = {"level_mtld": "каждое слово текста встречается один раз"}
 
 
 def readability_group(analysis: Analysis) -> GroupResult:
@@ -50,13 +60,9 @@ def readability_group(analysis: Analysis) -> GroupResult:
         Сводный класс идет первым. Прочтение метрики дает ruTS (describe):
         формулы класса - ступень обучения и возраст, индекс Флеша, LIX и RIX -
         полоса своей шкалы; у формул Мацковского и Тулдавы и времени чтения
-        шкалы нет. Затем идут признаки с нормами ступеней ruTS (level_*): длина
-        предложения и слова, доля сложных слов, MTLD и, с классом читателя,
-        сводный класс сравниваются с квартилями текстов жанра norms_genre на
-        ступени класса читателя, а без него - на ступени сводного класса. Нормы есть только у школьных ступеней: у школьной
-        ступени без норм признаков нет, и об этом говорит предупреждение, выше
-        школы - признаков нет без предупреждения. Текст короче
-        30 предложений получает предупреждение: формулы на нем неустойчивы
+        шкалы нет. Затем идут признаки с нормами школьных ступеней (level_*,
+        level_norms_stats). Текст короче 30 предложений получает
+        предупреждение: формулы на нем неустойчивы
 
     Аргументы:
         analysis (Analysis): Текст и настройки
@@ -71,14 +77,7 @@ def readability_group(analysis: Analysis) -> GroupResult:
         '1-3-й класс (6-8 лет)'
     """
     from ruts import ReadabilityStats
-    from ruts.constants import LEVEL_NORMS_DESC
     from ruts.exceptions import SourceError
-    from ruts.readability_stats import (
-        describe_level_norm,
-        grade_to_age,
-        level_features,
-        level_norms,
-    )
 
     try:
         rs = ReadabilityStats(analysis.text, preset=analysis.options.preset)
@@ -94,50 +93,116 @@ def readability_group(analysis: Analysis) -> GroupResult:
         name: stat(values[name], description.format(**params), interpretation=rs.describe(name))
         for name, description in READABILITY_STATS.items()
     }
-    options = analysis.options
-    grade = values["consensus_grade"] if options.reader_grade is None else options.reader_grade
-    stage = grade_to_age(grade)
-    genre = NORMS_GENRES[options.norms_genre]
-    norms = level_norms(grade, genre=options.norms_genre)
-    reader = "класса читателя" if options.reader_grade else "сводного класса текста"
-    warnings = []
-    if norms is None and grade < SCHOOL_END:
-        warnings.append(
-            f"Норм ступени {stage} для жанра {options.norms_genre} ({genre}) в ruTS нет: "
-            "признаки level_* не посчитаны"
-        )
-    elif norms is not None:
-        for name, value in level_features(analysis.text).items():
-            # Без класса читателя нормы выбраны по сводному классу самого текста
-            if name == "consensus_grade" and options.reader_grade is None:
-                continue
-            low, high = norms[name]
-            description = (
-                f"{LEVEL_NORMS_DESC[name]} по нормам ступени {reader} ({stage}, {genre}): "
-                f"квартили - {low}-{high}"
-            )
-            interpretation = (
-                describe_level_norm(name, value, grade, genre=options.norms_genre)
-                if math.isfinite(value)
-                else None
-            )
-            stats[f"level_{name}"] = stat(value, description, interpretation=interpretation)
-        if analysis.basic.n_words < MIN_NORM_WORDS:
-            warnings.append(
-                f"Слов в тексте: {analysis.basic.n_words}, меньше {MIN_NORM_WORDS}. Нормы "
-                f"ступеней сняты с текстов от {MIN_NORM_WORDS} слов: признаки level_*, особенно "
-                "MTLD, с ними сравнивать не стоит"
-            )
-        if options.norms_genre == "textbook" and options.reader_grade is None:
-            warnings.append(
-                "Учебные тексты сводный класс завышает, и нормы textbook могут быть взяты для ступени "
-                "выше, чем у текста: задайте reader_grade - класс, для которого написан текст"
-            )
+    level_stats, warnings = level_norms_stats(
+        analysis, values["consensus_grade"], n_words=rs.bs.n_words
+    )
+    warnings += sentence_warnings(rs.bs.n_words / rs.bs.n_sents, (*FORMULAS, *SENTENCE_LEVELS))
     if rs.bs.n_sents < MIN_SENTS:
         warnings.append(
-            f"Предложений в тексте: {rs.bs.n_sents}, меньше {MIN_SENTS}. Формулы "
-            "удобочитаемости опираются на среднюю длину предложения, исходный SMOG - "
-            "на выборку из 30 предложений: на коротком тексте значения неустойчивы, "
-            "включая сводный класс, это грубая оценка"
+            StatsWarning(
+                f"Предложений в тексте: {rs.bs.n_sents}, меньше {MIN_SENTS}. Формулы "
+                "удобочитаемости опираются на среднюю длину предложения, исходный SMOG - "
+                "на выборку из 30 предложений: на коротком тексте значения неустойчивы, "
+                "включая сводный класс, это грубая оценка",
+                (*FORMULAS, "level_consensus_grade"),
+            )
         )
-    return stats, warnings
+    return stats | level_stats, warnings
+
+
+def level_norms_stats(analysis: Analysis, consensus_grade: float, *, n_words: int) -> GroupResult:
+    """
+    Признаки текста с прочтением по нормам школьной ступени
+
+    Описание:
+        Признаки level_features из ruTS - длина предложения и слова, доля слов
+        от пяти слогов, MTLD и, с классом читателя, сводный класс - против
+        квартилей текстов жанра norms_genre на ступени класса читателя, а без
+        него - на ступени сводного класса, с предупреждением, что она может быть
+        другой. Без жанра нормы берутся для fiction, тоже с предупреждением. У
+        ступени без норм признаков нет, есть предупреждение
+
+    Аргументы:
+        analysis (Analysis): Текст и настройки
+        consensus_grade (float): Сводный класс текста
+        n_words (int): Слова текста без чисел
+
+    Вывод:
+        tuple[dict[str, Any], list[str]]: level_ и имя признака ruTS - его значение,
+            прочтение, ступень, жанр, норма (квартили) и описание; предупреждения
+
+    Пример использования:
+        >>> stats, _ = level_norms_stats(Analysis("Мама мыла раму."), 0.0, n_words=3)
+        >>> stats["level_words_per_sent"]["interpretation"], stats["level_words_per_sent"]["stage"]
+        ('ниже нормы ступени', '1-3-й класс (6-8 лет)')
+    """
+    from ruts.constants import LEVEL_NORMS_DESC
+    from ruts.readability_stats import (
+        describe_level_norm,
+        grade_to_age,
+        level_features,
+        level_norms,
+    )
+
+    options = analysis.options
+    genre = options.norms_genre or DEFAULT_NORMS_GENRE
+    grade = consensus_grade if options.reader_grade is None else options.reader_grade
+    stage = grade_to_age(grade)
+    norms = level_norms(grade, genre=genre)
+    names = [f"level_{name}" for name in LEVEL_NORMS_DESC]
+    warnings: list[str] = []
+    if norms is None:
+        warnings.append(
+            StatsWarning(
+                f"Норм ступени {stage} для жанра {genre} ({NORMS_GENRES[genre]}) в ruTS нет: "
+                "признаки level_* не посчитаны",
+                names,
+            )
+        )
+    if options.reader_grade is None:
+        warnings.append(
+            StatsWarning(
+                "Ступень норм взята по сводному классу, а он учебные тексты завышает "
+                "и тексты старших классов занижает: у читателей ступень может быть другой. "
+                "Задайте reader_grade - класс, для которого написан текст",
+                names,
+            )
+        )
+    # Выше 11-го класса норм нет ни у одного жанра
+    if options.norms_genre is None and any(
+        level_norms(grade, genre=item) for item in NORMS_GENRES
+    ):
+        warnings.append(
+            StatsWarning(
+                f"norms_genre не задан, и нормы взяты для жанра {genre} ({NORMS_GENRES[genre]}): "
+                "для учебного текста задайте textbook",
+                names,
+            )
+        )
+    if norms is None:
+        return {}, warnings
+    stats = {}
+    for name, value in level_features(analysis.text).items():
+        # Без класса читателя ступень взята по самому сводному классу
+        if name == "consensus_grade" and options.reader_grade is None:
+            continue
+        value, (low, high) = clean(value), norms[name]
+        stats[f"level_{name}"] = stat(
+            value,
+            f"{LEVEL_NORMS_DESC[name]} против norm - квартилей текстов школьной ступени stage "
+            "жанра genre; числа словами не считаются",
+            interpretation=None
+            if value is None
+            else describe_level_norm(name, value, grade, genre=genre),
+            details={"stage": stage, "genre": genre, "norm": [low, high]},
+        )
+    if n_words < MIN_NORM_WORDS:
+        warnings.append(
+            StatsWarning(
+                f"Слов в тексте: {n_words}, меньше {MIN_NORM_WORDS}. Нормы ступеней сняты "
+                f"с текстов от {MIN_NORM_WORDS} слов: признаки level_*, особенно MTLD, с ними "
+                "сравнивать не стоит",
+                stats,
+            )
+        )
+    return stats, warnings + reason_warnings(stats, LEVEL_REASONS)

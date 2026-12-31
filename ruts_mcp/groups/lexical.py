@@ -1,7 +1,13 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    StatsWarning,
+    reason_warnings,
+    stat,
+)
 from ..data import (
     FREQ_DICT_TITLE,
     damaged_warning,
@@ -53,7 +59,6 @@ LEXICAL_REASONS = {
     "mean_ipm_content": CONTENT_NOT_FOUND_REASON,
     "mean_log_ipm_content": CONTENT_NOT_FOUND_REASON,
 }
-OTHER_REASON = "значение не определено на таком тексте"
 
 
 def lexical_group(analysis: Analysis) -> GroupResult:
@@ -109,18 +114,10 @@ def lexical_group(analysis: Analysis) -> GroupResult:
             missing.append(name)
         description = ": ".join(filter(None, (title, LEXICAL_NOTES.get(name, ""))))
         stats[name] = stat(value, description)
-    warnings = []
+    warnings: list[str] = []
     if missing:
-        consequence = f"метрики {', '.join(missing)} не посчитаны"
-        warnings.append(
-            damaged_warning(FREQ_DICT_TITLE, consequence)
-            if damaged
-            else missing_warning(FREQ_DICT_TITLE, consequence)
-        )
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        if name not in missing:
-            by_reason[LEXICAL_REASONS.get(name, OTHER_REASON)][name] = item
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+        message = damaged_warning if damaged else missing_warning
+        template = message(FREQ_DICT_TITLE, "метрики {names} не посчитаны")
+        warnings.append(StatsWarning(template, missing))
+    computed = {name: item for name, item in stats.items() if name not in missing}
+    return stats, warnings + reason_warnings(computed, LEXICAL_REASONS)

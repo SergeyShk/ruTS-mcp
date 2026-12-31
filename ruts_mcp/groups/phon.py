@@ -1,7 +1,9 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, StatsWarning, reason_warnings, stat
+
+MIN_WORDS = 100
+REPETITION_INDICES = ("alliteration", "assonance")
 
 # Пояснения к описаниям ruTS там, где по названию метрику не прочитать
 PHON_NOTES = {
@@ -13,21 +15,24 @@ PHON_NOTES = {
     "cv_entropy": "чем выше, тем разнообразнее фонетическая форма слов",
     "hardness": "глухие шумные согласные на гласные и сонорные; чем выше, тем жестче звучание",
     "alliteration": "окна из {window} слов с повтором согласной относительно случайного "
-    "порядка слов: около 1 - как при случайном порядке, заметно больше 1 - аллитерация",
-    "assonance": "то же для гласных: около 1 - как при случайном порядке, заметно больше 1 - "
-    "ассонанс",
+    "порядка тех же слов: заметно больше 1 - повторы собраны местами; текст, который повторяет "
+    "звук весь, дает около 1 и меньше",
+    "assonance": "то же для гласных",
     "p_junction_hiatus": "стык - два слова одного предложения подряд, без знака и переноса "
     "строки между ними; зияние - гласная в конце первого слова и в начале второго, кроме "
     "е, ё, ю, я; от 0 до 1",
     "p_junction_clusters": "согласные конца первого слова и начала второго («текст стал»); "
     "от 0 до 1",
 }
-JUNCTION_REASON = "в тексте нет двух слов одного предложения подряд без знака и переноса строки"
-PHON_REASONS = {"p_junction_hiatus": JUNCTION_REASON, "p_junction_clusters": JUNCTION_REASON}
-OTHER_REASON = (
-    "текст короче окна аллитерации, ни один звук не встречается в двух словах текста "
-    "или в тексте нет звуков, от которых считается метрика"
-)
+JUNCTION_REASON = "в тексте нет двух слов со звуками подряд без знака и переноса строки"
+REPETITION_REASON = "текст короче окна, или ни один такой звук не встречается в двух его словах"
+PHON_REASONS = {
+    "p_junction_hiatus": JUNCTION_REASON,
+    "p_junction_clusters": JUNCTION_REASON,
+    "alliteration": REPETITION_REASON,
+    "assonance": REPETITION_REASON,
+}
+NO_SOUNDS_REASON = "в тексте нет звуков, по которым считается метрика; у чисел их нет"
 
 
 def phon_group(analysis: Analysis) -> GroupResult:
@@ -39,7 +44,9 @@ def phon_group(analysis: Analysis) -> GroupResult:
         описание ruTS дополнено пояснением, если по названию метрику не прочитать.
         Метрики, не определенные на тексте (текст короче окна аллитерации, ни
         один звук не встречается в двух словах текста, нет гласных, нет стыков
-        слов), отдаются как None и перечисляются в предупреждении с причиной
+        слов), отдаются как None и перечисляются в предупреждениях по причинам.
+        Текст короче 100 слов получает предупреждение об индексах аллитерации
+        и ассонанса
 
     Аргументы:
         analysis (Analysis): Текст и настройки
@@ -62,15 +69,16 @@ def phon_group(analysis: Analysis) -> GroupResult:
     ps = PhonStats(analysis.text)
     stats: dict[str, Any] = {}
     for name, value in ps.get_stats().items():
-        note = PHON_NOTES.get(name)
-        description = PHON_STATS_DESC[name]
-        if note:
-            description = f"{description}: {note.format(window=ps.window_len)}"
-        stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        by_reason[PHON_REASONS.get(name, OTHER_REASON)][name] = item
+        note = PHON_NOTES.get(name, "").format(window=ps.window_len)
+        stats[name] = stat(value, ": ".join(filter(None, (PHON_STATS_DESC[name], note))))
     warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+    indices = [name for name in REPETITION_INDICES if stats[name]["value"] is not None]
+    if indices and len(ps.words) < MIN_WORDS:
+        warnings.append(
+            StatsWarning(
+                f"Слов в тексте: {len(ps.words)}, меньше {MIN_WORDS}. Индексы аллитерации "
+                "и ассонанса на коротком тексте случайны: повторы звуков ищите в самих строках",
+                indices,
+            )
+        )
+    return stats, warnings + reason_warnings(stats, PHON_REASONS, NO_SOUNDS_REASON)

@@ -1,10 +1,12 @@
 from collections import Counter
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, StatsWarning, reason_warnings, stat
 
 MIN_WORDS = 200
 MAX_WORDS = 1000
 TOP_FOUND = 20
+# У первых трех есть нормы сервисов
+SEO_METRICS = ("classic_nausea", "academic_nausea", "water", "spam", "zipf_naturalness")
 
 # Пояснения к описаниям ruTS: что считает метрика
 STYLE_NOTES = {
@@ -29,7 +31,7 @@ FOUND_NOTE = (
 )
 STYLE_REASONS = {
     "zipf_naturalness": "все слова текста встречаются по одному разу или в нем одно и то же слово",
-    "verbal_nouns": "в тексте нет существительных",
+    "verbal_nouns": "в тексте нет нарицательных существительных",
 }
 
 
@@ -94,21 +96,25 @@ def style_group(analysis: Analysis) -> GroupResult:
             details = {"count": len(found[name]), "found": dict(counts.most_common(TOP_FOUND))}
         description = ": ".join(filter(None, (STYLE_STATS_DESC[name], note)))
         stats[name] = stat(value, description, interpretation=ss.describe(name), details=details)
-    warnings = []
+    warnings: list[str] = []
     if n_words < MIN_WORDS:
         warnings.append(
-            f"Слов в тексте: {n_words}, меньше {MIN_WORDS}. Нормы сервисов рассчитаны "
-            "на тексты сайтов в несколько сотен слов: на коротком тексте тошнота, "
-            "заспамленность и естественность по Ципфу неинформативны, прочтение тошноты "
-            "и водности по нормам - грубая оценка"
+            StatsWarning(
+                f"Слов в тексте: {n_words}, меньше {MIN_WORDS}. Нормы сервисов рассчитаны "
+                "на тексты сайтов в несколько сотен слов: на коротком тексте тошнота, "
+                "заспамленность и естественность по Ципфу неинформативны, прочтение тошноты "
+                "и водности по нормам - грубая оценка",
+                SEO_METRICS,
+            )
         )
     elif n_words > MAX_WORDS:
         warnings.append(
-            f"Слов в тексте: {n_words}, больше {MAX_WORDS}. Классическая тошнота "
-            "растет с длиной текста, а нормы сервисов рассчитаны на тексты "
-            "сайтов в несколько сотен слов: выход за норму на длинном тексте ожидаем, "
-            "прочтение по нормам - грубая оценка"
+            StatsWarning(
+                f"Слов в тексте: {n_words}, больше {MAX_WORDS}. Классическая тошнота "
+                "растет с длиной текста, а нормы сервисов рассчитаны на тексты "
+                "сайтов в несколько сотен слов: выход за норму на длинном тексте ожидаем, "
+                "прочтение по нормам - грубая оценка",
+                SEO_METRICS[:3],
+            )
         )
-    for name, reason in STYLE_REASONS.items():
-        warnings += undefined_warnings({name: stats[name]}, reason)
-    return stats, warnings
+    return stats, warnings + reason_warnings(stats, STYLE_REASONS)

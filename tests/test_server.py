@@ -44,6 +44,8 @@ async def test_tools():
         "find_texts": "Тексты наборов данных",
     }
     for tool in tools.values():
+        # Claude Code обрезает более длинное описание инструмента, загруженного сразу
+        assert len(tool.description) <= 4096
         assert tool.annotations.read_only_hint
         assert tool.annotations.idempotent_hint
         assert not tool.annotations.open_world_hint
@@ -146,7 +148,7 @@ async def test_call_kwic():
         ({"text": ""}, "Текст не задан: передайте текст или путь к файлу"),
         ({}, "Текст не задан: передайте текст или путь к файлу"),
         ({"text": "..."}, "В источнике данных отсутствуют слова"),
-        ({"text": TEXT, "groups": []}, "at least 1 item"),
+        ({"text": TEXT, "groups": []}, "Группы статистик не заданы; группы: basic, "),
         (
             {"text": TEXT, "groups": ["unknown"]},
             "Input should be 'basic', 'readability', 'diversity', 'morph', 'phon', "

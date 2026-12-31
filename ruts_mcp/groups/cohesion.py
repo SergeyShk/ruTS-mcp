@@ -1,7 +1,4 @@
-from collections import defaultdict
-from typing import Any
-
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import OTHER_REASON, Analysis, GroupResult, reason_warnings, stat
 
 # Определения из таблицы атрибутов документации ruTS там, где короткого описания мало
 COHESION_NOTES = {
@@ -27,6 +24,8 @@ COHESION_NOTES = {
     "повторенных в следующем абзаце",
     "content_overlap_para": "доля знаменательных слов абзаца ({paragraph}), повторенных "
     "в следующем абзаце",
+    "p_given": "доля знаменательных слов, лемма которых уже встречалась в тексте; растет "
+    "с длиной текста",
     "tense_repetition": "доля пар соседних предложений с одинаковым преобладающим временем",
     "aspect_repetition": "доля пар соседних предложений с одинаковым преобладающим видом",
     "temporal_cohesion": "среднее повтора времени и вида",
@@ -69,7 +68,6 @@ COHESION_REASONS = {
     "aspect_repetition": TEMPORAL_REASON,
     "temporal_cohesion": TEMPORAL_REASON,
 }
-OTHER_REASON = "значение не определено на таком тексте"
 
 
 def cohesion_group(analysis: Analysis) -> GroupResult:
@@ -116,27 +114,23 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
         elif name in CONNECTOR_NOTES:
             description = f"{description}: {CONNECTOR_NOTES[name]}"
         stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
+    reasons = {}
+    for name in stats:
         kind = OVERLAP_ITEMS.get(name.split("_")[0])
         if name.endswith("_2_sent"):
-            reason = (
+            reasons[name] = (
                 FEW_SENTS_REASON
                 if cs.n_sents < 3
                 else f"в предложениях текста, кроме двух последних, нет {kind}"
             )
         elif name.endswith("_para"):
-            reason = (
+            reasons[name] = (
                 ONE_PARAGRAPH_REASON.format(paragraph=paragraph)
                 if cs.n_paragraphs < 2
                 else f"в абзацах текста, кроме последнего, нет {kind}"
             )
         elif "_overlap_" in name:
-            reason = OVERLAP_REASON
+            reasons[name] = OVERLAP_REASON
         else:
-            reason = COHESION_REASONS.get(name, OTHER_REASON)
-        by_reason[reason][name] = item
-    warnings = [
-        w for reason, items in by_reason.items() for w in undefined_warnings(items, reason)
-    ]
-    return stats, warnings
+            reasons[name] = COHESION_REASONS.get(name, OTHER_REASON)
+    return stats, reason_warnings(stats, reasons)

@@ -1,8 +1,16 @@
+import pytest
 from ruts import PhonStats
 from ruts.constants import PHON_STATS_DESC
 
 from ruts_mcp.analysis import Analysis, clean
-from ruts_mcp.groups.phon import JUNCTION_REASON, PHON_NOTES, PHON_REASONS, phon_group
+from ruts_mcp.groups.phon import (
+    JUNCTION_REASON,
+    NO_SOUNDS_REASON,
+    PHON_NOTES,
+    PHON_REASONS,
+    REPETITION_REASON,
+    phon_group,
+)
 
 
 def test_phon_group(chekhov):
@@ -23,32 +31,36 @@ def test_phon_group(chekhov):
     assert warnings == []
 
 
-def test_phon_undefined():
-    """Текст короче окна аллитерации не дает индексов повторов"""
-    stats, warnings = phon_group(Analysis("Мама мыла"))
-    assert stats["alliteration"]["value"] is None
-    assert stats["assonance"]["value"] is None
-    (warning,) = warnings
-    assert warning.startswith("Не определены на этом тексте: alliteration, assonance - текст ")
+@pytest.mark.parametrize(
+    ("text", "reasons"),
+    [
+        ("Мама мыла", [REPETITION_REASON]),
+        ("Сад лес дом мир.", [REPETITION_REASON]),
+        ("Сад, лес, дом.\nЛад", [JUNCTION_REASON]),
+        ("Глава 12", [JUNCTION_REASON, REPETITION_REASON]),
+        ("123 456 789", [NO_SOUNDS_REASON, JUNCTION_REASON, REPETITION_REASON]),
+    ],
+    ids=["short", "no-repetition", "no-junctions", "word-number", "numbers"],
+)
+def test_phon_undefined(text, reasons):
+    """Неопределенные метрики отдаются с причиной: короткий текст, нет повторов, стыков, звуков"""
+    stats, warnings = phon_group(Analysis(text))
+    warnings = [warning for warning in warnings if warning.startswith("Не определены")]
+    assert [warning.split(" - ", 1)[1] for warning in warnings] == reasons
+    undefined = {name for name, item in stats.items() if item["value"] is None}
+    assert undefined == {name for warning in warnings for name in warning.names}
 
 
-def test_phon_no_repeated_sound():
-    """Индекс не определен, если ни один звук не встречается в двух словах текста"""
-    stats, warnings = phon_group(Analysis("Сад лес дом мир."))
-    assert stats["assonance"]["value"] is None
-    (warning,) = warnings
-    assert "ни один звук не встречается в двух словах текста" in warning
-    # гласная «а» повторяется в словах вне одного окна: индекс 0, а не None
-    stats, warnings = phon_group(Analysis("Сад лес дом мир ад."))
+def test_phon_repetition_outside_window():
+    """Гласная «а» повторяется в словах вне одного окна: индекс 0, а не None"""
+    stats, _ = phon_group(Analysis("Сад лес дом мир ад."))
     assert stats["assonance"]["value"] == 0.0
-    assert warnings == []
 
 
-def test_phon_no_junctions():
-    """Доли стыков не определены, если между всеми соседними словами знак или перенос строки"""
-    stats, warnings = phon_group(Analysis("Сад, лес, дом.\nМир"))
-    assert stats["p_junction_hiatus"]["value"] is None
-    assert stats["p_junction_clusters"]["value"] is None
-    assert warnings[-1] == (
-        f"Не определены на этом тексте: p_junction_hiatus, p_junction_clusters - {JUNCTION_REASON}"
-    )
+@pytest.mark.parametrize(("n_words", "expected"), [(99, 1), (100, 0)])
+def test_phon_short_text(n_words, expected):
+    """Индексы аллитерации и ассонанса не читаются на тексте короче 100 слов"""
+    text = " ".join(["кот спит в доме на окне"] * 17)
+    _, warnings = phon_group(Analysis(" ".join(text.split()[:n_words])))
+    assert len(warnings) == expected
+    assert all(warning.names == ("alliteration", "assonance") for warning in warnings)

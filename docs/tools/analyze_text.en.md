@@ -1,12 +1,16 @@
 # Text statistics
 
 ``` {.python .signature}
-analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", reader_grade=null, norms_genre="fiction", blank_lines=false, descriptions=true, per_text=[])
+analyze_text(text="", path=null, groups=["basic", "readability"], distributions=false, readability_preset="plainrussian", reader_grade=null, norms_genre=null, blank_lines=false, descriptions=true, per_text=[])
 ```
 
 Measures a text with the statistics of ruTS by groups: only the requested groups are computed, and each one becomes a key of the response. A statistic comes with its value, share or reading by a scale, if there is one, and with a description of what it computes. The `warnings` key tells when the values are unstable or meaningless for this text. Descriptions known from a previous call need not be requested again: `descriptions=false` gives a shorter response. For a [query link](find_texts.md) the groups are computed over all its texts together, and `per_text` gives the chosen statistics for every text as a table with a summary over the corpus.
 
-Errors - [those common to the tools](index.md#errors) and a text without words.
+Errors - [those common to the tools](index.md#errors) and:
+
+- a text without words for the `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` and `syntax` groups; the `readability`, `lexical`, `verse` and `unadapted_readability` groups of such a text are empty, and a warning says why;
+- an empty `groups` without `per_text`;
+- `per_text` without a link to a dataset in `path`, a statistic of `per_text` that is not «group.key» or that no text has (the distributions of the `basic` group need `distributions=true`).
 
 === "Call"
 
@@ -93,8 +97,8 @@ Errors - [those common to the tools](index.md#errors) and a text without words.
 | `groups` | `array[string]` | `["basic", "readability"]` | [Groups](#groups) of statistics; each is a key of the response |
 | `distributions` | `boolean` | `false` | Add the distributions of words by letters and syllables and of punctuation marks by type (the `basic` group) |
 | `readability_preset` | `string` | `"plainrussian"` | Coefficients of the Flesch-Kincaid test (with `academic` also of the Flesch index), on which the consensus grade depends as well: `plainrussian` is calibrated by school grades and fits any text; `fiction` - Oborneva's coefficients from fiction, gives a grade several years higher; `academic` - the coefficients of Solovyev, Ivanov and Solnyshkina from textbooks for grades 5-11 |
-| `reader_grade` | `integer` | `null` | Reader's grade, from 1 to 11, for the stage norms (the `level_*` features of the `readability` group); not given - the consensus grade of the text |
-| `norms_genre` | `string` | `"fiction"` | Genre of the stage norms: `fiction` - fiction texts (norms for grades 1-3, 4-6 and 10-11), `textbook` - textbooks (all stages of grades 1-11) |
+| `reader_grade` | `integer` | `null` | Reader's grade, from 1 to 11, for the stage norms (the `level_*` features of the `readability` group); not given - the consensus grade of the text, with a warning |
+| `norms_genre` | `string` | `null` | Genre of the stage norms: `fiction` - fiction texts (norms for grades 1-3, 4-6 and 10-11), `textbook` - textbooks (all stages of grades 1-11); not given - `fiction`, with a warning |
 | `blank_lines` | `boolean` | `false` | A paragraph is the part of the text between blank lines rather than a line (the `cohesion` group) |
 | `descriptions` | `boolean` | `true` | Add descriptions to the statistics |
 | `per_text` | `array[string]` | `[]` | Statistics «group.key» (`verse.meter`, `readability.consensus_grade`), up to 10, for every text of the query link in `path`: the response is a table of texts instead of the groups |
@@ -135,7 +139,9 @@ Sentences, words, syllables, characters, letters, spaces and punctuation marks; 
 `readability` · [ReadabilityStats](https://sergeyshk.github.io/ruTS/en/stats/readability_stats/) · [`ruts://scales/readability`](../resources.md#resources)
 { .metric-meta }
 
-Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by `readability_preset`, the other formulas do not depend on it. The `level_*` features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with `reader_grade`, the consensus grade - are compared with the ruTS norms of a school stage: the quartiles of the texts of the stage of the `reader_grade`, or without it of the consensus grade, in the `norms_genre` (fiction or textbooks); the reading is below, within or above the stage norm. Above grade 11 there are no norms. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.
+Consensus grade and the formulas of Flesch-Kincaid, Flesch, Coleman-Liau, SMOG, ARI, LIX, RIX, Solovyev-Ivanov-Solnyshkina, Matskovsky, Tuldava, Dale-Chall and Gunning, reading time. The grade formulas and the consensus grade read as a school grade and reader age, the Flesch index, LIX and RIX as a band of their own scale; the Matskovsky and Tuldava formulas and the reading time have no scale. The coefficients of the Flesch-Kincaid test and the Flesch index are set by `readability_preset`, the other formulas do not depend on it. Numbers are not counted as words. On a text shorter than 30 sentences the formulas are unstable, and on a text whose punctuation is lost they mean nothing: the response warns about both.
+
+The `level_*` features - words per sentence, letters per word, the share of words of five syllables and more, MTLD and, with `reader_grade`, the consensus grade - are compared with the texts of a school stage in ruTS: `norm` holds their quartiles, `stage` and `genre` name the stage and the genre, and the reading is below, within or above the norm of the stage. The stage is that of `reader_grade`, or without it that of the consensus grade, which is too high for textbooks and too low for the texts of the senior grades: the response warns about it. There are no norms for the fiction of grades 7-9 and above grade 11; they do not fit a text shorter than 100 words.
 
 </div>
 
@@ -168,7 +174,7 @@ Parts of speech and grammatical features by ruMorph in the context of the senten
 `phon` · [PhonStats](https://sergeyshk.github.io/ruTS/en/stats/phon_stats/)
 { .metric-meta }
 
-Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction.
+Shares of vowels, sonorant, voiced and voiceless consonants, heavy consonant clusters, hiatuses inside words and at word junctions, junctions of words with 4 or more consonants in a row, harshness, open syllables, the indices of alliteration and assonance. Computed by letters, without stress, devoicing and reduction. The indices of alliteration and assonance are random on a text shorter than 100 words, and the response warns about it.
 
 </div>
 
@@ -214,7 +220,7 @@ Share of words found in the frequency dictionary of Lyashevskaya and Sharoff, me
 `verse` · [VerseStats](https://sergeyshk.github.io/ruTS/en/stats/verse_stats/) · stress dictionary
 { .metric-meta }
 
-Lines and stanzas, meter and number of feet, deviations from the meter and skipped stresses, share of rhymed lines and rhyme schemes, masculine, feminine and dactylic endings. A stress mark in the text («замо́к») outweighs the dictionary.
+Lines and stanzas, meter and number of feet, deviations from the meter and skipped stresses, share of rhymed lines and rhyme schemes, masculine, feminine and dactylic endings. A line of the text is a line of verse, a blank line separates stanzas; a title and the name of the author count as lines too, so leave them out. A stress mark in the text («замо́к») outweighs the dictionary.
 
 </div>
 
@@ -251,6 +257,17 @@ A key for each requested group and `warnings`. A statistic of a group is an obje
 | `interpretation` | `string` | Reading by a scale or a norm of ruTS, if there is a scale: the grade and age of the reader, the band of the Flesch index, the Text.ru norm |
 | `count` | `integer` | For the officialese markers of the `style` group: the number of occurrences |
 | `found` | `object` | For the officialese markers of the `style` group: the words and phrases found with their frequencies, up to the 20 most frequent |
+| `stage` | `string` | For the `level_*` features: the school stage whose norm they are compared with |
+| `genre` | `string` | For the `level_*` features: the genre of the norm |
+| `norm` | `array[number]` | For the `level_*` features: the norm, the quartiles of the texts of the stage |
 | `description` | `string` | What the statistic computes; absent with `descriptions=false` |
 
-With `per_text` the response has the keys `per_text` and `warnings`. In `per_text`: `stats` - the requested statistics, `rows` - a row per text with the link `path`, the title `title` and the values of the statistics by the keys «group.key», `summary` - a summary of every statistic: for numbers the number of texts `n`, the mean `mean`, the smallest `min` and the greatest `max`, for strings (the meter) - `n` and the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) - `n` and the summed frequencies `totals`, up to the 20 most frequent. For a text where the group does not give the statistic (the `level_*` features without norms of the stage) the value is `null`. The warnings come once each with the number of texts that have them, and the differing numbers of the texts in them as a range («Слов в тексте: 10-96»).
+With `per_text` the response has the keys `per_text` and `warnings`. In `per_text`:
+
+| Field | Type | Description |
+| :---- | :--- | :---------- |
+| `stats` | `array[string]` | The requested statistics |
+| `rows` | `array[object]` | A row per text: the link `path`, the title `title` and the values by the keys «group.key», `null` where the group does not give the statistic; the rows are limited to about 40,000 characters, and a warning tells how many are shown |
+| `summary` | `object` | A summary of every statistic over all the texts: the number of texts `n` and for numbers the mean `mean`, the smallest `min` and the largest `max`, for strings (the meter) the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) the summed frequencies `totals`, up to the 20 most frequent |
+
+A warning that several texts have comes once with the number of the texts, and the differing numbers in it as a range («Предложений в тексте: 1-3, меньше 30... (текстов: 30)»).

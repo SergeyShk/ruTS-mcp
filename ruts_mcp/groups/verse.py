@@ -1,7 +1,14 @@
-from collections import Counter, defaultdict
+from collections import Counter
 from typing import Any
 
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    reason_warnings,
+    stat,
+    undefined_warnings,
+)
 from ..data import STRESS_DICT_TITLE, missing_warning, stress_dict
 
 TOP_SCHEMES = 10
@@ -10,7 +17,7 @@ LADDER_PYRRHICS = 0.5
 
 # Пояснения к описаниям ruTS: что считает статистика
 VERSE_NOTES = {
-    "n_lines": "строки с русскими словами",
+    "n_lines": "строки с русскими словами; заголовок и имя автора в тексте - тоже строки",
     "n_stanzas": "строфы разделяются пустыми строками",
     "meter": "силлабо-тонический метр по ударениям: ямб, хорей, дактиль, амфибрахий или анапест",
     "n_feet": "преобладающее число стоп в строке",
@@ -47,7 +54,6 @@ VERSE_REASONS = {
     "p_dactylic": CLAUSULA_REASON,
 }
 NO_LINES_REASON = "в тексте нет строк с русскими словами"
-OTHER_REASON = "значение не определено на таком тексте"
 
 
 def verse_group(analysis: Analysis) -> GroupResult:
@@ -95,12 +101,11 @@ def verse_group(analysis: Analysis) -> GroupResult:
     )
     if not vs.n_lines:
         return stats, undefined_warnings(stats, NO_LINES_REASON)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        by_reason[VERSE_REASONS.get(name, OTHER_REASON)][name] = item
-    warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason.format(min_stresses=VERSE_MIN_STRESSES))
+    reasons = {
+        name: reason.format(min_stresses=VERSE_MIN_STRESSES)
+        for name, reason in VERSE_REASONS.items()
+    }
+    warnings = reason_warnings(stats, reasons)
     if vs.meter is not None and (vs.n_feet == 1 or vs.p_pyrrhics > LADDER_PYRRHICS):
         warnings.append(
             LADDER_WARNING.format(

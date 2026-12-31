@@ -1,17 +1,21 @@
 from ruts import BasicStats, ReadabilityStats
-from ruts.constants import READABILITY_STATS_DESC
-from ruts.readability_stats import describe_level_norm, level_features
+from ruts.constants import LEVEL_NORMS_DESC, READABILITY_STATS_DESC
+from ruts.readability_stats import LEVEL_NORMS, describe_level_norm, level_features
 
 from ruts_mcp.analysis import NO_WORDS_WARNING, Analysis, Options, clean
 from ruts_mcp.groups.basic import basic_group
-from ruts_mcp.groups.readability import READABILITY_STATS, readability_group
+from ruts_mcp.groups.readability import NORMS_GENRES, READABILITY_STATS, readability_group
 
 RIDDLE = "Ног нет, а хожу, рта нет, а скажу: когда спать, когда вставать, когда работу начинать"
 
 
+def norms(stats):
+    return {name: item for name, item in stats.items() if name.startswith("level_")}
+
+
 def test_readability_group():
     stats, _ = readability_group(Analysis(RIDDLE))
-    stats = {name: item for name, item in stats.items() if not name.startswith("level_")}
+    stats = {name: item for name, item in stats.items() if name not in norms(stats)}
     rs = ReadabilityStats(RIDDLE)
     assert list(stats) == list(READABILITY_STATS)
     assert set(READABILITY_STATS) == set(READABILITY_STATS_DESC)
@@ -62,78 +66,101 @@ def test_readability_numbers_only():
 
 
 def test_readability_warnings(chekhov):
-    _, warnings = readability_group(Analysis(RIDDLE))
-    short, sentences = warnings
+    options = Options(reader_grade=5, norms_genre="fiction")
+    short, sentences = readability_group(Analysis(RIDDLE, options))[1]
     assert short.startswith("Слов в тексте: 15, меньше 100. Нормы ступеней сняты с текстов")
     assert sentences.startswith("Предложений в тексте: 1, меньше 30. Формулы удобочитаемости")
     assert "включая сводный класс" in sentences
-    assert readability_group(Analysis(chekhov))[1] == []
+    assert "reading_time" not in sentences.names
+    assert readability_group(Analysis(chekhov, options))[1] == []
+
+
+def test_readability_no_punctuation():
+    """У текста без точек нет предложений, которые можно мерить"""
+    options = Options(reader_grade=5, norms_genre="fiction")
+    _, warnings = readability_group(Analysis("кот пес " * 101, options))
+    assert warnings[0].startswith("В предложении в среднем больше 100 слов")
+    assert {"consensus_grade", "level_words_per_sent"} <= set(warnings[0].names)
 
 
 def test_level_norms(chekhov):
-    """Признаки ruTS читаются по нормам ступени сводного класса художественных текстов,
-    а сам сводный класс без класса читателя с ними не сравнивается"""
-    stats, _ = readability_group(Analysis(chekhov))
-    grade = stats["consensus_grade"]["value"]
-    features = level_features(chekhov)
-    del features["consensus_grade"]
-    assert [name for name in stats if name.startswith("level_")] == [
-        f"level_{name}" for name in features
-    ]
-    for name, value in features.items():
-        item = stats[f"level_{name}"]
+    """С классом читателя признаки ruTS читаются по нормам его ступени"""
+    options = Options(reader_grade=5, norms_genre="fiction")
+    stats, warnings = readability_group(Analysis(chekhov, options))
+    levels = norms(stats)
+    assert list(levels) == [f"level_{name}" for name in LEVEL_NORMS_DESC]
+    for name, value in level_features(chekhov).items():
+        item = levels[f"level_{name}"]
         assert item["value"] == clean(value)
-        assert item["interpretation"] == describe_level_norm(name, value, grade)
-    assert stats["level_words_per_sent"] == {
+        assert item["interpretation"] == describe_level_norm(name, value, 5)
+    assert levels["level_words_per_sent"] == {
         "value": 5.854,
         "interpretation": "ниже нормы ступени",
-        "description": "Слов в предложении по нормам ступени сводного класса текста "
-        "(4-6-й класс (9-11 лет), художественные тексты): квартили - 10.1-14.6",
+        "stage": "4-6-й класс (9-11 лет)",
+        "genre": "fiction",
+        "norm": [10.1, 14.6],
+        "description": "Слов в предложении против norm - квартилей текстов школьной ступени "
+        "stage жанра genre; числа словами не считаются",
     }
-
-
-def test_level_norms_reader(chekhov):
-    """Класс читателя и жанр выбирают ступень и нормы; у ступени без норм прочтения нет"""
-    options = Options(reader_grade=5, norms_genre="textbook")
-    stats, warnings = readability_group(Analysis(chekhov, options))
-    assert (
-        "ступени класса читателя (4-6-й класс (9-11 лет), учебные тексты)"
-        in (stats["level_mtld"]["description"])
-    )
-    assert stats["level_consensus_grade"]["value"] == stats["consensus_grade"]["value"]
-    assert stats["level_consensus_grade"]["interpretation"] == describe_level_norm(
-        "consensus_grade", stats["consensus_grade"]["value"], 5, genre="textbook"
-    )
     assert warnings == []
-    stats, warnings = readability_group(Analysis(chekhov, Options(reader_grade=8)))
-    assert not any(name.startswith("level_") for name in stats)
+
+
+def test_level_norms_consensus_grade(chekhov):
+    """Без класса читателя ступень - сводного класса, а его самого с ней не сравнивают"""
+    stats, warnings = readability_group(Analysis(chekhov, Options(norms_genre="textbook")))
+    levels = norms(stats)
+    assert list(levels) == [
+        f"level_{name}" for name in LEVEL_NORMS_DESC if name != "consensus_grade"
+    ]
+    assert {item["stage"] for item in levels.values()} == {"4-6-й класс (9-11 лет)"}
+    assert {item["genre"] for item in levels.values()} == {"textbook"}
+    (warning,) = warnings
+    assert warning.startswith("Ступень норм взята по сводному классу")
+    assert set(levels) < set(warning.names)
+
+
+def test_level_norms_no_genre(chekhov):
+    """Без жанра нормы - художественных текстов, и ответ об этом говорит"""
+    stats, warnings = readability_group(Analysis(chekhov, Options(reader_grade=5)))
+    assert {item["genre"] for item in norms(stats).values()} == {"fiction"}
+    assert warnings == [
+        "norms_genre не задан, и нормы взяты для жанра fiction (художественные тексты): для "
+        "учебного текста задайте textbook"
+    ]
+
+
+def test_level_norms_missing(chekhov):
+    """Норм художественных текстов 7-9-го класса в ruTS нет, а выше школы - никаких"""
+    options = Options(reader_grade=8, norms_genre="fiction")
+    stats, warnings = readability_group(Analysis(chekhov, options))
+    assert norms(stats) == {}
     assert warnings == [
         "Норм ступени 7-9-й класс (12-14 лет) для жанра fiction (художественные тексты) в ruTS "
         "нет: признаки level_* не посчитаны"
     ]
-    stats, warnings = readability_group(Analysis(chekhov, Options(reader_grade=11)))
-    assert "level_mtld" in stats
     officialese = (
         "В целях повышения качества осуществляется проведение мероприятий по модернизации."
     )
-    stats, warnings = readability_group(Analysis(officialese))
+    stats, (missing, stage, *others) = readability_group(Analysis(officialese))
     assert stats["consensus_grade"]["value"] > 12
-    assert not any(name.startswith("level_") for name in stats)
-    assert not any("Норм ступени" in warning for warning in warnings)
+    assert norms(stats) == {}
+    assert missing.startswith("Норм ступени аспирантура (старше 22 лет) для жанра fiction ")
+    assert stage.startswith("Ступень норм взята по сводному классу")
+    assert not any("norms_genre не задан" in item for item in others)
+    _, (missing, genre) = readability_group(Analysis(chekhov, Options(reader_grade=8)))
+    assert genre.startswith("norms_genre не задан")
 
 
 def test_level_norms_undefined_mtld():
     """MTLD бесконечна у текста без повторов: значения нет, и прочтения по норме тоже"""
-    stats, _ = readability_group(Analysis("Мама мыла раму. Папа читал газету."))
+    stats, warnings = readability_group(Analysis("Мама мыла раму. Папа читал газету."))
+    assert (
+        "Не определены на этом тексте: level_mtld - каждое слово текста встречается один раз"
+        in warnings
+    )
     assert stats["level_mtld"]["value"] is None
     assert "interpretation" not in stats["level_mtld"]
 
 
-def test_level_norms_textbook_without_grade(chekhov):
-    """Учебные нормы по сводному классу: предупреждение задать класс читателя"""
-    _, warnings = readability_group(Analysis(chekhov, Options(norms_genre="textbook")))
-    assert warnings[-1].startswith("Учебные тексты сводный класс завышает")
-    _, warnings = readability_group(
-        Analysis(chekhov, Options(norms_genre="textbook", reader_grade=4))
-    )
-    assert not any("завышает" in warning for warning in warnings)
+def test_norms_genres():
+    assert set(NORMS_GENRES) == set(LEVEL_NORMS)
