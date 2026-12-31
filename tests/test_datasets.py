@@ -289,8 +289,12 @@ def test_empty_hints(poetry_corpus):
         ),
         ({"title": "Что"}, "нет названия ни с одним словом «Что»"),
         ({"title": "Парусы далекие"}, "нет названия ни с одним словом «Парусы далекие»"),
+        (
+            {"title": "Зимние утра"},
+            "нет названия ни с одним словом «Зимние утра»; с близкими по написанию: Зимнее утро",
+        ),
     ],
-    ids=["part", "misspelled", "absent", "title", "stopword", "absent-title"],
+    ids=["part", "misspelled", "absent", "title", "stopword", "absent-title", "short-word"],
 )
 def test_words_hint(poetry_corpus, filters, hint):
     """Пустой результат называет самых близких авторов и названия"""

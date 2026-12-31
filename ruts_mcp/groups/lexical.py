@@ -9,9 +9,9 @@ from ..analysis import (
     stat,
 )
 from ..data import (
-    DAMAGED_ERRORS,
     FREQ_DICT_TITLE,
     damaged_warning,
+    dicts_dir,
     freq_dict,
     freq_dict_damaged,
     missing_warning,
@@ -95,22 +95,20 @@ def lexical_group(analysis: Analysis) -> GroupResult:
     from ruts.exceptions import DatasetNotFoundError, SourceError
 
     dictionary = freq_dict()
+    damaged = freq_dict_damaged(dictionary)
+    if damaged:
+        # В пустом каталоге: метрики по словарю не считаются, как без него
+        dictionary = type(dictionary)(data_dir=dicts_dir() / "damaged")
     try:
         ls = LexicalStats(analysis.text, freq_dict=dictionary)
     except SourceError:
         return {}, [NO_WORDS_WARNING.format(group="lexical")]
-    damaged = freq_dict_damaged(dictionary)
     stats: dict[str, Any] = {}
     missing = []
     for name, title in LEXICAL_STATS_DESC.items():
         try:
             value = getattr(ls, name)
         except DatasetNotFoundError:
-            value = None
-            missing.append(name)
-        except DAMAGED_ERRORS:
-            if not damaged:
-                raise
             value = None
             missing.append(name)
         description = ": ".join(filter(None, (title, LEXICAL_NOTES.get(name, ""))))

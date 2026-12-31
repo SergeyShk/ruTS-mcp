@@ -62,8 +62,12 @@ def dicts(data_dir):
 
 
 @pytest.fixture(
-    params=["", f"{FREQ_HEADER}\nкот\ts\n", f"{FREQ_HEADER}\nкот\ts{chr(0) * 200_000}"],
-    ids=["empty", "truncated row", "zero bytes"],
+    params=[
+        "",
+        f"{FREQ_HEADER}\nкот\ts\t40.3\t98\t90\t15",
+        f"{FREQ_HEADER}\nкот\ts{chr(0) * 200_000}",
+    ],
+    ids=["empty", "cut row", "zero bytes"],
 )
 def damaged_dict(data_dir, request):
     """Поврежденный файл частотного словаря"""
