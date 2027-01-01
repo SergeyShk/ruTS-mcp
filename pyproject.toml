@@ -1,6 +1,6 @@
 [project]
 name = "ruts-mcp"
-version = "0.4.0.dev6"
+version = "0.4.0.dev7"
 description = "MCP server for ruTS: statistics of Russian texts as tools for LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -40,8 +40,6 @@ classifiers = [
     "Natural Language :: Russian",
 ]
 dependencies = [
-    # у caio 1.0 (aiofile через fastmcp) нет колес для Windows ARM64 и glibc < 2.34
-    "caio<2",
     "fastmcp>=4,<5",
     "platformdirs>=4",
     "ruts[viz]>=1.0,<1.1",

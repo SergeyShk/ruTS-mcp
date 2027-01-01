@@ -204,7 +204,7 @@ def keyness(
         direction = "чаще" if positive else "реже"
         warnings.append(f"Слов, которые в тексте {direction}, чем в эталоне, нет")
     critical = ", ".join(f"{value} - p < {level}" for level, value in G2_CRITICAL_VALUES.items())
-    keywords = [
+    keywords: list[dict[str, Any]] = [
         # ruTS склеивает слова N-граммы через «_», в ответе они через пробел, как в тексте
         {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
         | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
