@@ -41,7 +41,7 @@ classifiers = [
 ]
 dependencies = [
     # у caio 1.0 (aiofile через fastmcp) нет колес для Windows ARM64 и glibc < 2.34
-    "caio<1",
+    "caio<2",
     "fastmcp>=4,<5",
     "platformdirs>=4",
     "ruts[viz]>=1.0,<1.1",
